@@ -5,7 +5,40 @@ export type MvpMetricId =
   | 'population_outlook'
   | 'access_to_electricity'
   | 'life_expectancy_at_birth'
-  | 'gdp_per_capita_constant_2015_usd';
+  | 'gdp_per_capita_constant_2015_usd'
+  | 'poverty_headcount_3usd'
+  | 'welfare_gini'
+  | 'statutory_suffrage'
+  | 'religion_policy';
+
+export interface TemporalEstimateLineage {
+  method: 'linear' | 'log_linear';
+  version: '1.0.0';
+  source_release_id: string;
+  source_artifact_id: string;
+  source_artifact_sha256: string;
+  endpoints: Array<{ id: string; year: number; value: number; original_record_locator: string }>;
+  parameters: { right_weight: number; max_gap_years: number; support_id: string; metric_id: string; extrapolation: false };
+  assumption: string;
+}
+
+export interface TemporalEstimate {
+  code: string; year: number; value: number; lineage: TemporalEstimateLineage;
+}
+
+export interface CoreSignalDataset {
+  kind: 'core_signal';
+  metric_id: 'poverty_headcount_3usd' | 'welfare_gini' | 'statutory_suffrage' | 'religion_policy';
+  entities: AtlasEntity[];
+  observations: Array<{
+    code: string; year: number; value: number | null; status: 'known' | 'unknown';
+    original_record_locator: string;
+    display_code: string | null;
+    placement_decision_id: string;
+  }>;
+  source_release_id: string;
+  source_artifact_sha256: string;
+}
 
 export interface AtlasEntity {
   code: string;
@@ -27,6 +60,9 @@ export interface PublishedMetric {
   definition: string;
   available_years: number[];
   temporal_policy: 'exact_only' | 'valid_interval' | 'explicit_model';
+  estimates_file?: string;
+  interpolation_policy?: { method: 'linear' | 'log_linear'; max_gap_years: number; note: string };
+  category_labels?: Record<string, string>;
   data_file: string;
   download_file: string;
   population_universe_id: string | null;
@@ -127,9 +163,10 @@ export interface PopulationSurfaceDataset {
     version: string;
     grid_degrees: 1;
     area_method: 'WGS84_ellipsoid_geodesic_1_degree_bin_area';
-    temporal_policy: 'exact_source_year_only';
+    temporal_policy: 'exact_source_year_only' | 'bounded_linear_counts';
     political_allocation: 'none';
-    source_positive_pixels: number;
+    source_positive_pixels: number | null;
+    native_valid_mask_sha256?: string;
     source_total_people: number;
     published_bin_total_people: number;
     unassigned_outside_grid_people: number;
@@ -140,6 +177,12 @@ export interface PopulationSurfaceDataset {
     no_data_bin_count: number;
   };
   cells: Array<[column: number, row: number, people: number]>;
+  interpolation?: {
+    method: 'linear_counts'; version: '1.0.0'; requested_year: number;
+    right_weight: number; max_gap_years: number;
+    endpoints: Array<{ reference: PopulationSurfaceReference; artifact_sha256: string }>;
+    assumption: string;
+  };
 }
 
 export interface EconomicDatasetReference {
@@ -553,6 +596,7 @@ export function validatePopulationSurfaceDataset(
     || dataset.source_release_id !== reference.source_release_id
     || dataset.source_year !== reference.year
     || dataset.source_artifact.sha256 !== reference.source_artifact_sha256
+    || dataset.transformation.temporal_policy !== 'exact_source_year_only' || dataset.interpolation
     || dataset.transformation.version !== '1.0.0'
     || dataset.transformation.grid_degrees !== 1
     || dataset.transformation.political_allocation !== 'none') {
@@ -576,6 +620,10 @@ export function validatePopulationSurfaceDataset(
     total += people;
   }
   if (seen.size !== reference.covered_bin_count
+    || dataset.transformation.covered_bin_count !== seen.size
+    || dataset.transformation.source_total_people !== reference.source_total_people
+    || dataset.transformation.published_bin_total_people !== reference.published_bin_total_people
+    || dataset.transformation.unassigned_outside_grid_people !== reference.unassigned_outside_grid_people
     || Math.abs(total - reference.published_bin_total_people) > 0.002
     || Math.abs(reference.source_total_people - total - reference.unassigned_outside_grid_people) > 0.002) {
     throw new Error('Population surface fails mass accounting');
@@ -639,10 +687,22 @@ export interface AtlasReleaseManifest {
   }>;
   population_surfaces: {
     grid_degrees: 1;
-    selection_policy: 'exact_source_year_only_no_splice_or_interpolation';
+    selection_policy: 'exact_source_year_only_no_splice_or_interpolation' | 'source_snapshots_with_explicit_bounded_interpolation';
     default_source_release_id: string;
     snapshots: PopulationSurfaceReference[];
     interpretation: string;
+    interpolation?: { source_release_id: string; method: 'linear_counts'; max_gap_years: number };
+  };
+  core_signals?: {
+    objective: string;
+    implementation_remaining: number;
+    signals: Array<{
+      metric_id: MvpMetricId; label: string; status: 'integrated';
+      source_value_count: number; interpolated_value_count?: number; mapped_value_count?: number;
+      grid_snapshots?: number; grid_cell_values?: number; interpolation_years_available?: number;
+      start_year: number; end_year: number; support_count?: number; coverage_note: string;
+    }>;
+    evidence_gaps: string[];
   };
   economic_evidence?: {
     selection_policy: 'exact_source_year_only_no_geographic_or_release_splice';
@@ -956,6 +1016,9 @@ export interface ViewRow {
   metricStatus: Extract<ValueStatus, 'known' | 'unknown'>;
   metricRecordLocator: string | null;
   metricEvidenceState?: PopulationEvidenceState;
+  metricInterpolation?: TemporalEstimateLineage;
+  displayCode?: string | null;
+  placementDecisionId?: string;
 }
 
 export function assertSupportedYear(metric: PublishedMetric, year: number): void {
@@ -1008,6 +1071,16 @@ export function validateAtlasReleaseManifest(manifest: AtlasReleaseManifest): vo
   uniqueIds('transformation', manifest.transformations.map((transformation) => transformation.id));
 
   for (const metric of manifest.metrics) {
+    if (Boolean(metric.estimates_file) !== Boolean(metric.interpolation_policy)) {
+      throw new Error(`Published metric ${metric.id} must pair its estimate artifact with a policy`);
+    }
+    const interpolation = metric.interpolation_policy;
+    if (interpolation && (!['linear', 'log_linear'].includes(interpolation.method)
+      || !Number.isInteger(interpolation.max_gap_years) || interpolation.max_gap_years < 2 || interpolation.max_gap_years > 5
+      || metric.display_scale.transform === 'categorical'
+      || ['statutory_suffrage', 'religion_policy', 'poverty_headcount_3usd', 'welfare_gini'].includes(metric.id))) {
+      throw new Error(`Published metric ${metric.id} has an unreviewed interpolation policy`);
+    }
     if (new Set(metric.taxonomy_ids).size !== metric.taxonomy_ids.length) {
       throw new Error(`Published metric ${metric.id} repeats a taxonomy family`);
     }
@@ -1033,7 +1106,7 @@ export function validateAtlasReleaseManifest(manifest: AtlasReleaseManifest): vo
     if (metric.population_universe_id !== null && !universeIds.has(metric.population_universe_id)) {
       throw new Error(`Published metric ${metric.id} references unknown population universe ${metric.population_universe_id}`);
     }
-    if (metric.population_universe_id === null && !metric.population_universe_periods?.length) {
+    if (metric.aggregation_kind !== 'context_fact' && metric.population_universe_id === null && !metric.population_universe_periods?.length) {
       throw new Error(`Published metric ${metric.id} does not declare a population universe`);
     }
     const periods = metric.population_universe_periods ?? [];
@@ -1050,7 +1123,7 @@ export function validateAtlasReleaseManifest(manifest: AtlasReleaseManifest): vo
         );
       }
     }
-    if (metric.population_universe_id === null) {
+    if (metric.population_universe_id === null && metric.aggregation_kind !== 'context_fact') {
       for (const year of metric.available_years) {
         const matches = periods.filter((period) => year >= period.start_year && year <= period.end_year);
         if (matches.length !== 1) {
@@ -1058,7 +1131,7 @@ export function validateAtlasReleaseManifest(manifest: AtlasReleaseManifest): vo
         }
       }
     }
-    for (const file of [metric.data_file, metric.download_file]) {
+    for (const file of [metric.data_file, metric.download_file, ...(metric.estimates_file ? [metric.estimates_file] : [])]) {
       if (!(file in manifest.artifacts)) {
         throw new Error(`Published metric ${metric.id} references missing artifact ${file}`);
       }
@@ -1084,11 +1157,25 @@ export function validateAtlasReleaseManifest(manifest: AtlasReleaseManifest): vo
   }
 
   const surfaces = manifest.population_surfaces;
-  if (surfaces.grid_degrees !== 1 || surfaces.selection_policy !== 'exact_source_year_only_no_splice_or_interpolation') {
+  if (manifest.core_signals) {
+    const signals = manifest.core_signals.signals;
+    if (new Set(signals.map((signal) => signal.metric_id)).size !== signals.length
+      || signals.some((signal) => !manifest.metrics.some((metric) => metric.id === signal.metric_id)
+        || signal.status !== 'integrated' || !Number.isInteger(signal.source_value_count) || signal.source_value_count < 0
+        || signal.start_year > signal.end_year || (signal.interpolated_value_count ?? 0) < 0)) {
+      throw new Error('Core signal completion ledger disagrees with the published metric contracts');
+    }
+  }
+  if (surfaces.grid_degrees !== 1 || !['exact_source_year_only_no_splice_or_interpolation', 'source_snapshots_with_explicit_bounded_interpolation'].includes(surfaces.selection_policy)) {
     throw new Error('Unknown population-surface selection contract');
   }
   if (!sourceReleaseIds.has(surfaces.default_source_release_id)) {
     throw new Error('Default population surface has an unknown source release');
+  }
+  if (surfaces.interpolation && (surfaces.interpolation.method !== 'linear_counts'
+    || surfaces.interpolation.max_gap_years <= 0 || surfaces.interpolation.max_gap_years > 1000
+    || !sourceReleaseIds.has(surfaces.interpolation.source_release_id))) {
+    throw new Error('Invalid population interpolation policy');
   }
   const surfaceKeys = new Set<string>();
   for (const snapshot of surfaces.snapshots) {

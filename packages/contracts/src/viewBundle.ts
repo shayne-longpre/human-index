@@ -10,6 +10,8 @@ import type {
   PopulationSurfaceReference,
   PublishedMetric,
   ViewRow,
+  TemporalEstimateLineage,
+  PopulationSurfaceDataset,
 } from './release';
 
 export interface PublishedMapCamera {
@@ -23,11 +25,14 @@ export interface PublishedMapCamera {
 export interface AtlasViewBundleRow {
   entity: AtlasEntity;
   year: number;
+  display_code?: string | null;
+  placement_decision_id?: string;
   metric: {
     value: number | null;
     status: 'known' | 'unknown';
     original_record_locator: string | null;
     evidence_state?: PopulationEvidenceState;
+    interpolation?: TemporalEstimateLineage;
   };
   population_weight: {
     value: number | null;
@@ -46,6 +51,7 @@ export interface AtlasViewBundle {
     metric_supported: boolean;
     selected_support_code: string | null;
     scale_mode: 'published';
+    estimates_enabled?: boolean;
     layers: { historical_borders: boolean; historical_cities: boolean; population_grid_source_id: string | null };
     camera: PublishedMapCamera;
     effective_dates: {
@@ -69,6 +75,7 @@ export interface AtlasViewBundle {
   population_surface: {
     snapshot: PopulationSurfaceReference | null;
     artifact: { bytes: number; sha256: string } | null;
+    derived?: { dataset: PopulationSurfaceDataset; sha256: string; checksum_encoding: string };
   };
   historical_cities: Array<{ city: HistoricalCity; observation: HistoricalCityObservation }>;
   selected_historical_city_id: string | null;
@@ -98,6 +105,8 @@ export interface CreateAtlasViewBundleInput {
   historicalCitiesEnabled: boolean;
   populationSurfaceSourceId: string | null;
   populationSurface: PopulationSurfaceReference | null;
+  derivedPopulationSurface?: { dataset: PopulationSurfaceDataset; sha256: string; checksum_encoding: string };
+  estimatesEnabled?: boolean;
   camera: PublishedMapCamera;
   effectiveMetricYear: number | null;
   historicalSnapshot: HistoricalContextSnapshotReference | null;
@@ -129,11 +138,14 @@ export function createAtlasViewBundle(input: CreateAtlasViewBundleInput): AtlasV
     .map((row): AtlasViewBundleRow => ({
       entity: row.entity,
       year: row.year,
+      display_code: row.displayCode,
+      placement_decision_id: row.placementDecisionId,
       metric: {
         value: row.metricValue,
         status: row.metricStatus,
         original_record_locator: row.metricRecordLocator,
         ...(row.metricEvidenceState ? { evidence_state: row.metricEvidenceState } : {}),
+        ...(row.metricInterpolation ? { interpolation: row.metricInterpolation } : {}),
       },
       population_weight: {
         value: row.population?.value ?? null,
@@ -151,6 +163,7 @@ export function createAtlasViewBundle(input: CreateAtlasViewBundleInput): AtlasV
       metric_supported: input.metricSupported,
       selected_support_code: input.selectedSupportCode,
       scale_mode: 'published',
+      estimates_enabled: input.estimatesEnabled,
       layers: {
         historical_borders: input.historicalBordersEnabled,
         historical_cities: input.historicalCitiesEnabled,
@@ -161,7 +174,7 @@ export function createAtlasViewBundle(input: CreateAtlasViewBundleInput): AtlasV
         metric: input.effectiveMetricYear,
         political_context: input.historicalSnapshot?.atlas_year ?? null,
         historical_cities: input.historicalCityEffectiveYear,
-        population_grid: input.populationSurface?.year ?? null,
+        population_grid: input.populationSurface?.year ?? input.derivedPopulationSurface?.dataset.source_year ?? null,
       },
       pinned_query: input.pinnedQuery,
     },
@@ -176,6 +189,7 @@ export function createAtlasViewBundle(input: CreateAtlasViewBundleInput): AtlasV
       selected_source_feature_id: input.selectedHistoricalFeatureId,
     },
     population_surface: {
+      derived: input.derivedPopulationSurface,
       snapshot: input.populationSurface,
       artifact: input.populationSurface
         ? input.manifest.artifacts[input.populationSurface.data_file] ?? null
@@ -231,6 +245,11 @@ export function validateAtlasViewBundle(bundle: AtlasViewBundle): void {
     throw new Error('View bundle query does not pin its selected support');
   }
   const surface = bundle.population_surface.snapshot;
+  const derived = bundle.population_surface.derived;
+  if (surface && derived) throw new Error('Population view cannot be both a source snapshot and an Atlas interpolation');
+  if (bundle.view.estimates_enabled !== undefined && pinned.get('estimates') !== (bundle.view.estimates_enabled ? '1' : '0')) {
+    throw new Error('View bundle does not pin its interpolation setting');
+  }
   if (surface) {
     if (surface.source_release_id !== bundle.view.layers.population_grid_source_id
       || surface.year !== bundle.view.requested_year
@@ -238,6 +257,40 @@ export function validateAtlasViewBundle(bundle: AtlasViewBundle): void {
       || bundle.population_surface.artifact?.sha256 !== bundle.provenance.release_manifest.artifacts[surface.data_file]?.sha256) {
       throw new Error('View bundle population grid does not match its release artifact');
     }
+  } else if (derived) {
+    const { dataset } = derived;
+    const lineage = dataset.interpolation;
+    if (!bundle.view.estimates_enabled || !lineage || lineage.method !== 'linear_counts'
+      || lineage.version !== '1.0.0' || lineage.endpoints.length !== 2
+      || dataset.source_year !== bundle.view.requested_year || lineage.requested_year !== dataset.source_year
+      || dataset.source_release_id !== bundle.view.layers.population_grid_source_id
+      || bundle.view.effective_dates.population_grid !== dataset.source_year
+      || bundle.population_surface.artifact !== null || !/^[a-f0-9]{64}$/.test(derived.sha256)) {
+      throw new Error('Derived population grid has invalid temporal lineage');
+    }
+    const [left, right] = lineage.endpoints;
+    const policy = bundle.provenance.release_manifest.population_surfaces.interpolation;
+    if (!(left.reference.year < dataset.source_year && dataset.source_year < right.reference.year)
+      || !policy || lineage.max_gap_years !== policy.max_gap_years || dataset.source_release_id !== policy.source_release_id
+      || right.reference.year - left.reference.year > lineage.max_gap_years
+      || Math.abs(lineage.right_weight - (dataset.source_year - left.reference.year) / (right.reference.year - left.reference.year)) > 1e-12
+      || lineage.endpoints.some((endpoint) => endpoint.reference.source_release_id !== dataset.source_release_id
+        || endpoint.artifact_sha256 !== bundle.provenance.release_manifest.artifacts[endpoint.reference.data_file]?.sha256
+        || JSON.stringify(endpoint.reference) !== JSON.stringify(bundle.provenance.release_manifest.population_surfaces.snapshots.find((item) => item.data_file === endpoint.reference.data_file)))) {
+      throw new Error('Derived population grid endpoints do not match the release');
+    }
+    const cellIds = new Set(dataset.cells.map(([col, row]) => `${col}:${row}`));
+    if (cellIds.size !== dataset.cells.length || dataset.cells.some(([col, row, value]) =>
+      !Number.isInteger(col) || col < 0 || col >= 360 || !Number.isInteger(row) || row < 0 || row >= 180
+      || !Number.isFinite(value) || value < 0)
+      || dataset.source_artifact.sha256 !== left.reference.source_artifact_sha256
+      || dataset.source_artifact.sha256 !== right.reference.source_artifact_sha256
+      || dataset.transformation.temporal_policy !== 'bounded_linear_counts') {
+      throw new Error('Derived grid contains invalid cells or source identity');
+    }
+    const total = dataset.cells.reduce((sum, cell) => sum + cell[2], 0);
+    const expected = left.reference.published_bin_total_people * (1 - lineage.right_weight) + right.reference.published_bin_total_people * lineage.right_weight;
+    if (Math.abs(total - expected) > 0.002) throw new Error('Derived view-bundle grid does not conserve people');
   } else if (bundle.view.effective_dates.population_grid !== null || bundle.population_surface.artifact !== null) {
     throw new Error('Unavailable population grid cannot have an effective date or artifact');
   }
@@ -259,8 +312,23 @@ export function validateAtlasViewBundle(bundle: AtlasViewBundle): void {
     if (row.metric.status === 'unknown' && row.metric.value !== null) {
       throw new Error('Unknown view-bundle metric value must be null');
     }
-    if (row.metric.status === 'known' && row.metric.value === null) {
+    if (row.metric.status === 'known' && (row.metric.value === null || !Number.isFinite(row.metric.value))) {
       throw new Error('Known view-bundle metric value must be numeric');
+    }
+    if (row.metric.interpolation) {
+      const lineage = row.metric.interpolation;
+      const [left, right] = lineage.endpoints;
+      if (!bundle.view.estimates_enabled || lineage.endpoints.length !== 2 || !left || !right
+        || row.metric.original_record_locator !== null || lineage.parameters.support_id !== row.entity.code
+        || !(left.year < row.year && row.year < right.year)
+        || right.year - left.year > lineage.parameters.max_gap_years
+        || lineage.parameters.extrapolation !== false || lineage.version !== '1.0.0' || !['linear', 'log_linear'].includes(lineage.method)
+        || !/^[a-f0-9]{64}$/.test(lineage.source_artifact_sha256)) throw new Error('Invalid scalar interpolation lineage');
+      const weight = (row.year - left.year) / (right.year - left.year);
+      const value = lineage.method === 'linear' ? left.value * (1 - weight) + right.value * weight
+        : Math.exp(Math.log(left.value) * (1 - weight) + Math.log(right.value) * weight);
+      if (!Number.isFinite(value) || Math.abs(weight - lineage.parameters.right_weight) > 1e-12
+        || Math.abs(value - (row.metric.value ?? NaN)) > Math.max(1e-9, value * 1e-12)) throw new Error('Interpolated value cannot be reproduced from endpoints');
     }
     if (row.population_weight.status === 'unknown' && row.population_weight.value !== null) {
       throw new Error('Unknown view-bundle population weight must be null');

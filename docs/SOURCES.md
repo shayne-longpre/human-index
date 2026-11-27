@@ -3,15 +3,37 @@
 ## Indicator-to-source roadmap
 
 The Sources page's five-column ledger is generated from
-`data/registry/sources.json`: data vertical → indicator → planned sources →
-source-level acquisition and release checks. The current registry defines 51
-indicators in ten verticals. An indicator is **source-set ready** if it has at
+`data/registry/sources.json`: data vertical → readable concept → planned sources →
+source-level acquisition and release checks. The current registry defines 47
+concepts in ten verticals: 37 shown in the proposed first-version view and ten
+visible with **Show proposed later concepts**. An indicator/concept is **source-set ready** if it has at
 least one planned source and every listed source has all of its declared release
 IDs in the selected manifest. Empty source sets are displayed as **source
-selection needed**, never treated as vacuously complete. As of r16, 23 source
-sets are ready and ten indicators still need a source selected. The new labor
+selection needed**, never treated as vacuously complete. As of r16, 21 of the
+37 first-version source sets are ready and five need a source selected. Across
+all 47 concepts, ten need a source selected. The new labor
 earnings row is intentionally unselected: the published ILOSTAT tables measure
 employment-to-population, not wages.
+
+The roadmap now groups five overlapping *questions* about human counts into
+**Population by area**. The source captions retain whether a record is a
+world total, modern territorial estimate, historical polity estimate, or
+modeled grid. This is a presentation taxonomy, not a population-data merge:
+the eight source releases, their statistical supports, years, scenarios,
+population universes, and mass-conservation rules remain separate. A partial
+4/8 source set does not erase the four published population inputs.
+
+The ten **proposed later** concepts are migration flows, wealth distribution,
+labor earnings, historical real wages, disease burden, historical religious
+denominations, ancient religious practices, earlier historical conflict
+context, displacement/civilian exposure, and gridded settlement. This is a
+first-version focus proposal (ten of the original 51 roadmap rows, roughly
+20%), not an assertion that health, displacement, or religion is unimportant.
+Their exact source gaps and reasons remain in the registry and expandable
+ledger; no acquired artifact or published observation was removed. Child and
+maternal mortality, water and sanitation, religious affiliation, government
+policy, and core economic measures remain first-version priorities even where
+their source sets are incomplete.
 
 This is an operational integration milestone, **not** a claim that an indicator
 has every place, year, subgroup, or desired historical range. A source release
@@ -156,16 +178,21 @@ populations are identical.
   baseline, lower, and upper branches, large variable-level files, and smaller
   per-year population archives. Automated HTTP retrieval still receives the
   provider's Anubis challenge.
-- The directory's `License.txt` was downloaded and hashed as
-  `3711f963c05d0be80d53e5923308a6dee31b203da23435c9cfb7c7b6e4dd5e19`.
-  It is **CC BY-NC 4.0**, so Atlas must confirm compatible noncommercial use or
-  obtain permission before publishing a HYDE-derived product.
-- The README and `10000BC_pop.zip` baseline sample are now acquired and profiled.
-  Its population-count grid sums to about 4.487 million modeled inhabitants
-  before source-total/mask reconciliation. The archive `License.txt` says CC
-  BY-NC 4.0, while the README says CC BY 3.0; this conflict blocks publication.
-  The README also mentions a 2025 extension while its coverage sentence ends in
-  2023. See `data/review/hyde-3.5-sample-profile.json`.
+- On November 27, the complete baseline population NetCDF (128 snapshots),
+  country and region control totals, general grid files, README, and current
+  license/metadata were acquired through ordinary browser access. The current
+  provider notices specify **CC BY 4.0**; the owner also explicitly cleared
+  project use. License SHA-256 is
+  `83cc663721b1bbf538756b65cffb215226e8c6be0fcf4a19a5a29dbb12f0cd5c`.
+  The earlier CC BY-NC notice remains preserved as acquisition history.
+- R17 publishes all baseline population dates as 17,813 covered one-degree bins
+  per snapshot, with conserved totals, explicit zero/NODATA distinction and
+  optional bounded interpolation. Native source artifacts remain immutable.
+  Lower/upper scenarios and land-use variables are separate future scopes.
+- Embedded older version/license text, summary-unit discrepancies, and the
+  nonhistorical `0AD` anchor are documented with their resolution in
+  [POPULATION_SURFACES.md](POPULATION_SURFACES.md) and the published source
+  metadata artifact. Source model scenarios are not confidence intervals.
 
 The [HYDE 3.2 methods paper, §2.1](https://essd.copernicus.org/articles/9/927/2017/essd-9-927-2017.pdf) describes historical totals assigned to fixed contemporary administrative units, then spatially allocated. This warns against treating fine cells as direct archaeological observations or intrinsically boundary-neutral evidence. It is a methodological warning from 3.2, not proof that every 3.5 implementation detail is unchanged.
 
@@ -403,9 +430,9 @@ ontology of political belonging, and it does not solve ancient geometry.
 - Acquired HTML SHA-256:
   `1036e2d7cd6b6cd1715a25844fc154856a20d9a600d7675fac6a0913983bbd99`.
 
-This provides a defensible first global timeline while HYDE access remains
-blocked. It does not provide a raster, country/polity totals, annual continuity,
-or statistical uncertainty.
+This remains a separate global comparison series alongside the r17 HYDE
+reconstruction. It does not itself provide a raster, country/polity totals,
+annual continuity, or statistical uncertainty.
 
 ## S19 — European Commission JRC GHS-POP R2023A
 

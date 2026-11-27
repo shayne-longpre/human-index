@@ -8,7 +8,7 @@ import {
   type StyleSpecification,
 } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'react';
-import type { HistoricalCity, HistoricalCityObservation, MvpMetricId, PopulationSurfaceDataset } from '@atlas/contracts';
+import { formatAstronomicalYear, type HistoricalCity, type HistoricalCityObservation, type MvpMetricId, type PopulationSurfaceDataset } from '@atlas/contracts';
 import type {
   CountryFeatureCollection,
   CountryProperties,
@@ -27,6 +27,7 @@ interface MapViewProps {
   metricLabel: string;
   year: number;
   valueByCode: ReadonlyMap<string, number | null>;
+  valueLabelByCode: ReadonlyMap<string, string>;
   loading: boolean;
   historicalSnapshot: HistoricalFeatureCollection | null;
   historicalLoading: boolean;
@@ -73,6 +74,7 @@ export function MapView({
   metricLabel,
   year,
   valueByCode,
+  valueLabelByCode,
   loading,
   historicalSnapshot,
   historicalLoading,
@@ -338,7 +340,7 @@ export function MapView({
         if (layer.id.startsWith('population-surface-')) {
           const cell = object as PopulationSurfaceCell;
           const area = populationSurface?.cell_area_km2_by_row[cell[1]] ?? 1;
-          return { text: `${(populationSurfaceLabel ?? 'Population grid')} · ${populationSurface?.source_year}\n${Math.round(cell[2]).toLocaleString()} modeled people in this 1° bin\n${(cell[2] / area).toFixed(1)} people/km² · click for source` };
+          return { text: `${(populationSurfaceLabel ?? 'Population grid')} · ${formatAstronomicalYear(year)}${populationSurface?.interpolation ? ' · Atlas interpolation' : ' · source model'}\n${Math.round(cell[2]).toLocaleString()} modeled people in this 1° bin\n${(cell[2] / area).toFixed(1)} people/km² · click for source` };
         }
         if (layer.id.startsWith('historical-cities-')) {
           const point = object as HistoricalCityPoint;
@@ -363,7 +365,7 @@ export function MapView({
           if (!feature.properties) return null;
           const value = valueByCode.get(feature.properties.code);
           return {
-            text: `${feature.properties.name}\n${value === null || value === undefined ? `No ${metricLabel.toLocaleLowerCase()} observation` : `${value.toLocaleString()} · ${metricLabel}`}`,
+            text: `${feature.properties.name}\n${value === null || value === undefined ? 'No value mapped for this support/date; see the evidence table' : valueLabelByCode.get(feature.properties.code) ?? `${value.toLocaleString()} · ${metricLabel}`}`,
           };
         }
         return null;
@@ -391,6 +393,7 @@ export function MapView({
     territorialValuesAvailable,
     showCountryValues,
     valueByCode,
+    valueLabelByCode,
     year,
   ]);
 

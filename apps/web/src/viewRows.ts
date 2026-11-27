@@ -11,7 +11,20 @@ export function buildViewRows(
   metric: PublishedMetric,
   dataset: MetricDataset | undefined,
   year: number,
+  estimatesEnabled = false,
 ): ViewRow[] {
+  if (dataset && 'kind' in dataset && dataset.kind === 'core_signal') {
+    const observations = new Map(dataset.observations.filter((row) => row.year === year).map((row) => [row.code, row]));
+    return dataset.entities.map((entity) => {
+      const observation = observations.get(entity.code);
+      return {
+        entity: { ...entity, map_status: observation?.display_code ? 'placed' : 'unplaced' },
+        year, population: null, metricValue: observation?.value ?? null, metricStatus: observation?.status ?? 'unknown',
+        metricRecordLocator: observation?.original_record_locator ?? null,
+        displayCode: observation?.display_code ?? null, placementDecisionId: observation?.placement_decision_id,
+      };
+    });
+  }
   const outlook = dataset?.metric_id === 'population_outlook'
     ? dataset as PopulationOutlookDataset
     : null;
@@ -78,16 +91,20 @@ export function buildViewRows(
     }
   }
 
+  const estimates = new Map((estimatesEnabled ? dataset?.temporal_estimates ?? [] : [])
+    .filter((estimate) => estimate.year === year).map((estimate) => [estimate.code, estimate]));
   return (outlook?.entities ?? release.entities).map((entity) => {
     const metricObservation = metricByCode.get(entity.code);
+    const estimate = metricObservation?.value == null ? estimates.get(entity.code) : undefined;
     return {
       entity,
       year,
       population: populationByCode.get(entity.code) ?? null,
-      metricValue: metricObservation?.value ?? null,
-      metricStatus: metricObservation?.status ?? 'unknown',
-      metricRecordLocator: metricObservation?.locator ?? null,
+      metricValue: metricObservation?.value ?? estimate?.value ?? null,
+      metricStatus: estimate ? 'known' : metricObservation?.status ?? 'unknown',
+      metricRecordLocator: estimate ? null : metricObservation?.locator ?? null,
       metricEvidenceState: metricObservation?.evidenceState,
+      metricInterpolation: estimate?.lineage,
     };
   });
 }

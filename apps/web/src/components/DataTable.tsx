@@ -15,7 +15,7 @@ export function DataTable({ rows, metric, onSelect }: DataTableProps) {
   const [query, setQuery] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [descending, setDescending] = useState(false);
-  const showPopulationWeight = metric.aggregation_kind !== 'population_total';
+  const showPopulationWeight = metric.aggregation_kind === 'person_prevalence' || metric.aggregation_kind === 'context_distribution';
 
   const visibleRows = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
@@ -87,7 +87,7 @@ export function DataTable({ rows, metric, onSelect }: DataTableProps) {
                 <button type="button" onClick={() => chooseSort('metric')}>{metric.label}</button>
               </th>
               <th scope="col">Map</th>
-              {metric.id === 'population_outlook' ? <th scope="col">Evidence</th> : null}
+              <th scope="col">Evidence</th>
             </tr>
           </thead>
           <tbody>
@@ -106,9 +106,7 @@ export function DataTable({ rows, metric, onSelect }: DataTableProps) {
                 ) : null}
                 <td className="numeric">{formatMetricValue(metric, row.metricValue)}</td>
                 <td>{row.entity.map_status === 'placed' ? 'Placed' : 'Unplaced'}</td>
-                {metric.id === 'population_outlook' ? (
-                  <td>{row.metricEvidenceState === 'medium_projection' ? 'Medium projection' : 'Estimate'}</td>
-                ) : null}
+                <td>{row.metricStatus === 'unknown' ? 'Unknown' : row.metricInterpolation ? 'Atlas interpolation' : row.metricEvidenceState === 'medium_projection' ? 'Medium projection' : 'Source value'}</td>
               </tr>
             ))}
           </tbody>

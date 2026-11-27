@@ -228,6 +228,14 @@ def validate_release_manifest(
 
     artifacts = manifest["artifacts"]
     for metric in metrics:
+        interpolation = metric.get("interpolation_policy")
+        if bool(metric.get("estimates_file")) != bool(interpolation):
+            raise ValidationError(f"Metric {metric['id']} must pair estimate artifacts and policy")
+        if interpolation and (interpolation["method"] not in {"linear", "log_linear"}
+                or not 2 <= interpolation["max_gap_years"] <= 5
+                or metric["display_scale"]["transform"] == "categorical"
+                or metric["id"] in {"statutory_suffrage", "religion_policy", "poverty_headcount_3usd", "welfare_gini"}):
+            raise ValidationError(f"Metric {metric['id']} has an unreviewed interpolation policy")
         if len(set(metric["taxonomy_ids"])) != len(metric["taxonomy_ids"]):
             raise ValidationError(f"Metric {metric['id']} repeats a taxonomy family")
         if not set(metric["taxonomy_ids"]).issubset(family_ids):
@@ -244,7 +252,7 @@ def validate_release_manifest(
             raise ValidationError(
                 f"Metric {metric['id']} has both primary and date-specific population universes"
             )
-        if primary_universe is None and not periods:
+        if primary_universe is None and not periods and metric["aggregation_kind"] != "context_fact":
             raise ValidationError(f"Metric {metric['id']} has no population universe")
         for index, period in enumerate(periods):
             if period["start_year"] > period["end_year"]:
@@ -261,7 +269,7 @@ def validate_release_manifest(
         }
         if not referenced_universes.issubset(universe_ids):
             raise ValidationError(f"Metric {metric['id']} has an unknown population universe")
-        if primary_universe is None:
+        if primary_universe is None and metric["aggregation_kind"] != "context_fact":
             for year in metric["available_years"]:
                 matches = [
                     period
@@ -272,7 +280,7 @@ def validate_release_manifest(
                     raise ValidationError(
                         f"Metric {metric['id']} does not resolve one population universe for {year}"
                     )
-        for filename in (metric["data_file"], metric["download_file"]):
+        for filename in (metric["data_file"], metric["download_file"], *([metric["estimates_file"]] if metric.get("estimates_file") else [])):
             if filename not in artifacts:
                 raise ValidationError(f"Metric {metric['id']} has a missing artifact: {filename}")
 
@@ -304,7 +312,7 @@ def validate_release_manifest(
 
     surfaces = manifest.get("population_surfaces")
     if surfaces is not None:
-        if surfaces["grid_degrees"] != 1 or surfaces["selection_policy"] != "exact_source_year_only_no_splice_or_interpolation":
+        if surfaces["grid_degrees"] != 1 or surfaces["selection_policy"] not in {"exact_source_year_only_no_splice_or_interpolation", "source_snapshots_with_explicit_bounded_interpolation"}:
             raise ValidationError("Unknown population-surface selection contract")
         if surfaces["default_source_release_id"] not in source_ids:
             raise ValidationError("Default population surface has an unknown source release")

@@ -42,7 +42,7 @@ export function Inspector({ row, metric, manifest, onClose }: InspectorProps) {
         ) : null}
         <div>
           <dt>Statistical support</dt>
-          <dd>{metric.id === 'population_outlook' ? 'UN WPP Country/Area series' : 'World Bank country or territory estimate'}</dd>
+          <dd>{metric.support_type}</dd>
         </div>
         {row.metricEvidenceState ? (
           <div>
@@ -50,13 +50,20 @@ export function Inspector({ row, metric, manifest, onClose }: InspectorProps) {
             <dd>{row.metricEvidenceState === 'medium_projection' ? 'UN Medium projection' : 'UN population estimate'}</dd>
           </div>
         ) : null}
+        {row.metricInterpolation ? <div>
+          <dt>Atlas temporal estimate</dt>
+          <dd>{row.metricInterpolation.method.replace('_', ' ')} between {row.metricInterpolation.endpoints.map((point) => `${formatAstronomicalYear(point.year)}: ${formatMetricValue(metric, point.value)}`).join(' and ')}.
+            {' '}Maximum endpoint gap: {row.metricInterpolation.parameters.max_gap_years} years. {row.metricInterpolation.assumption}
+            <br />Method {row.metricInterpolation.version} · source {row.metricInterpolation.source_release_id}</dd>
+        </div> : null}
         <div>
           <dt>Map placement</dt>
-          <dd>{row.entity.map_status === 'placed' ? 'Natural Earth 1:110m geometry' : 'Unplaced at this map scale'}</dd>
+          <dd>{row.entity.map_status === 'placed' ? 'Natural Earth 1:110m modern reference outline; not historical jurisdiction' : 'Unplaced: no compatible released display outline for this support and date'}
+            {row.placementDecisionId ? ` · ${row.placementDecisionId}` : ''}</dd>
         </div>
         <div>
           <dt>Metric record</dt>
-          <dd>{row.metricRecordLocator ?? 'No published observation for this year'}</dd>
+          <dd>{row.metricInterpolation ? row.metricInterpolation.endpoints.map((point) => point.original_record_locator).join(' + ') : row.metricRecordLocator ?? 'No published observation for this year'}</dd>
         </div>
         {usesPopulationWeight ? (
           <div>

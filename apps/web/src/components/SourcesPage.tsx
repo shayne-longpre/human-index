@@ -1,4 +1,5 @@
 import { formatAstronomicalYear, type AtlasReleaseManifest } from '@atlas/contracts';
+import { useState } from 'react';
 import sourceRegistry from '../../../../data/registry/sources.json';
 import candidateSourceLock from '../../../../data/registry/candidate-source-lock.json';
 import cityCompanionLock from '../../../../data/registry/city-companion-source-lock.json';
@@ -9,6 +10,7 @@ import ilostatLaborLock from '../../../../data/registry/ilostat-labor-lock.json'
 import ilostatCurrentLock from '../../../../data/registry/ilostat-current-lock.json';
 import religionSourceLock from '../../../../data/registry/religion-source-lock.json';
 import ccpSourceLock from '../../../../data/registry/ccp-source-lock.json';
+import hydePopulationLock from '../../../../data/registry/hyde-population-lock.json';
 import { releaseRoot } from '../data';
 import { indicatorProgress, sourceInRelease, type RoadmapIndicator, type RoadmapSourceLink } from '../sourceRoadmap';
 
@@ -31,12 +33,17 @@ interface RegistrySource {
   release_ready: boolean;
 }
 
+interface PrioritizedIndicator extends RoadmapIndicator {
+  mvp_priority?: 'later';
+  mvp_note?: string;
+}
+
 interface DataVertical {
   id: string;
   label: string;
   description: string;
   sources: RoadmapSourceLink[];
-  indicators: RoadmapIndicator[];
+  indicators: PrioritizedIndicator[];
 }
 
 const registry = sourceRegistry as {
@@ -56,6 +63,7 @@ function humanize(value: string): string {
 }
 
 function releaseRole(id: string): string {
+  if (id.startsWith('hyde-')) return 'All 128 baseline population grids, 10000 BCE–2025 CE; mass-conserving bins and explicit bounded interpolation';
   if (id === 'world-bank-wdi-economics-2026-10-08') return 'Thirteen source-native economic indicator tables';
   if (id === 'world-bank-pip-20260922-2021-surveys') return 'Five source-native poverty and survey-distribution tables';
   if (id === 'penn-world-table-11.0') return 'Seven source-native output, labor, productivity, and capital tables';
@@ -68,6 +76,7 @@ function releaseRole(id: string): string {
   if (id.startsWith('reba-')) return 'Separate exact-date city estimates; no cross-source averaging';
   if (id === 'ucdp-prio-acd-26.1') return 'Source-native armed conflict-year records, 1946–2025';
   if (id === 'ucdp-organized-violence-cy-26.1') return 'Source-native within-border country-year violence evidence, 1989–2025';
+  if (id === 'ucdp-ged-26.1') return 'Source-native georeferenced conflict event records, 1989–2025';
   if (id.startsWith('ilostat-')) return 'Separate ICLS13 or ICLS19 employment-to-population source rows';
   if (id.startsWith('pleiades-')) return 'Source-native ancient places, names, and point-location evidence';
   if (id.startsWith('un-wpp')) return 'Separate annual population estimates and Medium projections';
@@ -89,17 +98,30 @@ function SourceStatus({ complete, label }: { complete: boolean; label: string })
 }
 
 export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
+  const [showLater, setShowLater] = useState(false);
   const publishedReleaseIds = new Set(manifest.source_releases.map((source) => source.id));
-  const indicatorCount = verticals.reduce((total, vertical) => total + vertical.indicators.length, 0);
-  const sourceSelectionCount = verticals.reduce((total, vertical) => total + vertical.indicators.filter(
-    (indicator) => indicator.source_ids.length === 0,
+  const firstVersionIndicators = verticals.flatMap((vertical) => vertical.indicators.filter(
+    (indicator) => indicator.mvp_priority !== 'later',
+  ));
+  const laterCount = verticals.reduce((total, vertical) => total + vertical.indicators.filter(
+    (indicator) => indicator.mvp_priority === 'later',
   ).length, 0);
+  const visibleVerticals = verticals.map((vertical) => ({
+    ...vertical,
+    indicators: showLater ? vertical.indicators : vertical.indicators.filter((indicator) => indicator.mvp_priority !== 'later'),
+  })).filter((vertical) => vertical.indicators.length > 0);
+  const sourceSelectionCount = firstVersionIndicators.filter(
+    (indicator) => indicator.source_ids.length === 0,
+  ).length;
   const readyIndicatorCount = verticals.reduce((total, vertical) => total + vertical.indicators.filter(
-    (indicator) => indicatorProgress(indicator, vertical.sources, publishedReleaseIds).ready,
+    (indicator) => indicator.mvp_priority !== 'later'
+      && indicatorProgress(indicator, vertical.sources, publishedReleaseIds).ready,
   ).length, 0);
   const economicArtifactCount = manifest.transformations
     .filter((item) => ['economic-source-native-table-v1', 'pip-source-native-survey-table-v1', 'pwt-source-native-table-v1'].includes(item.id))
     .reduce((count, item) => count + item.input_artifact_ids.length, 0);
+  const staleGedNote = publishedReleaseIds.has('ucdp-ged-26.1')
+    && manifest.limitations.some((item) => item.startsWith('The UCDP GED event archive remains acquired but unpublished'));
   return (
     <main id="main-content" className="sources-page">
       <header className="sources-hero">
@@ -118,19 +140,48 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
         </div>
       </header>
 
+      {manifest.core_signals ? <section className="source-section" aria-labelledby="core-signals-title">
+        <div className="section-intro">
+          <span className="eyebrow">Core Atlas release · {manifest.core_signals.signals.length} signals integrated</span>
+          <h2 id="core-signals-title">Ready for interface iteration</h2>
+          <p>These signals have an Atlas view, source provenance, an accessible table and a download path.
+            “Integrated” means the acquired evidence is usable end to end. It does not mean that every place and year has evidence.</p>
+        </div>
+        <div className="source-matrix-scroll" role="region" aria-label="Core signal completion and remaining evidence gaps" tabIndex={0}>
+          <table className="source-matrix">
+            <thead><tr><th scope="col">Signal</th><th scope="col">Source coverage</th><th scope="col">In Atlas</th><th scope="col">Explicit estimates</th><th scope="col">What remains unknown or separate</th></tr></thead>
+            <tbody>{manifest.core_signals.signals.map((signal) => <tr key={signal.metric_id}>
+              <th scope="row"><a href={`?metric=${signal.metric_id}&year=${signal.end_year}&release=${manifest.release_id}`}>{signal.label}</a></th>
+              <td>{formatAstronomicalYear(signal.start_year)}–{formatAstronomicalYear(signal.end_year)}<small>{signal.grid_snapshots ? `${signal.grid_snapshots} HYDE snapshots · ${signal.grid_cell_values?.toLocaleString()} bin values` : `${signal.source_value_count.toLocaleString()} source values · ${signal.support_count} coding supports`}</small></td>
+              <td><SourceStatus complete={signal.status === 'integrated'} label={`${signal.label} integrated`} /></td>
+              <td>{signal.interpolation_years_available ? `${signal.interpolation_years_available.toLocaleString()} intervening grid years` : `${signal.interpolated_value_count ?? 0} scalar values`}</td>
+              <td>{signal.coverage_note}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <details className="surface-details"><summary>Remaining evidence limits beyond this core release</summary>
+          <ul>{manifest.core_signals.evidence_gaps.map((gap) => <li key={gap}>{gap}</li>)}</ul>
+        </details>
+      </section> : null}
+
       <section className="source-section" aria-labelledby="source-matrix-title">
         <div className="section-intro">
           <span className="eyebrow">
-            Coverage ledger · {verticals.length} verticals · {indicatorCount} indicators · {readyIndicatorCount} source sets ready · {sourceSelectionCount} need a source · {candidateLock.artifacts.length + cityCompanionLock.artifacts.length + ucdpCountryYearLock.artifacts.length + pleiadesSourceLock.artifacts.length + owidLifeExpectancyLock.artifacts.length + ilostatLaborLock.artifacts.length + ilostatCurrentLock.artifacts.length + Object.keys(religionSourceLock.files).length + Object.keys(ccpSourceLock.artifacts).length + economicArtifactCount} pinned artifacts
+            Coverage ledger · {verticals.length} verticals · {firstVersionIndicators.length} first-version concepts · {laterCount} proposed later · {readyIndicatorCount} source sets ready · {sourceSelectionCount} need a source · {candidateLock.artifacts.length + cityCompanionLock.artifacts.length + ucdpCountryYearLock.artifacts.length + pleiadesSourceLock.artifacts.length + owidLifeExpectancyLock.artifacts.length + ilostatLaborLock.artifacts.length + ilostatCurrentLock.artifacts.length + hydePopulationLock.artifacts.length + Object.keys(religionSourceLock.files).length + Object.keys(ccpSourceLock.artifacts).length + economicArtifactCount} pinned artifacts
           </span>
           <h2 id="source-matrix-title">What is in—and what is still outstanding</h2>
           <p>
-            Each indicator lists its planned sources—or an explicit source-selection gap. Its source set is ready when every listed source
+            The first-version view groups closely related evidence under readable concepts. “Population by area,” for example,
+            includes distinct world totals, territorial estimates, polity estimates, and modeled grids; their records are not merged.
+            Each concept lists its planned sources—or an explicit source-selection gap. Its source set is ready when every listed source
             has its declared release IDs in {manifest.release_id}; the checks remain at the source level.
             This is an integration milestone, not a claim of complete years, places, or variable coverage.
-            Acquired means a source artifact is locally pinned. {candidateLock.blocked_sources.length}
-            {' '}candidate sources have access or licensing blockers in the acquisition lock.
+            Acquired means a source artifact is locally pinned. Open issues are recorded per source below;
+            the older acquisition lock is retained as acquisition history.
           </p>
+          <button className="secondary-link source-scope-toggle" type="button" aria-pressed={showLater} onClick={() => setShowLater((current) => !current)}>
+            {showLater ? 'Hide' : 'Show'} {laterCount} proposed later concepts
+          </button>
         </div>
         <div className="source-matrix-scroll" role="region" aria-label="Source ingestion status by data vertical" tabIndex={0}>
           <table className="source-matrix">
@@ -143,7 +194,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
                 <th scope="col">In release</th>
               </tr>
             </thead>
-            {verticals.map((vertical) => (
+            {visibleVerticals.map((vertical) => (
               <tbody key={vertical.id}>
                 {vertical.indicators.flatMap((indicator, indicatorIndex) => {
                   const progress = indicatorProgress(indicator, vertical.sources, publishedReleaseIds);
@@ -160,6 +211,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
                       {sourceIndex === 0 ? <th className="matrix-indicator" scope="row" rowSpan={sourceIds.length}>
                         <strong>{indicator.label}</strong>
                         <span>{indicator.scope}</span>
+                        {indicator.mvp_priority === 'later' ? <span className="indicator-later">Proposed later: {indicator.mvp_note}</span> : null}
                         <small className={progress.ready ? 'indicator-ready' : 'indicator-open'}>
                           {progress.ready ? '✓ Source set ready' : progress.required === 0 ? 'Source selection needed' : `${progress.inRelease}/${progress.required} sources in release`}
                         </small>
@@ -171,7 +223,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
                           <ul>{source.blockers.map((blocker) => <li key={blocker}>{humanize(blocker)}</li>)}</ul>
                         </details> : null}</> : <span className="matrix-source-gap">No source selected yet</span>}
                       </th>
-                      <td>{source ? <SourceStatus complete={source.downloaded} label={`${source.id} acquired`} /> : <span className="matrix-not-selected">—</span>}</td>
+                      <td>{source ? <SourceStatus complete={link?.acquired ?? source.downloaded} label={`${source.id} acquired`} /> : <span className="matrix-not-selected">—</span>}</td>
                       <td>{source ? <SourceStatus complete={published} label={`${source.id} in release`} /> : <span className="matrix-not-selected">—</span>}</td>
                     </tr>;
                   });
@@ -210,7 +262,9 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
       <section className="source-section" aria-labelledby="metrics-title">
         <div className="section-intro">
           <span className="eyebrow">Scientific meaning</span>
-          <h2 id="metrics-title">Published measures</h2>
+          <h2 id="metrics-title">Published scalar measures</h2>
+          <p>These are the territorial or world-level series. Population grids have their own source releases and date policy:
+            {' '}{manifest.population_surfaces.interpretation}</p>
         </div>
         <div className="metric-source-list">
           {manifest.metrics.map((metric) => (
@@ -223,9 +277,9 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
               <dl>
                 <div><dt>Indicator</dt><dd>{metric.indicator}</dd></div>
                 <div><dt>Source releases</dt><dd>{metric.source_release_ids.join(', ')}</dd></div>
-                <div><dt>Observed years</dt><dd>{formatAstronomicalYear(metric.available_years[0])}–{formatAstronomicalYear(metric.available_years.at(-1) ?? metric.available_years[0])}</dd></div>
+                <div><dt>Source years</dt><dd>{formatAstronomicalYear(metric.available_years[0])}–{formatAstronomicalYear(metric.available_years.at(-1) ?? metric.available_years[0])}</dd></div>
                 <div><dt>Unit</dt><dd>{metric.unit}</dd></div>
-                <div><dt>Temporal policy</dt><dd>{humanize(metric.temporal_policy)}</dd></div>
+                <div><dt>Source date policy</dt><dd>{humanize(metric.temporal_policy)}{metric.interpolation_policy ? `; optional Atlas ${humanize(metric.interpolation_policy.method)} estimates within ${metric.interpolation_policy.max_gap_years}-year endpoint gaps` : ''}</dd></div>
               </dl>
             </article>
           ))}
@@ -304,7 +358,11 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
         </div>
         <div>
           <h3>Known limitations</h3>
-          <ul>{manifest.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul>
+          <ul>
+            {staleGedNote ? <li>Release-metadata correction: GED 26.1 events were published in r15. An inherited r14 “unpublished” note remains in the immutable r16 manifest; the event precision and fatality cautions below still apply.</li> : null}
+            {manifest.limitations.filter((limitation) => !staleGedNote || !limitation.startsWith('The UCDP GED event archive remains acquired but unpublished'))
+              .map((limitation) => <li key={limitation}>{limitation}</li>)}
+          </ul>
         </div>
       </section>
     </main>

@@ -62,6 +62,7 @@ describe('pinned Atlas view state', () => {
     expect(search).toContain(`release=${manifest.release_id}`);
     expect(parseAtlasViewState(search, manifest, timelineYears, entityCodes)).toEqual({
       ...state,
+      estimatesEnabled: true,
       camera: { longitude: -74.12346, latitude: 40.76543, zoom: 3.457, pitch: 22.22, bearing: -4.44 },
     });
     expect(() => parseAtlasViewState(

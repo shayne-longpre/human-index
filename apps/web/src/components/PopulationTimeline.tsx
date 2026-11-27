@@ -4,6 +4,7 @@ import {
   type HistoricalPopulationObservation,
   type PopulationSummary,
   type PopulationSurfaceReference,
+  type PopulationSurfaceDataset,
 } from '@atlas/contracts';
 import { formatPeople } from '../format';
 
@@ -15,6 +16,7 @@ interface PopulationTimelineProps {
   entityCount: number;
   surfaceReferences: PopulationSurfaceReference[];
   selectedSurfaceSourceId: string | null;
+  surfaceDataset?: PopulationSurfaceDataset | null;
 }
 
 interface ChartPoint {
@@ -68,6 +70,7 @@ export function PopulationTimeline({
   entityCount,
   surfaceReferences,
   selectedSurfaceSourceId,
+  surfaceDataset,
 }: PopulationTimelineProps) {
   const modern = summaries.find((summary) => summary.year === year) ?? null;
   const ancient = historical.observations.find((observation) => observation.year === year) ?? null;
@@ -89,9 +92,11 @@ export function PopulationTimeline({
   const estimatePoints = surfacePoints.filter((point) => selectedSurfaceReferences.find(
     (reference) => reference.year === point.year,
   )?.evidence_state !== 'projection');
-  const surfaceCurrent = surfaceReferences.find(
+  const surfaceReference = surfaceReferences.find(
     (reference) => reference.source_release_id === selectedSurfaceSourceId && reference.year === year,
   ) ?? null;
+  const surfaceCurrent = surfaceDataset?.source_year === year ? surfaceDataset.transformation : surfaceReference;
+  const interpolated = Boolean(surfaceDataset?.source_year === year && surfaceDataset.interpolation);
   const points = [...historicalPoints, ...modernPoints, ...surfacePoints];
   const minYear = Math.min(...points.map((point) => point.year));
   const maxYear = Math.max(...points.map((point) => point.year));
@@ -106,7 +111,7 @@ export function PopulationTimeline({
     <section className="population-panel population-timeline-panel" aria-labelledby="population-history-title">
       <div className="panel-heading">
         <div>
-          <span className="eyebrow">Published dates · 10,000 BCE–2025 CE</span>
+          <span className="eyebrow">Source snapshots and explicit estimates · 10,000 BCE–2025 CE</span>
           <h2 id="population-history-title">Population through time</h2>
         </div>
         <div className="population-total">
@@ -120,7 +125,7 @@ export function PopulationTimeline({
                 : 'Unavailable'}
           </strong>
           <span>
-            {surfaceCurrent ? surfaceCurrent.evidence_state === 'projection' ? 'source-native raster projection' : 'source-native modeled raster total' : modern ? 'covered territorial population' : ancient ? 'global historical estimate' : 'no published value'}
+            {surfaceCurrent ? interpolated ? 'Atlas interpolated raster total' : surfaceReference?.evidence_state === 'projection' ? 'source-native raster projection' : 'source-native modeled raster total' : modern ? 'covered territorial population' : ancient ? 'global historical estimate' : 'no published value'}
             {' · '}{formatAstronomicalYear(year)}
           </span>
         </div>
@@ -151,7 +156,7 @@ export function PopulationTimeline({
 
       {surfaceCurrent ? (
         <div className="population-facts">
-          <div><span>Raster source total</span><strong>{formatPeople(surfaceCurrent.source_total_people)}</strong></div>
+          <div><span>{interpolated ? 'Blended endpoint total' : 'Raster source total'}</span><strong>{formatPeople(surfaceCurrent.source_total_people)}</strong></div>
           <div><span>Shown in grid bins</span><strong>{formatPeople(surfaceCurrent.published_bin_total_people)}</strong></div>
           <div><span>Outside-grid residual</span><strong>{formatPeople(surfaceCurrent.unassigned_outside_grid_people)}</strong></div>
           <div><span>WB covered territories · separate</span><strong>{modern ? formatPeople(modern.covered_population) : 'Unavailable'}</strong></div>
@@ -174,7 +179,7 @@ export function PopulationTimeline({
 
       <p className="scope-note">
         {surfaceCurrent
-          ? 'The selected raster is a modeled source-native reconstruction. It is never added to or rebased against World Bank territorial population; the two series are separately drawn and labelled.'
+          ? interpolated ? 'The selected total is an explicit weighted blend of the two bracketing HYDE baseline snapshots. It is never added to or rebased against World Bank territorial population.' : 'The selected raster is a modeled source-native reconstruction. It is never added to or rebased against World Bank territorial population; the two series are separately drawn and labelled.'
           : modern
           ? 'Modern totals use the declared World Bank statistical universe; WLD remains a separate reconciliation reference.'
           : ancient

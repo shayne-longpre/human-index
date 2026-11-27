@@ -33,7 +33,7 @@ import {
   type LaborYearDataset,
 } from '../src';
 
-const releaseRoot = resolve('apps/web/public/atlas/releases/atlas-mvp-2026-10-24-r16');
+const releaseRoot = resolve('apps/web/public/atlas/releases/atlas-mvp-2026-11-27-r17');
 
 function readJson<T>(name: string): T {
   return JSON.parse(readFileSync(resolve(releaseRoot, name), 'utf8')) as T;
@@ -218,7 +218,7 @@ for (const observation of electricity.observations) {
 }
 
 describe('genuine-data MVP release', () => {
-  it('publishes five valid, taxonomy-bound metrics with explicit time support', () => {
+  it('publishes eight core signals plus the UN outlook with explicit time support', () => {
     expect(() => validateAtlasReleaseManifest(manifest)).not.toThrow();
     expect(() => validatePublishedMetrics(manifest.metrics)).not.toThrow();
     expect(manifest.metrics.map((metric) => metric.id)).toEqual([
@@ -227,6 +227,10 @@ describe('genuine-data MVP release', () => {
       'access_to_electricity',
       'life_expectancy_at_birth',
       'gdp_per_capita_constant_2015_usd',
+      'poverty_headcount_3usd',
+      'welfare_gini',
+      'statutory_suffrage',
+      'religion_policy',
     ]);
     expect(manifest.metrics[0].available_years[0]).toBe(-9999);
     expect(manifest.metrics[0].available_years).toContain(1950);

@@ -9,8 +9,9 @@ The population map has three distinct evidence supports, not one reconciled popu
 | World | U.S. Census Bureau historical compilation | 10,000 BCE–1950 CE, sparse exact dates | Global estimate or disagreement range only; no geographic placement. |
 | Modern statistical territories | World Bank WDI; separately UN WPP 2024 Country/Area | Source-specific annual dates | Source-native territorial totals on modern display geometry. |
 | Source raster cells | European Commission JRC GHS-POP R2023A | 1975–2020 estimates at five-year intervals; 2025/2030 projections | Modeled residential population distribution, displayed independently of country and historical-polity accounting. |
+| Source raster cells | HYDE 3.5 distribution, baseline population | 128 snapshots, 10000 BCE–2025 CE | Modeled population distribution with explicit optional bounded interpolation; independent of political claims and other population series. |
 
-The source raster is a model-informed disaggregation of census/administrative population informed by built-up settlement layers. It is not a direct observation of individual residences. Its underlying demographic input includes GPWv4.11; GPW is therefore documented as a lineage input, not added as a second population total. The GHSL 2025/2030 products are labeled projections, not silently appended as estimates. The app never interpolates a grid between GHSL dates, never assigns its cells to Cliopatria polities, and never sums it with World Bank or UN population.
+The GHSL source raster is a model-informed disaggregation of census/administrative population informed by built-up settlement layers. It is not a direct observation of individual residences. Its underlying demographic input includes GPWv4.11; GPW is therefore documented as a lineage input, not added as a second population total. The GHSL 2025/2030 products are labeled projections, not silently appended as estimates. The app never interpolates a grid between GHSL dates, never assigns its cells to Cliopatria polities, and never sums it with World Bank or UN population.
 
 Source: [GHS-POP R2023A product and citation](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php). Data and derived display bins retain CC BY 4.0 attribution.
 
@@ -53,4 +54,71 @@ The r8 publisher rejects WorldPop even if review files are accidentally placed i
 
 Clio Infra's official [Total Population](https://clio-infra.eu/Indicators/TotalPopulation.html) workbook supplies 3,221 sparse country/year observations for 1500–2000 on modern 2012 geography; Seshat Equinox v1 contains 395 source-coded Polity Population rows. Both are acquired for review, not mapped: Clio's exact reuse terms, units, underlying row references, and territorial crosswalk remain unresolved; the 275 Seshat population PolIDs have no exact match to the 426 distinct Seshat IDs in published Cliopatria geometry, and many date/value fields require interpretation. Neither can be joined to a historical outline by name or used as a global partition. See [SOURCES.md](SOURCES.md).
 
-No non-HYDE source currently establishes a verified global population grid from the dawn of civilization to 1974. The historical world total and ancient city points cannot legitimately be turned into one. HYDE remains blocked on its conflicting archive/readme terms and broader validation. GPWv4.11 and other population grids may be evaluated as alternate modern reconstructions, but duplicative lineage or inaccessible/unclear terms are not evidence of extra coverage.
+No non-HYDE source currently establishes a verified global population grid from the dawn of civilization to 1974. The historical world total and ancient city points cannot legitimately be turned into one. HYDE baseline population is now published in r17 as described below. GPWv4.11 and other population grids may be evaluated as alternate modern reconstructions, but duplicative lineage or inaccessible/unclear terms are not evidence of extra coverage.
+
+## HYDE baseline population — r17
+
+All 128 population snapshots in the provider's `gbc2025_7apr_base/NetCDF/population.nc`
+are acquired and pinned, together with country/region control totals, general
+masks/country codes, README, current license and current provider metadata.
+The dated acquisition lock is `data/registry/hyde-population-lock.json`. Native
+files remain ignored by Git. The current License.txt and September 28 provider
+metadata both say CC BY 4.0; the owner also explicitly cleared project use.
+Older notices remain preserved, not overwritten.
+
+The adapter reads native 4320 × 2160 population **counts**, not density. Each
+one-degree bin sums its aligned 12 × 12 five-arcminute pixels. The native
+validity mask is identical across all dates: 2,215,829 valid native cells per
+snapshot become 17,813 covered bins, including valid zeros. Other bins stay
+NODATA. Each bin's input cells are reproducible from source band, row/column
+formula, source checksum and transform version. No political allocation occurs.
+The valid native mask also matches `landlake.asc == 1` exactly; its 17,221 lake
+cells and 7,098,150 remaining NODATA cells are excluded rather than converted
+to population zeros.
+WGS84 geodesic full-bin area supplies the display density; HYDE's NetCDF has
+longitude/latitude coordinates but no explicit datum, so WGS84 is documented as
+the display-area convention rather than asserted as native metadata.
+
+The total of all native counts and the total of display bins differ by at most
+0.0000076294 people. Country and regional text totals agree; the largest
+float32 raster difference from those totals is 2.06943 people globally. The
+README's older claim that summaries are in thousands is contradicted by the
+acquired `popc_*` tables, whose totals match the raster's `capita` units. Both
+the evidence and this decision are preserved in `hyde-source-metadata.json`.
+
+Source labels run from −10000 to 2025. Negative BCE labels convert to
+astronomical years by adding one. The explicit source `0AD` snapshot is an
+approximate era-boundary anchor, displayed as approximately 1 CE; it is not an
+asserted historical year-zero observation. Embedded `HYDE3.4` and older license
+strings are retained alongside the provider's HYDE 3.5 distribution identity.
+No silent version substitution takes place.
+
+For a requested year between adjacent baseline snapshots, the optional Atlas
+estimate is `left_count * (1-w) + right_count * w` in each covered bin, where
+`w = (requested_year-left_year)/(right_year-left_year)`. The endpoint gap may
+not exceed 1,000 years, the largest source cadence. This is a simple transition
+between two coarse reconstructions, not evidence of what happened each year.
+It cannot recover epidemics, wars, migrations, or temporary settlement changes.
+The same blend of endpoint totals must equal the interpolated grid total within
+0.002 people. Different masks, source files/releases, and projection states
+cannot be blended. No extrapolation, political allocation, invented intervals,
+or blending with GHSL/World Bank takes place. Lower/upper HYDE scenarios are
+separate future acquisitions, not confidence bounds around this baseline.
+
+The map, cell table, global total, inspector text and JSON export label Atlas
+interpolation. The export contains all bin values, endpoint artifact paths and
+SHA-256 hashes, source checksum, method version, weight and assumptions; it also
+has a checksum of the derived dataset. Turning estimates off restores source
+snapshots only. URLs pin that setting. The browser verifies loaded artifact
+hashes and retains only eight grid snapshots in memory.
+
+```sh
+# First download the seven files named in the adapter through ordinary provider access.
+.venv/bin/python -m pipelines.atlas_etl.hyde_population --record-acquisition
+.venv/bin/python -m pipelines.atlas_etl.hyde_population
+.venv/bin/python -m pipelines.atlas_etl.publish_core_signals --output /tmp/atlas-core-reproduction
+```
+
+Publication refuses to overwrite an existing release. The first two commands
+are explicit offline acquisition-recording/derivation steps and never run on
+installation, startup, or unit tests.

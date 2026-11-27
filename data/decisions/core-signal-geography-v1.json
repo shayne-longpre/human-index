@@ -1,0 +1,29 @@
+{
+  "schema_version": "0.1.0",
+  "id": "core-signal-display-crosswalk-v1",
+  "version": "1.0.0",
+  "purpose": "Modern reference-outline placement only; no population weighting, territorial allocation or historical boundary claim",
+  "world_bank": {
+    "join": "Exact source country code to the existing reviewed World Bank/Natural Earth display crosswalk",
+    "support": "Source-published statistical territory and year; the outline is a modern display reference"
+  },
+  "vdem": {
+    "join": "Exact country_text_id to a released World Bank entity code with a placed Natural Earth outline; retain country_id as the statistical identity",
+    "start_year": 2012,
+    "end_year": 2025,
+    "excluded_text_ids": {
+      "PSE": "V-Dem West Bank coding unit does not cover the World Bank West Bank and Gaza support",
+      "PSG": "V-Dem Gaza coding unit is separate from West Bank and Gaza",
+      "SOM": "V-Dem Somalia and Somaliland coding units are separate; the modern reference outline combines them",
+      "SML": "Separate Somaliland coding unit lacks an equivalent released display outline",
+      "CYP": "Divided-island coding support and reference outline are not treated as equivalent"
+    },
+    "historical_policy": "Before 2012, retain all exact source rows in the Atlas table and download, with no modern-outline placement. The conservative modern display window starts after the 2011 Sudan split; it is not a claim of historical border equivalence.",
+    "unmatched_policy": "Keep unplaced; never fuzzy-match names or use a nearby territory",
+    "boundary_note": "Even within the display window, outlines are contextual modern references, not exact institutional jurisdiction polygons. Disputed territorial control is not inferred."
+  },
+  "references": [
+    "Pinned V-Dem v16 country_id and country_text_id fields and source-support table",
+    "Existing released World Bank/Natural Earth crosswalk and entities.json"
+  ]
+}

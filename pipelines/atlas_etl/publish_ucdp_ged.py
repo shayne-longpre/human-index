@@ -163,6 +163,9 @@ def publish(base: Path, output: Path, ged_lock_path: Path, source_lock_path: Pat
             "validation": {"event_rows": sum(counts.values()), "unique_event_ids": len(seen_ids),
                            "nonmonotonic_low_best_high_rows": nonmonotonic},
             "output_artifacts": output_artifacts})
+        # The r14 base described GED as unpublished; publication supersedes that note.
+        manifest["limitations"] = [item for item in manifest["limitations"]
+                                   if not item.startswith("The UCDP GED event archive remains acquired but unpublished")]
         manifest["limitations"].extend([
             "GED coordinates can represent exact sites, nearby areas, administrative divisions, fuzzy features, or whole countries; the source where_prec code is mandatory context.",
             "GED event dates can be intervals rather than exact days; source date_start, date_end and date_prec are preserved.",

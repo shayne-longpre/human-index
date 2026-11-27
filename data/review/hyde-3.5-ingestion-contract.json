@@ -2,7 +2,14 @@
   "schema_version": "0.1.0",
   "source_id": "hyde",
   "candidate_release": "3.5",
-  "review_status": "directory_and_license_profiled_data_artifact_not_acquired",
+  "review_status": "historical_initial_plan_superseded_by_r17_baseline_population_publication",
+  "superseded_by": {
+    "date": "2026-11-27",
+    "source_lock": "data/registry/hyde-population-lock.json",
+    "methodology": "docs/POPULATION_SURFACES.md",
+    "release": "atlas-mvp-2026-11-27-r17",
+    "note": "The fields below preserve the initial acquisition plan and older license evidence. All 128 baseline population snapshots are now acquired and published under the current provider CC BY 4.0 notices, with owner clearance and complete mask/total validation. Other variables and scenarios remain separate scopes."
+  },
   "provider_directory": "https://geo.public.data.uu.nl/vault-hyde/hyde35_c9_apr2025%5B1749214444%5D/",
   "access_findings": {
     "interactive_directory_navigation": "successful",

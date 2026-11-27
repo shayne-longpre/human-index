@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import sourceRegistry from '../../../data/registry/sources.json';
 import { indicatorProgress, sourceInRelease, type RoadmapSourceLink } from './sourceRoadmap';
 
 const links: RoadmapSourceLink[] = [
@@ -8,6 +9,27 @@ const links: RoadmapSourceLink[] = [
 ];
 
 describe('indicator source-set roadmap', () => {
+  it('keeps the first-version concepts and deferred candidates mapped to valid source IDs', () => {
+    const ids = new Set<string>();
+    const indicators = sourceRegistry.verticals.flatMap((vertical) => {
+      const linked = new Set(vertical.sources.map((source) => source.source_id));
+      for (const indicator of vertical.indicators) {
+        expect(ids.has(indicator.id)).toBe(false);
+        ids.add(indicator.id);
+        for (const sourceId of indicator.source_ids) expect(linked.has(sourceId)).toBe(true);
+      }
+      for (const sourceId of linked) {
+        expect(vertical.indicators.some((indicator) => indicator.source_ids.includes(sourceId))).toBe(true);
+      }
+      return vertical.indicators;
+    });
+    expect(indicators).toHaveLength(47);
+    expect(indicators.filter((indicator) => 'mvp_priority' in indicator && indicator.mvp_priority === 'later')).toHaveLength(10);
+    const population = indicators.find((indicator) => indicator.id === 'population_by_area');
+    expect(population?.source_ids).toHaveLength(8);
+    expect(new Set(population?.source_ids).size).toBe(8);
+  });
+
   it('requires every declared release ID for a source and does not treat an empty set as published', () => {
     expect(sourceInRelease(links[0], new Set(['one']))).toBe(true);
     expect(sourceInRelease(links[1], new Set(['one']))).toBe(false);

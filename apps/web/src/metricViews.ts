@@ -45,6 +45,31 @@ export const metricViews: Record<MvpMetricId, MetricView> = {
     legendAria: 'GDP per capita color scale from two hundred to two hundred fifty thousand constant 2015 US dollars on a logarithmic scale',
     legendClass: 'legend-ramp-gdp',
   },
+  poverty_headcount_3usd: {
+    mapCaption: 'Source-published national poverty estimate',
+    mapCaution: '$3/day in 2021 PPP; survey gaps remain unknown.',
+    legendLabels: ['0%', '25', '50', '75', '100%'],
+    legendAria: 'Poverty headcount from zero to one hundred percent', legendClass: 'legend-ramp-electricity',
+  },
+  welfare_gini: {
+    mapCaption: 'Source survey welfare inequality',
+    mapCaution: 'Income and consumption surveys are different concepts; no global average.',
+    legendLabels: ['0', '25', '50', '75', '100'],
+    legendAria: 'Gini coefficient from zero to one hundred points', legendClass: 'legend-ramp-electricity',
+  },
+  statutory_suffrage: {
+    mapCaption: 'Legal eligibility · modern reference outlines from 2012',
+    mapCaution: 'Statutory adult citizens, not all residents; earlier coding units remain in the table.',
+    legendLabels: ['0%', '25', '50', '75', '100%'],
+    legendAria: 'Statutory adult voting eligibility from zero to one hundred percent', legendClass: 'legend-ramp-electricity',
+  },
+  religion_policy: {
+    mapCaption: 'V-Dem source categories · modern reference outlines from 2012',
+    mapCaution: 'Repression of religious organizations; earlier coding units remain in the table.',
+    legendLabels: ['Severe', 'Substantial', 'Moderate', 'Weak', 'None'],
+    legendAria: 'Source categories for religious organization repression: severe, substantial, moderate, weak, none',
+    legendClass: 'legend-ramp-religion',
+  },
 };
 
 const populationStops: Array<{ value: number; color: Rgba }> = [
@@ -104,6 +129,12 @@ function gdpColor(value: number | null): Rgba {
 export function metricColor(metricId: MvpMetricId, value: number | null): Rgba {
   if (metricId === 'population_total' || metricId === 'population_outlook') return populationColor(value);
   if (metricId === 'access_to_electricity') return electricityColor(value);
+  if (metricId === 'poverty_headcount_3usd' || metricId === 'welfare_gini') return electricityColor(value);
+  if (metricId === 'statutory_suffrage') return electricityColor(value === null ? null : value * 100);
+  if (metricId === 'religion_policy') {
+    const categories: Rgba[] = [[70, 61, 108, 255], [96, 89, 140, 255], [122, 126, 158, 255], [160, 172, 184, 255], [209, 221, 219, 255]];
+    return value === null ? unknownColor : categories[value] ?? unknownColor;
+  }
   if (metricId === 'gdp_per_capita_constant_2015_usd') return gdpColor(value);
   if (value === null) return unknownColor;
   return electricityColor((Math.max(45, Math.min(90, value)) - 45) / 45 * 100);
@@ -113,6 +144,10 @@ export function formatMetricValue(metric: PublishedMetric, value: number | null)
   if (value === null) return 'Unknown';
   if (metric.id === 'population_total' || metric.id === 'population_outlook') return `${formatInteger(value)} people`;
   if (metric.id === 'access_to_electricity') return formatPercent(value);
+  if (metric.id === 'poverty_headcount_3usd') return formatPercent(value);
+  if (metric.id === 'welfare_gini') return `${value.toFixed(1)} Gini points`;
+  if (metric.id === 'statutory_suffrage') return `${formatPercent(value * 100)} of statutory adults`;
+  if (metric.id === 'religion_policy') return `${metric.category_labels?.[String(value)] ?? value} (source category ${value})`;
   if (metric.id === 'gdp_per_capita_constant_2015_usd') {
     return `$${formatInteger(value)} constant 2015 US$`;
   }

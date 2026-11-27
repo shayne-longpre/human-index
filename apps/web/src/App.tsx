@@ -6,6 +6,8 @@ import {
   formatAstronomicalYear,
   nearestTimelineIndex,
   resolveHistoricalSnapshot,
+  resolvePopulationSurface,
+  interpolatePopulationSurface,
   validateAtlasViewBundle,
   validateAtlasReleaseManifest,
   type MvpMetricId,
@@ -26,7 +28,7 @@ import { LifeExpectancyDistribution } from './components/LifeExpectancyDistribut
 import { PopulationBar } from './components/PopulationBar';
 import { PopulationTimeline } from './components/PopulationTimeline';
 import { PopulationOutlookSummary } from './components/PopulationOutlookSummary';
-import { PopulationSurfacePanel } from './components/PopulationSurfacePanel';
+import { PopulationSurfacePanel, populationSurfaceName } from './components/PopulationSurfacePanel';
 import { TerritorialCoverageSummary } from './components/TerritorialCoverageSummary';
 import { SourcesPage } from './components/SourcesPage';
 import { ReviewPage } from './components/ReviewPage';
@@ -52,8 +54,9 @@ import {
   type MetricDataset,
   type ReleaseBase,
 } from './data';
-import { metricViews } from './metricViews';
+import { formatMetricValue, metricViews } from './metricViews';
 import { buildViewRows } from './viewRows';
+import { gridExport } from './downloads';
 import {
   atlasViewSearch,
   DEFAULT_MAP_CAMERA,
@@ -83,7 +86,12 @@ export function App() {
   const [historicalEnabled, setHistoricalEnabled] = useState(true);
   const [citiesEnabled, setCitiesEnabled] = useState(true);
   const [surfaceSourceId, setSurfaceSourceId] = useState<string | null>(null);
-  const [populationSurface, setPopulationSurface] = useState<PopulationSurfaceDataset | null>(null);
+  const [estimatesEnabled, setEstimatesEnabled] = useState(true);
+  const [loadedPopulationSurface, setPopulationSurface] = useState<PopulationSurfaceDataset | null>(null);
+  const populationSurface = metricId === 'population_total'
+    && loadedPopulationSurface?.source_year === year
+    && loadedPopulationSurface.source_release_id === surfaceSourceId
+    && (!loadedPopulationSurface.interpolation || estimatesEnabled) ? loadedPopulationSurface : null;
   const [surfaceLoading, setSurfaceLoading] = useState(false);
   const [surfaceError, setSurfaceError] = useState<string | null>(null);
   const [selectedSurfaceCell, setSelectedSurfaceCell] = useState<PopulationSurfaceDataset['cells'][number] | null>(null);
@@ -137,6 +145,7 @@ export function App() {
         setHistoricalEnabled(initial.historicalEnabled);
         setCitiesEnabled(initial.citiesEnabled);
         setSurfaceSourceId(initial.surfaceSourceId);
+        setEstimatesEnabled(initial.estimatesEnabled !== false);
         setCamera(initial.camera);
         setMetricDatasets({ population_total: loaded.population });
         void loadMetricData('access_to_electricity', loaded.manifest).then((dataset) => {
@@ -167,11 +176,12 @@ export function App() {
       historicalEnabled,
       citiesEnabled,
       surfaceSourceId,
+      estimatesEnabled,
       scaleMode: 'published',
       camera,
     });
     window.history.replaceState(null, '', `${window.location.pathname}${search}`);
-  }, [camera, citiesEnabled, historicalEnabled, metricId, page, release, selectedCode, surfaceSourceId, year]);
+  }, [camera, citiesEnabled, estimatesEnabled, historicalEnabled, metricId, page, release, selectedCode, surfaceSourceId, year]);
 
   useEffect(() => {
     if (!release || page !== 'atlas') return;
@@ -189,6 +199,7 @@ export function App() {
         setHistoricalEnabled(restored.historicalEnabled);
         setCitiesEnabled(restored.citiesEnabled);
         setSurfaceSourceId(restored.surfaceSourceId);
+        setEstimatesEnabled(restored.estimatesEnabled !== false);
         setCamera(restored.camera);
         setError(null);
       } catch (cause: unknown) {
@@ -222,33 +233,37 @@ export function App() {
     [release, year],
   );
 
-  const surfaceReference = useMemo(
+  const surfaceSelection = useMemo(
     () => metricId === 'population_total' && surfaceSourceId && release
-      ? release.manifest.population_surfaces.snapshots.find(
-        (snapshot) => snapshot.source_release_id === surfaceSourceId && snapshot.year === year,
-      ) ?? null
+      ? resolvePopulationSurface(release.manifest, surfaceSourceId, year, estimatesEnabled)
       : null,
-    [metricId, release, surfaceSourceId, year],
+    [estimatesEnabled, metricId, release, surfaceSourceId, year],
   );
+  const surfaceReference = surfaceSelection?.method === 'source' ? surfaceSelection.endpoints[0] : null;
 
   useEffect(() => {
     setSelectedSurfaceCell(null);
     setSurfaceError(null);
     setPopulationSurface(null);
-    if (!surfaceReference) {
+    if (!surfaceSelection || !release) {
       setSurfaceLoading(false);
       return;
     }
     let active = true;
     setSurfaceLoading(true);
-    loadPopulationSurface(surfaceReference)
-      .then((dataset) => { if (active) setPopulationSurface(dataset); })
+    const hashes = surfaceSelection.endpoints.map((endpoint) => release.manifest.artifacts[endpoint.data_file].sha256);
+    Promise.all(surfaceSelection.endpoints.map((endpoint, index) => loadPopulationSurface(endpoint, hashes[index])))
+      .then((datasets) => {
+        const dataset = surfaceSelection.method === 'source' ? datasets[0]
+          : interpolatePopulationSurface(surfaceSelection, datasets[0], datasets[1], [hashes[0], hashes[1]]);
+        if (active) setPopulationSurface(dataset);
+      })
       .catch((cause: unknown) => {
         if (active) setSurfaceError(cause instanceof Error ? cause.message : 'Could not load population grid');
       })
       .finally(() => { if (active) setSurfaceLoading(false); });
     return () => { active = false; };
-  }, [surfaceReference]);
+  }, [release, surfaceSelection]);
 
   useEffect(() => {
     setSelectedHistorical(null);
@@ -292,8 +307,8 @@ export function App() {
   const currentDataset = metricDatasets[metricId];
   const supported = metric?.available_years.includes(year) ?? false;
   const rows = useMemo(
-    () => release && metric ? buildViewRows(release, metric, currentDataset, year) : [],
-    [currentDataset, metric, release, year],
+    () => release && metric ? buildViewRows(release, metric, currentDataset, year, estimatesEnabled) : [],
+    [currentDataset, estimatesEnabled, metric, release, year],
   );
   useEffect(() => {
     if (!selectedCode || !metric) return;
@@ -306,8 +321,14 @@ export function App() {
     }
   }, [currentDataset, metric, rows, selectedCode, year]);
   const valueByCode = useMemo(
-    () => new Map(rows.map((row) => [row.entity.code, row.metricValue])),
+    () => new Map(rows.filter((row) => row.displayCode !== null).map((row) => [row.displayCode ?? row.entity.code, row.metricValue])),
     [rows],
+  );
+  const valueLabelByCode = useMemo(
+    () => new Map(rows.filter((row) => row.displayCode !== null).map((row) => [
+      row.displayCode ?? row.entity.code,
+      metric ? `${formatMetricValue(metric, row.metricValue)} · ${row.metricInterpolation ? 'Atlas interpolation' : 'source value'}` : '',
+    ])), [metric, rows],
   );
   const selectedRow = useMemo(
     () => rows.find((row) => row.entity.code === selectedCode) ?? null,
@@ -360,11 +381,19 @@ export function App() {
 
   const displayedSummary = useMemo(() => {
     if (!metric) return null;
-    if (metric.id === 'population_total' && surfaceReference) return {
-        selected_population_surface: surfaceReference,
+    if (metric.id === 'population_total' && populationSurface) return {
+        selected_population_surface: populationSurface.transformation,
+        temporal_interpolation: populationSurface.interpolation ?? null,
         separate_world_bank_territorial_reference: populationSummary,
     };
     if (!supported) return null;
+    if ((currentDataset && 'kind' in currentDataset) || rows.some((row) => row.metricInterpolation)) return {
+      known_supports: rows.filter((row) => row.metricValue !== null).length,
+      interpolated_supports: rows.filter((row) => row.metricInterpolation).length,
+      mapped_supports: rows.filter((row) => row.metricValue !== null && row.entity.map_status === 'placed').length,
+      unknown_supports: rows.filter((row) => row.metricValue === null).length,
+      aggregation: 'coverage_only_no_global_average',
+    };
     if (metric.id === 'population_total') {
       return year < 1960 ? historicalPopulationObservation : populationSummary;
     }
@@ -384,6 +413,9 @@ export function App() {
     prevalenceSummary,
     supported,
     surfaceReference,
+    populationSurface,
+    currentDataset,
+    rows,
     year,
   ]);
 
@@ -418,6 +450,7 @@ export function App() {
     historicalEnabled,
     citiesEnabled,
     surfaceSourceId,
+    estimatesEnabled,
     scaleMode: 'published',
     camera,
   }) : '';
@@ -425,12 +458,13 @@ export function App() {
   useEffect(() => {
     setBundleStatus('idle');
     setShareStatus('idle');
-  }, [camera, citiesEnabled, historicalEnabled, metricId, selectedCode, surfaceSourceId, year]);
+  }, [camera, citiesEnabled, estimatesEnabled, historicalEnabled, metricId, selectedCode, surfaceSourceId, year]);
 
   const downloadViewBundle = useCallback(async () => {
     if (!release || !metric) return;
     setBundleStatus('building');
     try {
+      if (surfaceSelection && !populationSurface) throw new Error('The selected grid has not finished loading');
       const decisions = await loadReconciliationDecisions(release.manifest);
       const bundle = createAtlasViewBundle({
         manifest: release.manifest,
@@ -442,6 +476,8 @@ export function App() {
         historicalCitiesEnabled: citiesEnabled,
         populationSurfaceSourceId: metric.id === 'population_total' ? surfaceSourceId : null,
         populationSurface: surfaceReference,
+        derivedPopulationSurface: populationSurface?.interpolation ? await gridExport(populationSurface) : undefined,
+        estimatesEnabled,
         camera: normalizeAtlasMapCamera(camera),
         effectiveMetricYear: supported ? year : null,
         historicalSnapshot: historicalEnabled ? historicalReference : null,
@@ -476,6 +512,8 @@ export function App() {
     citiesEnabled,
     cityPoints,
     displayedSummary,
+    estimatesEnabled,
+    populationSurface,
     historicalEnabled,
     historicalPopulationObservation,
     historicalReference,
@@ -488,6 +526,7 @@ export function App() {
     selectedHistorical,
     surfaceSourceId,
     surfaceReference,
+    surfaceSelection,
     supported,
     year,
   ]);
@@ -544,14 +583,6 @@ export function App() {
       : downloadUrl(metric.id, release.manifest);
   const atlasUrl = pinnedSearch;
   const sourcesUrl = `?page=sources&release=${encodeURIComponent(release.manifest.release_id)}`;
-  const economicsUrl = `?page=economics&release=${encodeURIComponent(release.manifest.release_id)}`;
-  const institutionsUrl = `?page=institutions&release=${encodeURIComponent(release.manifest.release_id)}`;
-  const conflictUrl = `?page=conflict&release=${encodeURIComponent(release.manifest.release_id)}`;
-  const eventsUrl = `?page=events&release=${encodeURIComponent(release.manifest.release_id)}`;
-  const laborUrl = `?page=labor&release=${encodeURIComponent(release.manifest.release_id)}`;
-  const placesUrl = `?page=places&release=${encodeURIComponent(release.manifest.release_id)}`;
-  const reviewUrl = `?page=review&release=${encodeURIComponent(release.manifest.release_id)}`;
-  const researchUrl = `?page=research&release=${encodeURIComponent(release.manifest.release_id)}`;
   const dateMagnitude = year <= 0 ? 1 - year : year;
   const dateEra = year <= 0 ? 'BCE' : 'CE';
 
@@ -564,16 +595,7 @@ export function App() {
         </a>
         <nav className="site-tabs" aria-label="Primary navigation">
           <a href={atlasUrl} aria-current={page === 'atlas' ? 'page' : undefined}>Atlas</a>
-          <a href={economicsUrl} aria-current={page === 'economics' ? 'page' : undefined}>Economics</a>
-          <a href={laborUrl} aria-current={page === 'labor' ? 'page' : undefined}>Labor</a>
-          <a href={institutionsUrl} aria-current={page === 'institutions' ? 'page' : undefined}>Institutions & religion</a>
-          <a href={placesUrl} aria-current={page === 'places' ? 'page' : undefined}>Places</a>
-          <a href={conflictUrl} aria-current={page === 'conflict' ? 'page' : undefined}>Conflict</a>
-          <a href={eventsUrl} aria-current={page === 'events' ? 'page' : undefined}>Events</a>
           <a href={sourcesUrl} aria-current={page === 'sources' ? 'page' : undefined}>Sources</a>
-          <a href={reviewUrl} aria-current={page === 'review' ? 'page' : undefined}>Review</a>
-          {import.meta.env.DEV ? <a href={researchUrl} aria-current={page === 'research' ? 'page' : undefined}>Local research</a> : null}
-          {page === 'atlas' ? <a href={download} download>Download data</a> : null}
         </nav>
       </header>
 
@@ -585,32 +607,22 @@ export function App() {
             <h1>Where people lived.<br />What the evidence can tell us.</h1>
           </div>
           <p>
-            Explore population through deep time, changing political maps, source-specific city estimates, electricity access,
-            life expectancy, and GDP per person. Missing observations stay visible and time is never filled silently.
+            Explore population through deep time, changing political maps, economic conditions, health,
+            voting eligibility and religion policy. Source evidence and Atlas estimates stay visibly distinct.
           </p>
         </section>
 
         <section className="atlas-stage" aria-label="Interactive atlas">
           <div className="stage-toolbar">
             <div className="metric-picker" aria-label="Metric">
-              <span className="control-label">Measure</span>
-              {release.manifest.metrics.map((candidate) => (
-                <button
-                  key={candidate.id}
-                  type="button"
-                  className={candidate.id === metric.id ? 'metric-active' : 'metric-option'}
-                  aria-pressed={candidate.id === metric.id}
-                  onClick={() => {
-                    pushViewHistory();
-                    setPlaying(false);
-                    setMetricId(candidate.id);
-                  }}
-                >
-                  <span className="metric-dot" aria-hidden="true" />
-                  {candidate.label}
-                  <small>{formatAstronomicalYear(candidate.available_years[0])}–{formatAstronomicalYear(candidate.available_years.at(-1) ?? candidate.available_years[0])}</small>
-                </button>
-              ))}
+              <label><span className="control-label">Measure</span>
+                <select aria-label="Measure" value={metric.id} onChange={(event) => {
+                  pushViewHistory(); setPlaying(false); setMetricId(event.target.value as MvpMetricId);
+                }}>
+                  {release.manifest.metrics.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.label}</option>)}
+                </select>
+              </label>
+              <small>{formatAstronomicalYear(metric.available_years[0])}–{formatAstronomicalYear(metric.available_years.at(-1) ?? metric.available_years[0])} · source coverage varies by place</small>
             </div>
             <div className="context-controls">
               <button
@@ -653,6 +665,7 @@ export function App() {
               metricLabel={metric.label}
               year={year}
               valueByCode={valueByCode}
+              valueLabelByCode={valueLabelByCode}
               loading={!currentDataset}
               historicalSnapshot={historicalSnapshot}
               historicalLoading={historicalLoading}
@@ -662,13 +675,13 @@ export function App() {
               selectedCityId={selectedCityPoint?.city.id ?? null}
               selectedHistoricalId={selectedHistorical?.source_feature_id ?? null}
               populationSurface={populationSurface}
-              populationSurfaceLabel={surfaceSourceId?.startsWith('ghsl-') ? 'GHSL GHS-POP' : surfaceSourceId?.startsWith('worldpop-') ? 'WorldPop Global2' : null}
+              populationSurfaceLabel={populationSurfaceName(surfaceSourceId)}
               selectedSurfaceCell={selectedSurfaceCell}
               onSurfaceSelect={(cell) => setSelectedSurfaceCell(cell)}
-              caption={populationSurface ? 'Source-native modeled population grid' : deepTimePopulation ? 'Global population estimate only' : view.mapCaption}
+              caption={populationSurface ? populationSurface.interpolation ? 'Atlas interpolation between HYDE model snapshots' : 'Source-native modeled population grid' : deepTimePopulation ? 'Global population estimate only' : view.mapCaption}
               caution={populationSurface ? 'Columns mark 1° bins; no population is assigned to political borders.' : deepTimePopulation ? 'No historical population is assigned to these polities.' : view.mapCaution}
-              selectedCode={selectedCode}
-              onSelect={select}
+              selectedCode={selectedRow?.displayCode ?? selectedCode}
+              onSelect={(code) => select(rows.find((row) => (row.displayCode ?? row.entity.code) === code)?.entity.code ?? code)}
               onHistoricalSelect={selectHistorical}
               onCitySelect={selectCity}
               camera={camera}
@@ -708,6 +721,7 @@ export function App() {
           sourceId={surfaceSourceId}
           onSourceChange={(id) => { pushViewHistory(); setSurfaceSourceId(id); }}
           reference={surfaceReference}
+          selection={surfaceSelection}
           dataset={populationSurface}
           loading={surfaceLoading}
           error={surfaceError}
@@ -774,10 +788,16 @@ export function App() {
             <span>{formatAstronomicalYear(lastYear)}</span>
           </div>
           <p>
-            The slider combines {timelineYears.length} dates where at least one published layer changes. The requested
-            date is shared, while each layer applies its own stated policy. Measurements and city estimates are
-            exact-date only; political context uses the latest published snapshot within Cliopatria coverage.
+            One requested date drives independent layers. Slider steps follow source cadence; enter any year in the date box.
+            HYDE can estimate between its model snapshots;
+            eligible continuous measures can fill short internal gaps. Categories and city estimates use source dates.
+            Political context uses the latest published snapshot within Cliopatria coverage.
           </p>
+          <label className="estimate-toggle">
+            <input type="checkbox" checked={estimatesEnabled} onChange={(event) => { pushViewHistory(); setEstimatesEnabled(event.target.checked); }} />
+            Include bounded Atlas estimates between source dates
+          </label>
+          <p className="scope-note">{metric.interpolation_policy?.note ?? 'Poverty, inequality and institutional values remain source-only. HYDE count interpolation preserves totals and does not reconstruct intervening events.'}</p>
           <div className={metric.id === 'population_total' ? 'layer-date-grid layer-date-grid-four' : 'layer-date-grid'} aria-label="Effective evidence dates">
             <article className={supported ? 'layer-date-available' : 'layer-date-unavailable'}>
               <span>Selected measure</span>
@@ -785,15 +805,15 @@ export function App() {
               {supported
                 ? `${populationOutlookSummary?.evidence_state === 'medium_projection'
                     ? 'Medium projection'
-                    : populationOutlookSummary ? 'Estimate' : 'Exact'} · ${formatAstronomicalYear(year)}`
+                    : populationOutlookSummary ? 'Estimate' : rows.some((row) => row.metricInterpolation) ? 'Includes interpolation' : 'Source date'} · ${formatAstronomicalYear(year)}`
                 : 'No exact observation'}
             </strong>
               <small>{metric.label} · {metric.available_years.length} published dates</small>
             </article>
-            {metric.id === 'population_total' ? <article className={surfaceReference && !surfaceError ? 'layer-date-available' : 'layer-date-unavailable'}>
+            {metric.id === 'population_total' ? <article className={surfaceSelection && !surfaceError ? 'layer-date-available' : 'layer-date-unavailable'}>
               <span>Population grid</span>
-              <strong>{!surfaceSourceId ? 'Layer hidden' : surfaceError ? 'Grid unavailable' : surfaceReference ? `Exact · ${formatAstronomicalYear(surfaceReference.year)}` : 'No exact grid'}</strong>
-              <small>{surfaceSourceId?.startsWith('ghsl-') ? 'GHSL GHS-POP' : surfaceSourceId?.startsWith('worldpop-') ? 'WorldPop Global2' : 'Source-native raster'}</small>
+              <strong>{!surfaceSourceId ? 'Layer hidden' : surfaceError ? 'Grid unavailable' : surfaceSelection ? `${surfaceSelection.method === 'source' ? 'Source snapshot' : 'Interpolated'} · ${formatAstronomicalYear(year)}` : 'No eligible grid'}</strong>
+              <small>{populationSurfaceName(surfaceSourceId)}</small>
             </article> : null}
             <article className={historicalEnabled && historicalReference && !historicalError ? 'layer-date-available' : 'layer-date-unavailable'}>
               <span>Political context</span>
@@ -818,8 +838,8 @@ export function App() {
           </div>
           {!supported ? (
             <div className="unsupported-year" role="status">
-              <span>{surfaceReference
-                ? `The territorial ${metric.label.toLowerCase()} series has no observation for ${formatAstronomicalYear(year)}; the selected population grid is a separate ${surfaceReference.evidence_state}.`
+              <span>{surfaceSelection
+                ? `The territorial ${metric.label.toLowerCase()} series has no observation for ${formatAstronomicalYear(year)}; the selected grid is separate modeled population evidence.`
                 : `${metric.label} has no published observation for ${formatAstronomicalYear(year)}.`}</span>
               <button type="button" onClick={() => { pushViewHistory(); setYear(nearestYear); }}>
                 Show {formatAstronomicalYear(nearestYear)}
@@ -837,7 +857,15 @@ export function App() {
             entityCount={release.entities.length}
             surfaceReferences={release.manifest.population_surfaces.snapshots}
             selectedSurfaceSourceId={surfaceSourceId}
+            surfaceDataset={populationSurface}
           />
+        ) : (currentDataset && 'kind' in currentDataset) || rows.some((row) => row.metricInterpolation) ? (
+          <section className="population-panel" aria-live="polite">
+            <span className="eyebrow">Evidence coverage · {formatAstronomicalYear(year)}</span>
+            <h2>{rows.filter((row) => row.metricValue !== null).length} of {rows.length} source supports have values</h2>
+            <p>{rows.filter((row) => row.metricInterpolation).length} Atlas interpolations · {rows.filter((row) => row.metricValue !== null && row.entity.map_status === 'placed').length} placed on modern reference outlines.
+              {' '}All supports remain in the evidence table. No global average is constructed.</p>
+          </section>
         ) : metric.id === 'population_outlook' && populationOutlookSummary ? (
           <PopulationOutlookSummary summary={populationOutlookSummary} />
         ) : metric.id === 'life_expectancy_at_birth' && lifeExpectancySummary ? (
@@ -860,32 +888,35 @@ export function App() {
         <section className="method-strip" id="sources" aria-labelledby="method-title">
           <div>
             <span className="eyebrow">What this view means</span>
-            <h2 id="method-title">{surfaceReference
-              ? `${surfaceSourceId?.startsWith('ghsl-') ? 'GHSL' : 'WorldPop'} ${surfaceReference.year} ${surfaceReference.evidence_state === 'projection' ? 'projected' : 'modeled'} raster population is displayed in one-degree bins.`
+            <h2 id="method-title">{populationSurface
+              ? `${populationSurfaceName(surfaceSourceId)} ${formatAstronomicalYear(year)} ${populationSurface.interpolation ? 'interpolated' : 'modeled'} population is displayed in one-degree bins.`
               : metric.safe_summary}</h2>
           </div>
           <p>
-            {surfaceReference
+            {populationSurface
               ? 'The grid is a separately sourced population reconstruction. Color shows people per 1° bin and height shows people divided by full-bin geodesic area. The country series, historical polities, and grid are not joined or added.'
-              : metric.definition} {surfaceReference
+              : metric.definition} {populationSurface
               ? 'The physical source total, bin total, outside-grid residual, and original raster checksum are recorded in the release.'
               : deepTimePopulation
               ? 'Historical values use world support only; political geometry is a separate context layer.'
               : metric.id === 'population_outlook'
                 ? 'Values remain on the source-native UN Country/Area support; modern display geometry is only a visual placement.'
-                : 'Modern values are shown at their World Bank country or territory support.'}
-            {' '}This view must not be interpreted as {surfaceReference
+                : 'Values retain the source’s statistical coding units; modern outlines are reference geometry.'}
+            {' '}This view must not be interpreted as {populationSurface
               ? 'exact residential locations, population assigned to historical polities, or measured local settlement density'
               : metric.prohibited_interpretations.join(', ')}.
           </p>
           <div className="method-actions">
             <a className="primary-action" href={download} download>
-              Download {surfaceReference ? 'selected grid bins' : deepTimePopulation ? 'historical world estimates' : 'full series'} · CSV
+              Download {surfaceReference ? 'selected grid bins' : deepTimePopulation ? 'historical world estimates' : 'source series'} · {download.endsWith('.gz') ? 'CSV.gz' : 'CSV'}
             </a>
+            {metric.estimates_file ? <a className="secondary-link" href={`${releaseRoot}/${metric.estimates_file}`} download>
+              Download all Atlas estimates and endpoint lineage · JSON
+            </a> : null}
             <button
               type="button"
               className="secondary-action"
-              disabled={bundleStatus === 'building'}
+              disabled={bundleStatus === 'building' || !currentDataset || Boolean(surfaceSelection && !populationSurface)}
               onClick={() => { void downloadViewBundle(); }}
             >
               {bundleStatus === 'building' ? 'Building exact-view bundle…' : 'Download this exact view · JSON'}

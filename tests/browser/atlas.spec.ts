@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import axe from 'axe-core';
 
-const releaseId = 'atlas-mvp-2026-10-24-r16';
+const releaseId = 'atlas-mvp-2026-11-27-r17';
 
 async function waitForRelease(page: Page): Promise<void> {
   await expect(page.getByText(`Atlas release ${releaseId}`, { exact: true })).toBeVisible();
@@ -99,7 +99,7 @@ test('renders stable deep-time and modern evidence panels at desktop and mobile 
   await page.goto(`/?release=${releaseId}&metric=population_total&year=-9999&borders=1&cities=1`);
   await waitForRelease(page);
   await expect(page.getByLabel('Requested date 10000 BCE')).toBeVisible();
-  await expect(page.getByText('Global population estimate only')).toBeVisible();
+  await expect(page.getByRole('region', { name: /World map for -9999 HYDE baseline population grid/ })).toBeVisible();
   await expect(page.locator('.time-panel')).toHaveScreenshot('deep-time-desktop.png');
 
   await page.goto(`/?release=${releaseId}&metric=access_to_electricity&year=2024&borders=1&cities=1`);
@@ -136,14 +136,15 @@ test('respects reduced motion and exposes core pages without serious accessibili
 test('source roadmap groups indicators with source-level acquisition and release states', async ({ page }) => {
   await page.goto(`/?page=sources&release=${releaseId}`);
   await waitForRelease(page);
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link')).toHaveText(['Atlas', 'Sources']);
   const matrix = page.getByRole('region', { name: 'Source ingestion status by data vertical' });
   await expect(matrix.locator('thead th')).toHaveText(['Data vertical', 'Indicators', 'Sources', 'Acquired', 'In release']);
-  await expect(matrix.locator('.matrix-indicator')).toHaveCount(51);
-  await expect(page.getByText(/23 source sets ready · 10 need a source/)).toBeVisible();
+  await expect(matrix.locator('.matrix-indicator')).toHaveCount(37);
+  await expect(page.getByText(/37 first-version concepts · 10 proposed later · 21 source sets ready · 5 need a source/)).toBeVisible();
   await expect(matrix.locator('.matrix-indicator').filter({ hasText: 'Access to electricity' })).toContainText('Source set ready');
   await expect(matrix.locator('.matrix-indicator').filter({ hasText: 'Income and consumption inequality' })).toContainText('2/3 sources in release');
   await expect(matrix.locator('.matrix-indicator').filter({ hasText: 'Child mortality' })).toContainText('Source selection needed');
-  await expect(matrix.locator('.matrix-source-gap')).toHaveCount(10);
+  await expect(matrix.locator('.matrix-source-gap')).toHaveCount(5);
   const economics = matrix.locator('tbody').filter({ hasText: 'Economics over time' });
   await expect(economics).toContainText('World Bank Poverty and Inequality Platform');
   await expect(economics).toContainText('Penn World Table');
@@ -152,7 +153,19 @@ test('source roadmap groups indicators with source-level acquisition and release
   const places = matrix.locator('tbody').filter({ hasText: 'Historical cities' });
   await expect(places.getByLabel('pleiades in release: yes')).toHaveCount(1);
   const population = matrix.locator('tbody').filter({ hasText: 'Population over time' });
+  await expect(population.locator('.matrix-indicator')).toHaveCount(1);
+  await expect(population.locator('.matrix-indicator')).toContainText('Population by area');
+  await expect(population.getByLabel('hyde acquired: yes')).toHaveCount(1);
   await expect(population).not.toContainText('Penn World Table');
+  await expect(page.getByText('Source-native georeferenced conflict event records, 1989–2025')).toBeVisible();
+  await expect(page.getByText(/The UCDP GED event archive remains acquired but unpublished/)).toHaveCount(0);
+  await expect(population.getByLabel('hyde in release: yes')).toHaveCount(1);
+  await expect(matrix.getByLabel('hyde acquired: no')).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Core signal completion and remaining evidence gaps' }).locator('tbody tr')).toHaveCount(8);
+  await page.getByRole('button', { name: 'Show 10 proposed later concepts' }).click();
+  await expect(matrix.locator('.matrix-indicator')).toHaveCount(47);
+  await expect(matrix.locator('.matrix-source-gap')).toHaveCount(10);
+  await expect(matrix.locator('.matrix-indicator').filter({ hasText: 'Labor earnings' })).toContainText('Proposed later');
   await expectNoSeriousAccessibilityViolations(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const horizontalOverflow = await matrix.evaluate((element) => element.scrollWidth > element.clientWidth);

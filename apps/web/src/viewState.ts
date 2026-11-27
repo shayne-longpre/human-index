@@ -15,6 +15,7 @@ export interface AtlasUrlViewState {
   historicalEnabled: boolean;
   citiesEnabled: boolean;
   surfaceSourceId: string | null;
+  estimatesEnabled?: boolean;
   scaleMode: 'published';
   camera: AtlasMapCamera;
 }
@@ -72,8 +73,8 @@ export function parseAtlasViewState(
     : manifest.default_view.year;
   const requestedCode = parameters.get('place');
   const selectedCode = requestedCode
-    && /^[A-Z0-9]{3}$/.test(requestedCode)
-    && (entityCodes.has(requestedCode) || metric.id === 'population_outlook')
+    && /^(?:[A-Z0-9]{3}|VD[0-9]+)$/.test(requestedCode)
+    && (entityCodes.has(requestedCode) || metric.id === 'population_outlook' || requestedCode.startsWith('VD'))
     ? requestedCode
     : null;
   const requestedSurface = parameters.get('surface');
@@ -89,6 +90,7 @@ export function parseAtlasViewState(
     historicalEnabled: parameters.get('borders') !== '0',
     citiesEnabled: parameters.get('cities') !== '0',
     surfaceSourceId,
+    estimatesEnabled: parameters.get('estimates') !== '0',
     scaleMode: 'published',
     camera: {
       longitude: boundedNumber(parameters.get('lng'), DEFAULT_MAP_CAMERA.longitude, -180, 180),
@@ -110,6 +112,7 @@ export function atlasViewSearch(manifest: AtlasReleaseManifest, state: AtlasUrlV
   parameters.set('borders', state.historicalEnabled ? '1' : '0');
   parameters.set('cities', state.citiesEnabled ? '1' : '0');
   parameters.set('surface', state.metricId === 'population_total' ? state.surfaceSourceId ?? 'off' : 'off');
+  parameters.set('estimates', state.estimatesEnabled === false ? '0' : '1');
   parameters.set('scale', state.scaleMode);
   parameters.set('lng', String(camera.longitude));
   parameters.set('lat', String(camera.latitude));

@@ -1,5 +1,5 @@
 {
-  "schema_version": "0.4.0",
+  "schema_version": "0.5.0",
   "status": "research_registry_not_ingestion_lockfile",
   "sources": [
     {
@@ -89,27 +89,21 @@
       "candidate_release": "3.5",
       "coverage_start": "10000 BCE",
       "coverage_end": "2025 CE",
-      "license": null,
-      "license_status": "provider_archive_license_conflicts_with_dataset_readme_requires_clarification",
+      "license": "CC BY 4.0",
+      "license_status": "current_provider_license_and_metadata_pinned_owner_clearance_recorded",
       "urls": [
         "https://landuse.sites.uu.nl/datasets/",
         "https://public.yoda.uu.nl/geo/UU01/F45D44.html",
         "https://geo.public.data.uu.nl/vault-hyde/hyde35_c9_apr2025%5B1749214444%5D/"
       ],
-      "blockers": [
-        "resolve_archive_license_CC_BY_NC_4_0_vs_readme_CC_BY_3_0_conflict_with_provider",
-        "confirm_atlas_use_if_noncommercial_restriction_controls",
-        "reconcile_readme_2023_coverage_sentence_with_directory_and_extension_to_2025",
-        "acquire_general_masks_country_codes_and_selected_baseline_lower_upper_series",
-        "validate_grid_population_totals_nodata_land_masks_and_scenario_semantics"
-      ],
-      "notes": "The official README and one 10,000 BCE baseline population bundle were acquired through the provider's normal browser flow. The sample contains five 5-arc-minute grids; the population-count grid has 4,487,003.996 modeled inhabitants across 2,215,829 non-NODATA cells. Nothing is published: the archive License.txt says CC BY-NC 4.0 while the README says CC BY 3.0, and the README simultaneously mentions a 2025 extension and a coverage sentence ending in 2023. Provider clarification, masks, scenario samples, and mass reconciliation remain required.",
-      "checked_at": "2026-09-22",
-      "verification_level": "documentation_and_one_baseline_population_bundle_profiled_not_published",
+      "blockers": [],
+      "notes": "All 128 baseline population snapshots (10000 BCE–2025 CE) are acquired with country/region control totals, general masks, README and current provider notices. r17 publishes 2,280,064 one-degree bin values, conserving population to under 0.000008 people; the largest float32-versus-control-total difference is 2.07 people globally. Optional within-source count interpolation records endpoints, weights and hashes; it does not assign people to polities. The provider's current License.txt and metadata specify CC BY 4.0, independently of the owner's explicit clearance. Embedded older version/license wording, the table-unit discrepancy and the source 0AD anchor are preserved and documented. Lower/upper scenarios and land-use variables remain separate future scopes, not completed by this population release.",
+      "checked_at": "2026-11-27",
+      "verification_level": "full_baseline_population_acquired_conservation_audited_and_published",
       "downloaded": true,
-      "artifact_sha256": "e639bc64590934c4a199b905c193965a76030a3b14aca0c08caa0b89e131259b",
-      "terms_snapshot_sha256": "3711f963c05d0be80d53e5923308a6dee31b203da23435c9cfb7c7b6e4dd5e19",
-      "release_ready": false
+      "artifact_sha256": "839587fe8494154f73b00b8a9b2e8776b4e1f022e8bed085ced7b04cda5392a4",
+      "terms_snapshot_sha256": "83cc663721b1bbf538756b65cffb215226e8c6be0fcf4a19a5a29dbb12f0cd5c",
+      "release_ready": true
     },
     {
       "id": "un_wpp_2024",
@@ -814,17 +808,13 @@
         },
         {
           "source_id": "hyde",
-          "role": "Gridded population scenarios",
-          "release_ids": []
+          "role": "All 128 baseline population grids; explicit mass-conserving interpolation. Alternate scenarios remain separate.",
+          "release_ids": ["hyde-3.5-gbc2025-baseline-population"]
         }
       ],
       "indicators": [
-        {"id": "global_population_estimates", "label": "Global population estimates", "scope": "Separate world-total source series; no interpolated regional allocation.", "source_ids": ["us_census_historical_world_population", "un_wpp_2024"]},
-        {"id": "modern_territorial_population", "label": "Modern territorial population", "scope": "Country/economy estimates remain source-native and geographically distinct.", "source_ids": ["world_bank_electricity", "un_wpp_2024"]},
-        {"id": "historical_polity_population", "label": "Historical polity population", "scope": "Sparse historical supports require dated crosswalks; not a world partition.", "source_ids": ["clio_infra", "seshat"]},
-        {"id": "modern_population_grids", "label": "Modern modeled population grids", "scope": "Alternative models remain separate; population counts need conservation checks.", "source_ids": ["ghsl_ghs_pop", "worldpop_global2"]},
-        {"id": "deep_time_population_grids", "label": "Deep-time modeled population grids", "scope": "Source scenarios are not observed ancient settlements or confidence bounds.", "source_ids": ["hyde"]},
-        {"id": "migration_flows", "label": "Migration flows", "scope": "Origin/destination, period, and population universe need a selected source and method.", "source_ids": []}
+        {"id": "population_by_area", "label": "Population by area", "scope": "World totals, modern territories, historical polities, and modeled grids are different supports. Source series stay separate; no geographic or temporal splice is implied.", "source_ids": ["us_census_historical_world_population", "world_bank_electricity", "un_wpp_2024", "ghsl_ghs_pop", "worldpop_global2", "clio_infra", "seshat", "hyde"]},
+        {"id": "migration_flows", "label": "Migration flows", "scope": "Origin/destination, period, and population universe need a selected source and method.", "source_ids": [], "mvp_priority": "later", "mvp_note": "No source selected; movement is not required to answer the first population-by-place question."}
       ]
     },
     {
@@ -938,16 +928,16 @@
         {"id": "household_consumption_per_person", "label": "Household consumption per person", "scope": "National-accounts mean, not a distribution of household living standards.", "source_ids": ["world_bank_economics"]},
         {"id": "poverty_incidence_and_gap", "label": "Poverty incidence and depth", "scope": "Named poverty line, PPP base, survey welfare concept, and year.", "source_ids": ["world_bank_pip", "world_bank_economics"]},
         {"id": "income_consumption_inequality", "label": "Income and consumption inequality", "scope": "Gini and decile shares keep survey and welfare basis; WID is a separate candidate.", "source_ids": ["world_bank_pip", "world_bank_economics", "wid_distributional_economics"]},
-        {"id": "wealth_distribution", "label": "Wealth levels and concentration", "scope": "Personal wealth and percentile universe, never substituted with GDP.", "source_ids": ["wid_distributional_economics"]},
+        {"id": "wealth_distribution", "label": "Wealth levels and concentration", "scope": "Personal wealth and percentile universe, never substituted with GDP.", "source_ids": ["wid_distributional_economics"], "mvp_priority": "later", "mvp_note": "WID exact release and redistribution terms remain unresolved; poverty and income inequality come first."},
         {"id": "productivity_and_inputs", "label": "Productivity and productive inputs", "scope": "TFP, hours, employment, and capital are separate; output/hour is not yet derived.", "source_ids": ["penn_world_table", "ilostat_direct_labor"]},
         {"id": "employment_conditions", "label": "Employment conditions", "scope": "Unemployment, employment-to-population, and persons engaged use different denominators; no earnings series is claimed.", "source_ids": ["world_bank_economics", "penn_world_table", "ilostat_direct_labor"]},
-        {"id": "labor_earnings", "label": "Labor earnings", "scope": "Wages and earnings by worker and occupation still need an exact source table.", "source_ids": []},
+        {"id": "labor_earnings", "label": "Labor earnings", "scope": "Wages and earnings by worker and occupation still need an exact source table.", "source_ids": [], "mvp_priority": "later", "mvp_note": "No exact earnings table selected; current labor release covers employment-to-population only."},
         {"id": "inflation_and_prices", "label": "Inflation and prices", "scope": "CPI change is source-basket-specific; historical real wages remain a gap.", "source_ids": ["world_bank_economics"]},
         {"id": "economic_sector_composition", "label": "Economic sector composition", "scope": "Agriculture, industry, and service value-added shares, not employment shares.", "source_ids": ["world_bank_economics"]},
         {"id": "investment_and_public_demand", "label": "Investment and public demand", "scope": "Capital formation and government final consumption are not wealth or state capacity.", "source_ids": ["world_bank_economics"]},
         {"id": "external_trade", "label": "External trade", "scope": "Goods and services trade as share of GDP, not a quality judgment.", "source_ids": ["world_bank_economics"]},
         {"id": "historical_economic_context", "label": "Earlier historical economic context", "scope": "Sparse historical workbook evidence on fixed modern boundaries.", "source_ids": ["clio_infra"]},
-        {"id": "historical_real_wages", "label": "Historical real wages", "scope": "Occupation, basket, currency, and local price context need a selected source.", "source_ids": []}
+        {"id": "historical_real_wages", "label": "Historical real wages", "scope": "Occupation, basket, currency, and local price context need a selected source.", "source_ids": [], "mvp_priority": "later", "mvp_note": "No comparable source selected; local occupation and price-basket evidence is sparse."}
       ]
     },
     {
@@ -976,7 +966,7 @@
         {"id": "historical_life_expectancy", "label": "Historical life-expectancy context", "scope": "Alternative series need definition, territorial, and underlying-source review.", "source_ids": ["owid_life_expectancy", "clio_infra"]},
         {"id": "child_mortality", "label": "Child mortality", "scope": "Birth-cohort denominator and age threshold require a selected source.", "source_ids": []},
         {"id": "maternal_mortality", "label": "Maternal mortality", "scope": "Live-birth denominator, model status, and period require a selected source.", "source_ids": []},
-        {"id": "disease_burden", "label": "Disease burden", "scope": "Condition, disability, mortality, and age standardization must remain distinct.", "source_ids": []}
+        {"id": "disease_burden", "label": "Disease burden", "scope": "Condition, disability, mortality, and age standardization must remain distinct.", "source_ids": [], "mvp_priority": "later", "mvp_note": "No source selected; life expectancy and mortality measures provide a smaller first health slice."}
       ]
     },
     {
@@ -1044,9 +1034,9 @@
       ],
       "indicators": [
         {"id": "religious_affiliation", "label": "Religious affiliation composition", "scope": "Source-specific categories and overlapping adherence remain separate.", "source_ids": ["pew_global_religious_composition", "world_religion_project"]},
-        {"id": "religious_denominations", "label": "Historical denominations", "scope": "Source interpolation, hierarchy, and overlapping dependencies require review.", "source_ids": ["arda_rcs_dem"]},
+        {"id": "religious_denominations", "label": "Historical denominations", "scope": "Source interpolation, hierarchy, and overlapping dependencies require review.", "source_ids": ["arda_rcs_dem"], "mvp_priority": "later", "mvp_note": "ARDA requires a download agreement and hierarchy review; broad affiliation is the first concept."},
         {"id": "government_religion_policy", "label": "Government religion policy", "scope": "Expert-coded practice and state-law measures are distinct, not an Atlas score.", "source_ids": ["vdem", "religion_and_state_project"]},
-        {"id": "ancient_religious_practices", "label": "Ancient polity religious practices", "scope": "Sampled normative/ritual claims, not a belief assignment to every person.", "source_ids": ["seshat"]}
+        {"id": "ancient_religious_practices", "label": "Ancient polity religious practices", "scope": "Sampled normative/ritual claims, not a belief assignment to every person.", "source_ids": ["seshat"], "mvp_priority": "later", "mvp_note": "Seshat terms and sampled polity/date meanings need review before a map claim."}
       ]
     },
     {
@@ -1079,8 +1069,8 @@
         {"id": "conflict_events_and_fatalities", "label": "Conflict events and fatalities", "scope": "Event locations and source low/best/high death estimates; not population exposure.", "source_ids": ["ucdp"]},
         {"id": "conflict_year_status", "label": "Armed-conflict-year status", "scope": "Source-defined conflict thresholds and parties, not individual risk.", "source_ids": ["ucdp_prio_acd"]},
         {"id": "organized_violence_country_year", "label": "Organized violence within country borders", "scope": "Source country-year flags and fatality estimates; not population exposure or an absence-of-violence claim.", "source_ids": ["ucdp_organized_violence_cy"]},
-        {"id": "historical_conflict_context", "label": "Earlier historical conflict context", "scope": "Sparse historical codes need support and definition review.", "source_ids": ["clio_infra"]},
-        {"id": "displacement_and_civilian_exposure", "label": "Displacement and civilian exposure", "scope": "Conflict occurrence cannot stand in for people displaced or exposed; select direct evidence.", "source_ids": []}
+        {"id": "historical_conflict_context", "label": "Earlier historical conflict context", "scope": "Sparse historical codes need support and definition review.", "source_ids": ["clio_infra"], "mvp_priority": "later", "mvp_note": "Sparse source codes and fixed modern boundary support cannot yet describe a continuous historical conflict map."},
+        {"id": "displacement_and_civilian_exposure", "label": "Displacement and civilian exposure", "scope": "Conflict occurrence cannot stand in for people displaced or exposed; select direct evidence.", "source_ids": [], "mvp_priority": "later", "mvp_note": "No direct exposure source selected; event counts must not be relabeled as affected people."}
       ]
     },
     {
@@ -1090,13 +1080,14 @@
       "sources": [
         {
           "source_id": "hyde",
-          "role": "Gridded land-use and settlement scenarios",
+          "role": "Gridded land-use scenarios — not yet acquired; the published HYDE product covers population only",
+          "acquired": false,
           "release_ids": []
         }
       ],
       "indicators": [
         {"id": "gridded_land_use", "label": "Gridded land-use categories", "scope": "Modeled cropland, pasture, and other land-use scenarios remain distinct from observations.", "source_ids": ["hyde"]},
-        {"id": "gridded_settlement", "label": "Gridded settlement and urbanization", "scope": "Modeled rural/urban populations and area variables need source-specific units and masks.", "source_ids": ["hyde"]}
+        {"id": "gridded_settlement", "label": "Gridded settlement and urbanization", "scope": "Modeled rural/urban populations and area variables need source-specific units and masks.", "source_ids": ["hyde"], "mvp_priority": "later", "mvp_note": "HYDE access, licensing, masks, and scenario semantics are unresolved; its population grid is the first priority."}
       ]
     }
   ]

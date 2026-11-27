@@ -16,8 +16,23 @@ export function buildEvidenceTimelineYears(
   historicalCities: HistoricalCityDataset,
   cityCompanions: readonly HistoricalCityDataset[] = [],
 ): number[] {
+  const policy = manifest.population_surfaces.interpolation;
+  const gridYears = manifest.population_surfaces.snapshots
+    .filter((snapshot) => snapshot.source_release_id === policy?.source_release_id).map((snapshot) => snapshot.year)
+    .sort((a, b) => a - b);
+  // Useful slider stops, not an availability rule: any integer year can still
+  // be entered. Ten subdivisions of each coarse source interval avoid giving
+  // 10,000 ancient annual positions almost all the slider's screen space.
+  const estimatedYears = gridYears.flatMap((left, index) => {
+    const right = gridYears[index + 1];
+    if (!policy || right === undefined || right - left > policy.max_gap_years) return [];
+    const steps = Math.min(10, right - left);
+    return Array.from({ length: steps - 1 }, (_, step) => left + Math.round((step + 1) * (right - left) / steps));
+  });
   return Array.from(new Set([
     ...manifest.metrics.flatMap((metric) => metric.available_years),
+    ...manifest.population_surfaces.snapshots.map((snapshot) => snapshot.year),
+    ...estimatedYears,
     ...historicalContext.snapshots.map((snapshot) => snapshot.atlas_year),
     ...historicalCities.years,
     ...cityCompanions.flatMap((item) => item.years),

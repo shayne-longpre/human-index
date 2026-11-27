@@ -39,7 +39,7 @@ export function Legend({ metric, unavailable = false, surface = false }: LegendP
       </div>
       <div className="legend-unknown">
         <span className="unknown-swatch" aria-hidden="true" />
-        Unknown
+        Unknown or unmapped
       </div>
     </div>
   );

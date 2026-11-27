@@ -84,10 +84,21 @@ underlying named estimates; it is not a confidence interval or a gridded
 reconstruction. World Bank population remains the pragmatic modern source because
 it shares the electricity series' statistical geography. UN World Population
 Prospects 2024 is published as a separate source-native measure rather than
-silently spliced into World Bank population. One HYDE 3.5 baseline population
-bundle is now acquired and profiled, but the archive license conflicts with its
-README and the grid remains unpublished pending clarification and full
-mass/mask validation.
+silently spliced into World Bank population. Release r17 integrates all 128
+HYDE baseline population snapshots from 10000 BCE through 2025 into one-degree
+display bins, preserving source totals and missingness. Optional, clearly
+marked interpolation fills internal grid dates without allocating people to
+historical polities. The provider's updated CC BY 4.0 notices and the project
+owner's clearance are recorded. See [population grid methods](docs/POPULATION_SURFACES.md)
+and the [core completion objective](docs/CORE_SIGNALS_COMPLETION.md).
+
+The Atlas also exposes poverty, Gini, legal voting eligibility and government
+repression of religious organizations alongside GDP, electricity and life
+expectancy. Every signal has a source table/download path; institutional
+reference-outline placement is deliberately limited to compatible modern
+coding units. Sources distinguishes the eight-signal release from the broader
+acquisition roadmap. No universal historical coverage or composite score is
+claimed.
 
 ## Run the application
 

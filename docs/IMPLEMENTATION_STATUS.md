@@ -1,8 +1,73 @@
 # Implementation status
 
-Updated: 2026-10-24
+Updated: 2026-11-27
 
-## Current release r16 — source-native labor and ancient places
+## Current release r17 — eight core signals and HYDE baseline
+
+The Atlas exposes population by area, GDP per person, poverty at $3/day, welfare
+Gini, electricity access, life expectancy, statutory voting eligibility, and
+government repression of religious organizations. The separate UN outlook is
+retained. The core slice contains 107,029 scalar source values and 2,280,064
+HYDE bin values. Full original observations and previous releases are unchanged.
+
+HYDE contributes all 128 baseline population snapshots, 10000 BCE–2025 CE.
+Each has 17,813 covered one-degree bins, retaining known zeros and NODATA.
+Native/binned conservation residuals are below 0.000008 people; the largest
+float32/control-total difference is 2.07 people worldwide. Current provider
+CC BY 4.0 notices, the owner's clearance, raw hashes and metadata discrepancies
+are recorded. All dates are mapped; no population is allocated to polities.
+
+Optional explicit interpolation supplies 11,897 intervening HYDE years and two
+electricity support-years. It never extrapolates or splices sources, invents
+confidence intervals, or interpolates legal/religious categories. GDP and life
+expectancy have zero eligible short internal gaps in this pinned release.
+Poverty and inequality remain source-only without survey comparability metadata
+in the map series. See `CORE_SIGNALS_COMPLETION.md`, `DATA_MODEL.md` and
+`POPULATION_SURFACES.md` for rules and reproduction commands.
+
+Both institutional signals retain all 202 source coding units and 28,092 source
+rows, including unknowns. Exact country IDs are independent of display codes.
+Modern reference-outline placement starts in 2012; known West Bank/Gaza,
+Somalia/Somaliland and Cyprus support mismatches remain unplaced. Older values
+remain in Atlas tables/downloads rather than being painted onto modern states.
+The map is not an assertion of historical jurisdiction.
+
+Sources now distinguishes the completed eight-signal slice from the broader
+37-concept roadmap. Across the full registry, 27/32 sources are acquired and
+20/32 have at least one reviewed product in release. The first-version roadmap
+has 21/37 complete source sets; five concepts still have no selected source.
+Thus 12 sources remain wholly unreleased, and 16 broader concepts are not
+source-set complete. Those are future acquisition/review scopes, not hidden
+success claims. HYDE land-use variables and lower/upper scenarios are also
+outside this baseline population slice.
+
+Validation is complete: 34 Python tests, 59 unit/contract tests and 20 browser
+tests passed; type checking and the production build passed. All 594 artifacts
+and the manifest reproduced exactly. See `CORE_SIGNALS_COMPLETION.md` for the
+commands, measurements and bounded definition of completion. The sections
+below are release history.
+
+## First-version presentation scope — October 25, 2026
+
+The primary navigation now contains only Atlas and Sources. Existing
+source-native research views remain accessible by their pinned direct URLs and
+from relevant evidence links, but are no longer peer navigation tabs. The
+Sources roadmap has 47 readable concepts instead of 51 rows after grouping
+five population-by-area variants without merging any source observations.
+Ten of the original 51 concepts are proposed for a later phase and hidden by
+default, with a visible toggle and reasons. The default 37-concept view has
+21 source sets ready and five concepts without a selected source. This is a
+roadmap/UI revision on the unchanged r16 data release, not a new acquisition or
+published measurement.
+
+The Sources view also corrects the displayed role of the already-published
+UCDP GED event input. R16 inherited an r14 manifest limitation that still
+calls GED “unpublished”; the page explicitly flags that note as superseded
+while leaving the immutable r16 manifest intact. The GED publisher now removes
+this inherited statement in future rebuilds. Event precision and fatality
+cautions remain applicable.
+
+## Previous release r16 — source-native labor and ancient places
 
 R16 publishes two pinned ILOSTAT employment-to-population tables separately:
 320,065 browseable previous-ICLS13 rows (1947–2025) and 7,679
@@ -99,7 +164,7 @@ literal-zero cells are quarantined and remain visible as unresolved source
 codes in JSON/CSV. The two unresolved coordinate-only place identities remain
 source-only. Readiness is not full temporal or geographic coverage.
 
-## Indicator-to-source roadmap
+## Previous indicator-to-source roadmap (r12)
 
 The Sources page groups 50 named indicators under ten verticals and shows
 the planned source rows beneath each indicator. Acquired and In release remain
@@ -110,7 +175,7 @@ coverage. PIP, PWT, and ILOSTAT source plans are now correctly grouped under
 economics rather than population. The mapping and semantics are documented in
 `SOURCES.md` and guarded by registry and browser tests.
 
-## Current release r12 — institutional first slice
+## Previous release r12 — institutional first slice
 
 Release r12 adds an Institutions & religion page with four pinned V-Dem v16
 source-native country-year variables: statutory adult suffrage, legislature
@@ -141,7 +206,7 @@ selected identity/coding/religion fields; the full original stays in its raw
 ZIP. This research view and its source artifacts are absent from production.
 No Atlas-authored ancient religion or government status is backfilled.
 
-## Current release r11 — economics extension
+## Previous release r11 — economics extension
 
 Release r11 extends r9 with a pinned 2021-PPP World Bank PIP national-survey
 response (five poverty/distribution measures, 12,395 source-native values)
@@ -309,12 +374,13 @@ checks actually run for each subsequent release.
 
 1. Decide whether GED event locations merit a separate map overlay, and review
    its 5,075 nonmonotonic low/best/high rows before any event fatality display.
-2. Select direct sources for the nine indicator gaps and record variable-level
+2. Select direct sources for the five remaining first-version indicator gaps and record variable-level
    reuse terms; do not treat a source-wide date span as variable coverage.
 3. Resolve Clio artifact terms and review Maddison's original-paper mapping
    before historical graphical reuse; keep their series source-native.
-4. Resolve HYDE licensing and validate one matched baseline/lower/upper gridded
-   population slice with masks and mass conservation.
+4. HYDE baseline population is complete in r17. Consider lower/upper population
+   scenarios and land-use variables separately, with their own acquisition and
+   validation gates; they are not statistical confidence intervals.
 5. Extend bounded border candidate scans without auto-resolving unsupported
    claims, then evaluate licensed temporal-name datasets from WHG.
 

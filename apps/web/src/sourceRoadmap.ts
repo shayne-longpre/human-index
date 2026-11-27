@@ -2,6 +2,7 @@ export interface RoadmapSourceLink {
   source_id: string;
   role: string;
   release_ids: string[];
+  acquired?: boolean;
 }
 
 export interface RoadmapIndicator {

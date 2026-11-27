@@ -21,14 +21,22 @@ Maintain these logical tables, even if several are initially stored in one small
 - `transformations`: input IDs, versioned algorithm, parameters, outputs, and validation report.
 - `published_views`: immutable manifests connecting UI state, display artifacts, summaries, and downloadable data.
 
-The Sources-page roadmap adds a deliberately lighter **indicator plan**:
-stable indicator ID, label, measurement-scope warning, and required source IDs
-within one data vertical. It is not an `Observation` or a published
+The Sources-page roadmap adds a deliberately lighter **indicator/concept plan**:
+stable concept ID, label, measurement-scope warning, and required source IDs
+within one data vertical. Closely related source products may share a readable
+concept such as “Population by area,” but this does not join or harmonize their
+observations. The optional `mvp_priority: later` and `mvp_note` fields only
+control the default roadmap view and disclose why a concept is proposed for a
+later phase. It is not an `Observation` or a published
 `MetricDefinition`. Its computed source-set-ready flag means the listed source
 releases are present, not that their variables, geography, or dates constitute
 complete historical coverage. A plan with no selected source is explicitly
 unready. Scientific publication still requires the metric and observation
 contracts below.
+When a source is used for distinct products across verticals, the source link
+may override `acquired` for that product. Thus HYDE population is acquired and
+released while its separately planned land-use files remain unacquired; a
+population download cannot make the land-use row say Yes.
 
 The r9 `economic_evidence` manifest is a deliberately source-native branch of
 this model: each dataset reference pins a source release and artifact checksum,
@@ -45,6 +53,34 @@ in `INFERRED_EVIDENCE.md`. It represents source ranges and reviewed inferred
 possibility sets without turning missing support into a guessed value.
 Release r11 adds PWT 11.0 country/year source values with workbook cell
 locators and the original quality flags in the downloadable CSV.
+
+Release r17 connects eight core signals to Atlas. New `core_signal` datasets
+retain the source coding unit as their identity and carry an independent
+`display_code` and `placement_decision_id` on each source row. A null display
+code means unplaced, not an absent observation. Context facts may have no
+population universe because they are not population weighted or aggregated.
+V-Dem identities remain `VD<country_id>`; the explicit, bounded modern display
+policy is `data/decisions/core-signal-geography-v1.json`. A code match is a
+reference-outline placement, not a historical jurisdiction or population join.
+
+Optional `estimates_file` artifacts contain separate `TemporalEstimate` rows.
+The source JSON/CSV is unchanged. Every derived row carries both source-record
+IDs, original locators, years and values, pinned input hash, method/version,
+support and metric IDs, right weight, maximum gap and assumptions. At most a
+three-year endpoint gap is allowed for the reviewed electricity/life-expectancy
+linear policies and the GDP positive-value log-linear policy. Explicit
+non-unknown states, duplicate years and recorded territorial breaks prevent a
+bridge. No endpoints means no estimate. Poverty/Gini lack adequate comparability
+metadata in the map series and therefore remain source-only. Institutional
+categories and legal voting eligibility remain exact-year values as well.
+
+The Atlas estimate switch is explicit and URL-pinned. Map values, table labels,
+inspectors and view bundles identify derived rows; a derived row never claims
+one original record locator. Population grids use a separate count-conserving
+blend described in `POPULATION_SURFACES.md`. Its JSON contains endpoint artifact
+hashes and the full derived grid, with a checksum defined as SHA-256 of UTF-8
+`JSON.stringify(dataset)` without a trailing newline. Source scenarios and
+Atlas temporal estimates do not become statistical confidence intervals.
 
 Do not start with a graph database. These are conceptual distinctions that work in typed records and Parquet.
 
