@@ -9,7 +9,7 @@ interface MetricView {
   legendClass: string;
 }
 
-export const metricViews: Record<MvpMetricId, MetricView> = {
+export const metricViews: Record<Exclude<MvpMetricId, `condition:${string}`>, MetricView> = {
   population_total: {
     mapCaption: 'Country / territorial total',
     mapCaution: 'Color does not show local density.',
@@ -142,7 +142,8 @@ export function metricColor(metricId: MvpMetricId, value: number | null, fixedDo
 }
 
 export function metricView(metric: PublishedMetric): MetricView {
-  const view = metricViews[metric.id];
+  if (metric.id.startsWith('condition:')) return { mapCaption: 'Source evidence · reference markers', mapCaution: 'Markers locate samples or reference places, not historical territories. Period summaries are not annual values.', legendLabels: metric.display_scale.fixed_domain?.map(String) ?? ['Source categories'], legendAria: 'Source evidence scale', legendClass: 'legend-ramp-electricity' };
+  const view = metricViews[metric.id as keyof typeof metricViews];
   if (metric.id !== 'life_expectancy_at_birth' || metric.display_scale.scale_version !== 'life-expectancy-historical-bands-v2') return view;
   return { ...view, legendLabels: ['0', '25', '50', '75', '100 years'],
     legendAria: 'Life expectancy color scale from zero to one hundred years; lower historical bands do not imply ancient data coverage' };
@@ -150,6 +151,7 @@ export function metricView(metric: PublishedMetric): MetricView {
 
 export function formatMetricValue(metric: PublishedMetric, value: number | null): string {
   if (value === null) return 'Unknown';
+  if (metric.id.startsWith('condition:')) return metric.category_labels?.[String(value)] ?? `${value.toLocaleString()} ${metric.unit}`;
   if (metric.id === 'population_total' || metric.id === 'population_outlook') return `${formatInteger(value)} people`;
   if (metric.id === 'access_to_electricity') return formatPercent(value);
   if (metric.id === 'poverty_headcount_3usd') return formatPercent(value);

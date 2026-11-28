@@ -10,7 +10,8 @@ export type MvpMetricId =
   | 'poverty_headcount_3usd'
   | 'welfare_gini'
   | 'statutory_suffrage'
-  | 'religion_policy';
+  | 'religion_policy'
+  | `condition:${string}`;
 
 export interface TemporalEstimateLineage {
   method: 'linear' | 'log_linear';
@@ -632,6 +633,7 @@ export function validatePopulationSurfaceDataset(
 }
 
 export interface AtlasReleaseManifest {
+  condition_evidence?: import('./conditions').ConditionReference[];
   research_hierarchy?: import('./researchHierarchy').ResearchHierarchy;
   schema_version: string;
   release_id: string;

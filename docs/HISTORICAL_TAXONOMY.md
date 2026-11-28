@@ -142,3 +142,13 @@ hashes, and records the hierarchy/source lock hashes and new output checksums.
 R18 adds eight artifacts to the 594 unchanged r17 artifacts. Its new life
 summary artifact preserves original observations; the original summary file
 remains available. No raw input download runs during build or tests.
+
+## Subsequent r19 implementation
+
+The r18 state above is retained as release history. R19 publishes the three
+rights tables as selectable Atlas evidence, adds six sex-specific rights
+variables and religious freedom, ancient life reconstructions, nutrition
+prevalence/proxies and five Seshat features. It replaces the separate tables
+with [one research ledger](SOURCES_LEDGER.md). See
+[the historical evidence methodology](HISTORICAL_CONDITIONS.md) for exact
+coverage, inferences and the substantial historical gaps that remain.

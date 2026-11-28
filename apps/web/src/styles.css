@@ -770,3 +770,48 @@ footer { min-height: 90px; display: flex; align-items: center; justify-content: 
 .legend-ramp-religion {
   background: linear-gradient(to right, #463d6c 0% 20%, #60598c 20% 40%, #7a7e9e 40% 60%, #a0acb8 60% 80%, #d1dddb 80% 100%);
 }
+
+/* A single evidence ledger, with progressive disclosure rather than competing tables. */
+.sources-ledger { max-width: 1440px; margin: auto; padding: 44px 32px 64px; }
+.ledger-heading { display: flex; justify-content: space-between; gap: 40px; align-items: end; }
+.ledger-heading h1 { font-size: clamp(2rem, 4vw, 3.4rem); line-height: 1.1; margin: 12px 0 18px; font-weight: 500; }
+.ledger-heading p, .ledger-explainer { color: #a6bbb0; max-width: 800px; line-height: 1.6; }
+.ledger-tally { max-width: 270px; display: grid; gap: 8px; }
+.ledger-tally strong { font-size: 42px; color: #e1c483; font-weight: 500; }
+.ledger-tally strong span { font-size: 22px; color: #9aac9e; }
+.ledger-tally small { color: #a6bbb0; line-height: 1.5; }
+.ledger-explainer { font-size: 13px; margin: 25px 0; max-width: 1100px; }
+.ledger-toolbar { display: flex; align-items: end; gap: 18px; margin: 26px 0 18px; flex-wrap: wrap; }
+.ledger-toolbar label { display: grid; gap: 7px; font-size: 12px; color: #b8c9bf; }
+.ledger-toolbar input[type=search] { width: min(330px, 75vw); }
+.ledger-toolbar input, .ledger-toolbar select, .evidence-search input { background: #10241e; border: 1px solid #3b5145; border-radius: 6px; color: #e0e9df; padding: 10px 12px; }
+.ledger-toolbar .ledger-check { display: flex; align-items: center; padding-bottom: 9px; }
+.ledger-scroll, .table-scroll { overflow-x: auto; border: 1px solid #31463a; border-radius: 10px; }
+.ledger-table { width: 100%; table-layout: fixed; border-collapse: collapse; min-width: 960px; font-size: 13px; }
+.ledger-table caption { text-align: left; font-size: 11px; padding: 12px 18px; color: #a6bbb0; }
+.ledger-concept-col { width: 29%; }.ledger-source-col { width: 30%; }.ledger-coverage-col { width: 25%; }
+.ledger-table td, .ledger-table th { padding: 15px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid #293d33; overflow-wrap: anywhere; }
+.ledger-table thead th { color: #bcd0c0; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; background: #11271f; }
+.ledger-table small { display: block; color: #a4b8aa; font-size: 11px; font-weight: normal; line-height: 1.6; margin-top: 6px; }
+.ledger-domain { background: #11261f; }.ledger-domain th { font-size: 16px; }
+.ledger-subdomain th { padding-left: 30px; }.ledger-subdomain { background: #0b1d17; color: #b5c7bc; }
+.ledger-indicator th { padding-left: 45px; font-weight: 500; }
+.tree-button { display: flex; align-items: baseline; text-align: left; gap: 10px; background: none; border: 0; padding: 0; font: inherit; color: inherit; line-height: 1.5; cursor: pointer; }
+.tree-button > span { color: #cbb87f; width: 12px; flex-shrink: 0; }
+.ledger-status { white-space: nowrap; font-size: 12px; }.ledger-status.is-yes { color: #a2d4b1; }.ledger-status.is-partial { color: #dcc487; }.ledger-status.is-open { color: #acb3aa; }
+.ledger-progress { display: block; height: 5px; background: #304638; border-radius: 4px; margin-top: 10px; }.ledger-progress > span { display: block; height: 100%; background: #c2b278; border-radius: 4px; }
+.ledger-detail { background: #12251e; }.ledger-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 35px; padding: 6px 30px; line-height: 1.6; }
+.ledger-detail-grid strong { color: #dbcc9d; }.ledger-detail-grid p { margin: 10px 0; }
+.ledger-source th { padding-left: 65px; font-weight: 500; }.ledger-source p { margin: 0; line-height: 1.6; }
+.ledger-download { display: block; font-size: 11px; margin-top: 10px; }.ledger-table a { color: #d5c58d; }
+.taxonomy-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }.taxonomy-chips span { border: 1px solid #48604e; border-radius: 5px; padding: 5px 8px; font-size: 12px; }
+.ledger-method { margin-top: 24px; padding: 20px; border: 1px solid #31463a; border-radius: 8px; color: #b2c4b7; line-height: 1.7; }
+.condition-panel { padding: 30px; border: 1px solid #31463a; border-radius: 10px; margin-top: 25px; }
+.condition-panel p { max-width: 1100px; line-height: 1.6; }.evidence-search { display: grid; gap: 8px; max-width: 380px; margin: 20px 0; }
+.condition-table { width: 100%; min-width: 700px; border-collapse: collapse; text-align: left; }.condition-table th, .condition-table td { padding: 13px; border-bottom: 1px solid #31463a; }.condition-table caption { text-align: left; padding: 14px; font-size: 12px; }.condition-table small { display: block; margin-top: 6px; }
+.condition-table button { background: transparent; border: none; color: #ddc78f; text-align: left; cursor: pointer; }
+.evidence-detail { background: #142a21; border: 1px solid #566249; padding: 22px; border-radius: 8px; margin: 20px 0; }.evidence-detail pre { overflow: auto; max-height: 420px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }.detail-close { float: right; }
+@media(max-width:760px) { .sources-ledger { padding: 24px 16px; }.ledger-heading { display: block; }.ledger-tally { margin-top: 24px; }.condition-panel { padding: 18px; }.ledger-detail-grid { padding: 4px; gap: 20px; } }
+.condition-category-key { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 10px; margin: 12px 0; }.condition-category-key span { display: flex; align-items: center; gap: 6px; }.condition-category-key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.ledger-toolbar button, .condition-panel > button, .detail-close { background: #1d3328; color: #e5d6a7; border: 1px solid #52634d; padding: 10px 14px; border-radius: 6px; cursor: pointer; font: inherit; }
+.ledger-toolbar button:hover, .condition-panel > button:hover { background: #2a4334; }

@@ -13,6 +13,7 @@ export function buildViewRows(
   year: number,
   estimatesEnabled = false,
 ): ViewRow[] {
+  if (dataset && 'kind' in dataset && dataset.kind === 'condition_evidence') return [];
   if (dataset && 'kind' in dataset && dataset.kind === 'core_signal') {
     const observations = new Map(dataset.observations.filter((row) => row.year === year).map((row) => [row.code, row]));
     return dataset.entities.map((entity) => {

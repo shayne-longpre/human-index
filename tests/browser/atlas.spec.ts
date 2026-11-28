@@ -124,7 +124,7 @@ test('respects reduced motion and exposes core pages without serious accessibili
 
   await page.goto(`/?page=sources&release=${releaseId}`);
   await waitForRelease(page);
-  await expect(page.getByRole('heading', { name: /Sources, releases/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /From sources to understanding/ })).toBeVisible();
   await expectNoSeriousAccessibilityViolations(page);
 
   await page.goto(`/?page=review&release=${releaseId}`);
@@ -133,43 +133,19 @@ test('respects reduced motion and exposes core pages without serious accessibili
   await expectNoSeriousAccessibilityViolations(page);
 });
 
-test('source roadmap groups indicators with source-level acquisition and release states', async ({ page }) => {
+test('the unified ledger remains usable with an older pinned release', async ({ page }) => {
   await page.goto(`/?page=sources&release=${releaseId}`);
   await waitForRelease(page);
   await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link')).toHaveText(['Atlas', 'Sources']);
-  const matrix = page.getByRole('region', { name: 'Source ingestion status by data vertical' });
-  await expect(matrix.locator('thead th')).toHaveText(['Data vertical', 'Indicators', 'Sources', 'Acquired', 'In release']);
-  await expect(matrix.locator('.matrix-indicator')).toHaveCount(37);
-  await expect(page.getByText(/37 first-version concepts · 10 proposed later · 21 source sets ready · 5 need a source/)).toBeVisible();
-  await expect(matrix.locator('.matrix-indicator').filter({ hasText: 'Access to electricity' })).toContainText('Source set ready');
-  await expect(matrix.locator('.matrix-indicator').filter({ hasText: 'Income and consumption inequality' })).toContainText('2/3 sources in release');
-  await expect(matrix.locator('.matrix-indicator').filter({ hasText: 'Child mortality' })).toContainText('Source selection needed');
-  await expect(matrix.locator('.matrix-source-gap')).toHaveCount(5);
-  const economics = matrix.locator('tbody').filter({ hasText: 'Economics over time' });
-  await expect(economics).toContainText('World Bank Poverty and Inequality Platform');
-  await expect(economics).toContainText('Penn World Table');
-  await expect(economics.getByLabel('ilostat_direct_labor acquired: yes')).toHaveCount(2);
-  await expect(economics.getByLabel('ilostat_direct_labor in release: yes')).toHaveCount(2);
-  const places = matrix.locator('tbody').filter({ hasText: 'Historical cities' });
-  await expect(places.getByLabel('pleiades in release: yes')).toHaveCount(1);
-  const population = matrix.locator('tbody').filter({ hasText: 'Population over time' });
-  await expect(population.locator('.matrix-indicator')).toHaveCount(1);
-  await expect(population.locator('.matrix-indicator')).toContainText('Population by area');
-  await expect(population.getByLabel('hyde acquired: yes')).toHaveCount(1);
-  await expect(population).not.toContainText('Penn World Table');
-  await expect(page.getByText('Source-native georeferenced conflict event records, 1989–2025')).toBeVisible();
-  await expect(page.getByText(/The UCDP GED event archive remains acquired but unpublished/)).toHaveCount(0);
-  await expect(population.getByLabel('hyde in release: yes')).toHaveCount(1);
-  await expect(matrix.getByLabel('hyde acquired: no')).toHaveCount(1);
-  await expect(page.getByRole('region', { name: 'Core signal completion and remaining evidence gaps' }).locator('tbody tr')).toHaveCount(8);
-  await page.getByRole('button', { name: 'Show 10 proposed later concepts' }).click();
-  await expect(matrix.locator('.matrix-indicator')).toHaveCount(47);
-  await expect(matrix.locator('.matrix-source-gap')).toHaveCount(10);
-  await expect(matrix.locator('.matrix-indicator').filter({ hasText: 'Labor earnings' })).toContainText('Proposed later');
+  await expect(page.getByRole('table')).toHaveCount(1);
+  await page.getByLabel('Find a measure or source').fill('Electricity access');
+  await page.getByRole('button', { name: 'Electricity access', exact: true }).click();
+  await expect(page.locator('.ledger-indicator')).toContainText('✓ Yes');
+  await page.getByLabel('Find a measure or source').fill('Child growth');
+  await expect(page.locator('.ledger-indicator')).toContainText('— No');
   await expectNoSeriousAccessibilityViolations(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  const horizontalOverflow = await matrix.evaluate((element) => element.scrollWidth > element.clientWidth);
-  expect(horizontalOverflow).toBe(true);
+  expect(await page.locator('.ledger-scroll').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   await expectNoSeriousAccessibilityViolations(page);
 });
 

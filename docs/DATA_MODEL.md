@@ -359,3 +359,16 @@ Rules may automate a disposition only when their inputs are auditable and their
 semantic boundary is declared. A deterministic rule is not relabeled as an
 independent historian judgment. Candidates without sufficient evidence remain
 explicitly unresolved while still receiving a deterministic render policy.
+
+## r19 sparse historical conditions and unified progress
+
+`ConditionDataset` adds explicit source-year, valid-interval, period-summary
+and approximate-date semantics; source-authored versus Atlas-derived evidence;
+optional numerical bounds or source category; independent supports/reference
+markers; and complete source locators and transformation lineage. Selection
+never turns a period summary into an annual observation. See
+[Historical conditions](HISTORICAL_CONDITIONS.md).
+
+The [single Sources ledger](SOURCES_LEDGER.md) supersedes the separate roadmap
+and research-hierarchy presentations. Its exact per-measure product bindings
+prevent publisher-level readiness from overclaiming variable-level delivery.

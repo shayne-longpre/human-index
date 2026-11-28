@@ -203,3 +203,13 @@ Every displayed number should be traceable to a particular source release, origi
 ## Licensing
 
 No blanket data license is asserted. Each upstream source keeps its own license and attribution requirements. Code licensing and dataset licensing are separate decisions. An unverified data license blocks redistribution of that source, not independent work on the rest of the application.
+
+## Historical evidence and the unified Sources ledger (r19)
+
+The Atlas now offers 23 additional source-evidence measures for historical
+life expectancy, nutrition and rights/institutional context. Explore
+`?metric=condition:historical_life&year=-9999` for the explicitly scoped
+Natufian life reconstruction, or `?page=sources` for one expandable progress
+and taxonomy table. These are sampled historical records, not universal annual
+backfill. [Methodology](docs/HISTORICAL_CONDITIONS.md) ·
+[Sources progress rules](docs/SOURCES_LEDGER.md).

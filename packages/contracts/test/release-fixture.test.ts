@@ -418,12 +418,12 @@ describe('genuine-data MVP release', () => {
     expect(datasets[1].rows.every((row) => row[8] !== '0' && row[9] !== '0')).toBe(true);
   });
 
-  it('records OWID long-run life-expectancy acquisition without claiming source rights or dense early coverage', () => {
+  it('retains the historical acquisition profile while the current registry records reviewed publication', () => {
     expect(owidLifeProfile).toMatchObject({
       status: 'acquired_profiled_not_released', rows: 21565, entities: 265, rows_1800: 3, rows_1900: 43,
     });
     expect(sourceRegistry.sources.find((source) => source.id === 'owid_life_expectancy')).toMatchObject({
-      downloaded: true, release_ready: false,
+      downloaded: true, release_ready: true, license_status: 'component_terms_verified_in_r19',
     });
   });
 
@@ -614,6 +614,10 @@ describe('genuine-data MVP release', () => {
           expect(sourceRegistry.sources.find((item) => item.id === source.source_id)?.downloaded).toBe(true);
         }
       }
+    }
+    const currentHierarchy = JSON.parse(readFileSync(resolve('data/registry/research-hierarchy-v2.json'), 'utf8'));
+    for (const domain of currentHierarchy.domains) for (const subdomain of domain.subdomains) for (const indicator of subdomain.indicators) {
+      for (const id of indicator.source_ids) { expect(registryIds.has(id)).toBe(true); referencedRegistryIds.add(id); }
     }
     expect(referencedRegistryIds).toEqual(registryIds);
     expect(referencedReleaseIds).toEqual(releaseIds);

@@ -302,23 +302,18 @@
       "candidate_release": "Equinox Data v1 (Zenodo 6642230)",
       "coverage_start": "source-coded -13600 in TSDat123; variable-specific and not yet date-normalized",
       "coverage_end": "2000 CE in selected derived tables",
-      "license": null,
-      "license_status": "conflict_between_zenodo_cc_by_archive_readme_noncommercial_and_embedded_license_cc0",
+      "license": "CC BY-SA 4.0 for public data",
+      "license_status": "current_public_data_terms_verified",
       "urls": [
         "https://zenodo.org/records/6642230",
         "https://seshat-db.com/terms/current/"
       ],
       "blockers": [
-        "resolve_equinox_archive_license_conflict_before_publication",
-        "review_locally_staged_variable_meanings_before_publication",
-        "preserve_native_missing_and_coded_sentinel_states",
-        "review_polity_nga_and_time_links_before_map_join",
-        "do_not_crosswalk_polities_to_modern_countries_by_name",
-        "population_polity_ids_have_no_exact_match_to_published_cliopatria_seshat_ids",
-        "parse_population_date_and_value_ranges_before_publication"
+        "older_staged_equinox_products_need_variable_and_date_review_before_release",
+        "no_automatic_geographic_or_population_join"
       ],
-      "notes": "The pinned Equinox v1 Zenodo metadata reports CC BY 4.0, its embedded README says CC BY-NC-SA, and its embedded LICENSE is CC0. A local-only, ignored stage retains 11,202 canonical religion and institution rows with original cells and workbook row locators; no values are in the web release. CanonDat has source-native present/absent/inferred/unknown states but often lacks exact dates; TSDat123 contains century fillers, -999 sentinels, and numeric inference codes, so it is not a direct observation table. The 275 CanonDat population PolIDs have no exact match to published Cliopatria SeshatIDs. This is a historical research sample, not complete global coverage.",
-      "checked_at": "2026-10-24",
+      "notes": "The public Polaris2026 institutional selection is separately acquired and published under seshat_polaris in r19. Public source terms are CC BY-SA 4.0. The older Equinox staged selection remains separate; publishing five Polaris features does not publish all historical rights or population candidates.",
+      "checked_at": "2026-11-28",
       "verification_level": "artifact_and_relevant_canonical_rows_locally_staged_publication_blocked_by_terms_and_temporal_semantics",
       "downloaded": true,
       "artifact_sha256": "bf38dd49dcec9881e4f1ba9651e11bd60fd4400450b301e5b579553386729e14",
@@ -555,23 +550,21 @@
       "coverage_start": "1543 CE (source-wide, sparse)",
       "coverage_end": "2023 CE",
       "license": null,
-      "license_status": "underlying_source_terms_require_audit",
+      "license_status": "component_terms_verified_in_r19",
       "urls": [
         "https://ourworldindata.org/grapher/life-expectancy",
         "https://ourworldindata.org/grapher/life-expectancy.metadata.json?v=1&csvType=full&useColumnShortNames=false"
       ],
       "blockers": [
-        "verify_underlying_HMD_and_Zijdeman_reuse_terms",
-        "retain_source_specific_row_lineage_and_source_switch",
-        "separate_country_territory_and_region_support"
+        "ten_compiler_attribution_value_mismatches_retained_as_unresolved_component_lineage"
       ],
-      "notes": "Matching official CSV and metadata are pinned and locally profiled: 21,565 rows, 265 entities, 1543–2023 source-wide, but only 3 rows in 1800 and 43 in 1900. The chart blends Riley, Zijdeman, HMD, and UN WPP with major OWID processing. Underlying reuse terms and per-row source lineage still gate public release; period life expectancy is a synthetic life-table measure, not observed personal age at death.",
-      "checked_at": "2026-10-24",
+      "notes": "21,565 compiler observations published with source-attribution metadata in r19; original values retained. HMD CC BY 4.0, Zijdeman CC0, UN CC BY 3.0 IGO; Riley factual findings retain original attribution. Ten value mismatches with the compiler lineage sheet stay explicit.",
+      "checked_at": "2026-11-28",
       "verification_level": "csv_and_metadata_acquired_profiled_not_published",
       "downloaded": true,
       "artifact_sha256": "c304603fb8a7da263619a8ae43b7097f35b648c458855e23f1c4ef8f2ae75c01",
       "terms_snapshot_sha256": null,
-      "release_ready": false
+      "release_ready": true
     },
     {
       "id": "cshapes_2_0",
@@ -762,6 +755,107 @@
       "downloaded": true,
       "artifact_sha256": "6866c877d39cba9c357620878839b336d569f8c662d3cfab4cb1dbe2d39c977f",
       "terms_snapshot_sha256": null,
+      "release_ready": true
+    },
+    {
+      "id": "unicef_who_wb_jme",
+      "label": "UNICEF–WHO–World Bank JME, March 2026",
+      "dossier": "Historical conditions r19",
+      "role": "source_specific_condition_evidence",
+      "candidate_release": "Pinned 2026-11-28 acquisition",
+      "coverage_start": null,
+      "coverage_end": null,
+      "license": "CC BY 3.0 IGO; joint source attribution retained.",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://www.who.int/teams/nutrition-and-food-safety/monitoring-nutritional-status-and-food-safety-and-events/joint-child-malnutrition-estimates/latest-estimates"
+      ],
+      "blockers": [],
+      "notes": "Published selected measures in r19. Coverage and inference limits are per variable and source support; not a complete archive integration.",
+      "checked_at": "2026-11-28",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "parkinson_bioarchaeology",
+      "label": "Parkinson (2026) bioarchaeological datasets",
+      "dossier": "Historical conditions r19",
+      "role": "source_specific_condition_evidence",
+      "candidate_release": "Pinned 2026-11-28 acquisition",
+      "coverage_start": null,
+      "coverage_end": null,
+      "license": "CC BY 4.0",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://doi.org/10.5281/zenodo.18999959"
+      ],
+      "blockers": [],
+      "notes": "Published selected measures in r19. Coverage and inference limits are per variable and source support; not a complete archive integration.",
+      "checked_at": "2026-11-28",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "fao_food_security",
+      "label": "FAO food security indicators via WDI",
+      "dossier": "Historical conditions r19",
+      "role": "source_specific_condition_evidence",
+      "candidate_release": "Pinned 2026-11-28 acquisition",
+      "coverage_start": null,
+      "coverage_end": null,
+      "license": "World Bank data terms / CC BY 4.0 with FAO attribution.",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://data.worldbank.org/indicator/SN.ITK.MSFI.ZS"
+      ],
+      "blockers": [],
+      "notes": "Published selected measures in r19. Coverage and inference limits are per variable and source support; not a complete archive integration.",
+      "checked_at": "2026-11-28",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "ancient_life_reconstructions",
+      "label": "Ancient life-table reconstructions",
+      "dossier": "Historical conditions r19",
+      "role": "source_specific_condition_evidence",
+      "candidate_release": "Pinned 2026-11-28 acquisition",
+      "coverage_start": null,
+      "coverage_end": null,
+      "license": "Published numerical findings with attribution; original article rights retained.",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://doi.org/10.1002/ajpa.10332",
+        "https://pubmed.ncbi.nlm.nih.gov/9140546/"
+      ],
+      "blockers": [],
+      "notes": "Published selected measures in r19. Coverage and inference limits are per variable and source support; not a complete archive integration.",
+      "checked_at": "2026-11-28",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "seshat_polaris",
+      "label": "Seshat Polaris 2026",
+      "dossier": "Historical conditions r19",
+      "role": "source_specific_condition_evidence",
+      "candidate_release": "Pinned 2026-11-28 acquisition",
+      "coverage_start": null,
+      "coverage_end": null,
+      "license": "CC BY-SA 4.0 (public data); source attributions retained.",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://seshatdatabank.info/data"
+      ],
+      "blockers": [],
+      "notes": "Published selected measures in r19. Coverage and inference limits are per variable and source support; not a complete archive integration.",
+      "checked_at": "2026-11-28",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
       "release_ready": true
     }
   ],

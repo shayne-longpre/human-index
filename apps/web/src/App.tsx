@@ -1,3 +1,5 @@
+import { selectConditions } from '@atlas/contracts';
+import { ConditionEvidence, evidencePoints } from './components/ConditionEvidence';
 import {
   aggregatePrevalence,
   atlasViewBundleFilename,
@@ -54,7 +56,7 @@ import {
   type MetricDataset,
   type ReleaseBase,
 } from './data';
-import { formatMetricValue, metricViews } from './metricViews';
+import { formatMetricValue, metricView } from './metricViews';
 import { buildViewRows } from './viewRows';
 import { gridExport } from './downloads';
 import {
@@ -304,8 +306,12 @@ export function App() {
     () => release?.manifest.metrics.find((candidate) => candidate.id === metricId) ?? null,
     [metricId, release],
   );
+  const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(null);
   const currentDataset = metricDatasets[metricId];
-  const supported = metric?.available_years.includes(year) ?? false;
+  const conditionData = currentDataset && 'kind' in currentDataset && currentDataset.kind === 'condition_evidence' ? currentDataset : null;
+  const conditionRows = useMemo(() => conditionData ? selectConditions(conditionData, year) : [], [conditionData, year]);
+  const conditionPoints = useMemo(() => conditionData ? evidencePoints(conditionData, conditionRows) : [], [conditionData, conditionRows]);
+  const supported = conditionData ? conditionRows.some(r => r.status === 'known') : metric?.available_years.includes(year) ?? false;
   const rows = useMemo(
     () => release && metric ? buildViewRows(release, metric, currentDataset, year, estimatesEnabled) : [],
     [currentDataset, estimatesEnabled, metric, release, year],
@@ -386,6 +392,7 @@ export function App() {
         temporal_interpolation: populationSurface.interpolation ?? null,
         separate_world_bank_territorial_reference: populationSummary,
     };
+    if (conditionData) return { known_records: conditionRows.filter(r => r.status === 'known').length, source_records: conditionRows.length, viewing_window_years: conditionData.default_window ?? 0, aggregation: 'none; source-specific records and period summaries' };
     if (!supported) return null;
     if ((currentDataset && 'kind' in currentDataset) || rows.some((row) => row.metricInterpolation)) return {
       known_supports: rows.filter((row) => row.metricValue !== null).length,
@@ -404,6 +411,7 @@ export function App() {
       ? { prevalence: prevalenceSummary, population_accounting: populationSummary }
       : null;
   }, [
+    conditionData, conditionRows,
     historicalPopulationObservation,
     gdpPerCapitaSummary,
     lifeExpectancySummary,
@@ -479,7 +487,7 @@ export function App() {
         derivedPopulationSurface: populationSurface?.interpolation ? await gridExport(populationSurface) : undefined,
         estimatesEnabled,
         camera: normalizeAtlasMapCamera(camera),
-        effectiveMetricYear: supported ? year : null,
+        effectiveMetricYear: conditionData ? null : supported ? year : null,
         historicalSnapshot: historicalEnabled ? historicalReference : null,
         historicalCityEffectiveYear: citiesEnabled && cityPoints.length > 0 ? year : null,
         pinnedQuery: pinnedSearch,
@@ -493,6 +501,7 @@ export function App() {
         selectedHistoricalCityId: selectedCityPoint?.city.id ?? null,
         reconciliationDecisions: decisions,
       });
+      if (conditionData) bundle.condition_evidence = { dataset_metric_id: conditionData.metric_id, viewing_window_years: conditionData.default_window ?? 0, observations: conditionRows, supports: conditionData.supports.filter(s => conditionRows.some(r => r.support_id === s.id)), sources: conditionData.sources, transform: conditionData.transform, artifact_sha256: release.manifest.artifacts[metric.data_file].sha256 };
       validateAtlasViewBundle(bundle);
       const objectUrl = URL.createObjectURL(new Blob(
         [`${JSON.stringify(bundle, null, 2)}\n`],
@@ -508,6 +517,7 @@ export function App() {
       setBundleStatus('error');
     }
   }, [
+    conditionData, conditionRows,
     camera,
     citiesEnabled,
     cityPoints,
@@ -571,7 +581,7 @@ export function App() {
     );
   }
 
-  const view = metricViews[metric.id];
+  const view = metricView(metric);
   const nearestYear = metric.available_years.reduce((nearest, candidate) =>
     Math.abs(candidate - year) < Math.abs(nearest - year) ? candidate : nearest,
   );
@@ -619,7 +629,8 @@ export function App() {
                 <select aria-label="Measure" value={metric.id} onChange={(event) => {
                   pushViewHistory(); setPlaying(false); setMetricId(event.target.value as MvpMetricId);
                 }}>
-                  {release.manifest.metrics.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.label}</option>)}
+                  <optgroup label="Core Atlas signals">{release.manifest.metrics.filter(c => !c.id.startsWith('condition:')).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</optgroup>
+                  {['health', 'economics', 'rights'].map(domain => <optgroup key={domain} label={`${domain === 'rights' ? 'Rights and institutions' : domain === 'health' ? 'Health and nutrition' : 'Food and resources'} · source evidence`}>{(release.manifest.condition_evidence ?? []).filter(c => c.domain === domain).map(c => <option key={c.metric_id} value={c.metric_id}>{c.label}</option>)}</optgroup>)}
                 </select>
               </label>
               <small>{formatAstronomicalYear(metric.available_years[0])}–{formatAstronomicalYear(metric.available_years.at(-1) ?? metric.available_years[0])} · source coverage varies by place</small>
@@ -660,6 +671,8 @@ export function App() {
 
           <Suspense fallback={<div className="map-loading" role="status"><span className="loading-mark" aria-hidden="true" />Loading map renderer…</div>}>
             <MapView
+              evidencePoints={conditionPoints}
+              onEvidenceSelect={(id) => { setSelectedEvidenceId(id); document.getElementById('condition-title')?.scrollIntoView({ block: 'start' }); }}
               geometry={release.geometry}
               metricId={metric.id}
               metricLabel={metric.label}
@@ -804,7 +817,7 @@ export function App() {
               <span>Selected measure</span>
             <strong>
               {supported
-                ? `${populationOutlookSummary?.evidence_state === 'medium_projection'
+                ? conditionData ? `${conditionRows.length} source records in view` : `${populationOutlookSummary?.evidence_state === 'medium_projection'
                     ? 'Medium projection'
                     : populationOutlookSummary ? 'Estimate' : rows.some((row) => row.metricInterpolation) ? 'Includes interpolation' : 'Source date'} · ${formatAstronomicalYear(year)}`
                 : 'No exact observation'}
@@ -841,7 +854,7 @@ export function App() {
             <div className="unsupported-year" role="status">
               <span>{surfaceSelection
                 ? `The territorial ${metric.label.toLowerCase()} series has no observation for ${formatAstronomicalYear(year)}; the selected grid is separate modeled population evidence.`
-                : `${metric.label} has no published observation for ${formatAstronomicalYear(year)}.`}</span>
+                : conditionData ? `${metric.label} has no known value for ${formatAstronomicalYear(year)}; uncertain or missing source records remain in the table.` : `${metric.label} has no published observation for ${formatAstronomicalYear(year)}.`}</span>
               <button type="button" onClick={() => { pushViewHistory(); setYear(nearestYear); }}>
                 Show {formatAstronomicalYear(nearestYear)}
               </button>
@@ -849,7 +862,7 @@ export function App() {
           ) : null}
         </section>
 
-        {metric.id === 'population_total' ? (
+        {conditionData ? <ConditionEvidence key={metric.id} data={conditionData} rows={conditionRows} year={year} selectedId={selectedEvidenceId} onSelect={setSelectedEvidenceId} /> : metric.id === 'population_total' ? (
           <PopulationTimeline
             summaries={release.population.summaries}
             historical={release.historicalPopulation}
@@ -956,7 +969,7 @@ export function App() {
           </details>
         </section>
 
-        {tableOpen ? (
+        {tableOpen && !conditionData ? (
           deepTimePopulation ? (
             <HistoricalPopulationTable
               observation={release.historicalPopulation.observations.find((observation) => observation.year === year) ?? null}

@@ -1,3 +1,4 @@
+import { conditionCategoryColors } from '../conditionColors';
 import type { PublishedMetric } from '@atlas/contracts';
 import { metricView } from '../metricViews';
 
@@ -9,6 +10,12 @@ interface LegendProps {
 
 export function Legend({ metric, unavailable = false, surface = false }: LegendProps) {
   const view = metricView(metric);
+  if (metric.id.startsWith('condition:') && metric.category_labels && !metric.display_scale.fixed_domain) return (
+    <div className="legend" aria-label="Source categories, no welfare ranking"><div className="legend-heading">{metric.label}</div>
+      <div className="condition-category-key">{Object.entries(conditionCategoryColors).filter(([code]) => metric.category_labels?.[code]).map(([code,color]) => <span key={code}><i style={{backgroundColor:`rgb(${color.slice(0,3).join(',')})`}} />{metric.category_labels?.[code]}</span>)}</div>
+      <div className="legend-unknown">Gray: unknown, uncoded, uncertain, disputed or multiple records. Colors are source categories, not scores.</div>
+    </div>
+  );
   if (surface) {
     return (
       <div className="legend" aria-label="Modeled people per one-degree population bin, fixed logarithmic scale">

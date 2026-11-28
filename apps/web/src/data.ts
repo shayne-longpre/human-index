@@ -1,3 +1,4 @@
+import { validateConditionDataset, type ConditionDataset } from '@atlas/contracts';
 import { decodeConflictEventRow, validateAncientPlaceDataset, validateConflictEventYearDataset, validateConflictEvidenceDataset, validateEconomicEvidenceDataset, validateHistoricalCityCompanionDataset, validateInstitutionalEvidenceDataset, validateLaborYearDataset, validatePopulationSurfaceDataset } from '@atlas/contracts';
 import type {
   AncientPlaceDataset,
@@ -94,7 +95,8 @@ export type MetricDataset = (
   | ElectricityDataset
   | LifeExpectancyDataset
   | GdpPerCapitaDataset
-  | CoreSignalDataset) & { temporal_estimates?: TemporalEstimate[] };
+  | CoreSignalDataset
+  | ConditionDataset) & { temporal_estimates?: TemporalEstimate[] };
 
 export interface ReleaseBase {
   entities: AtlasEntity[];
@@ -119,9 +121,9 @@ export interface ReconciliationDecisionArtifact {
   [key: string]: unknown;
 }
 
-const currentRelease = 'atlas-mvp-2026-11-28-r18';
+const currentRelease = 'atlas-mvp-2026-11-28-r19';
 const pinnedRelease = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('release');
-const availableReleases = new Set(['atlas-mvp-2026-11-27-r17', currentRelease]);
+const availableReleases = new Set(['atlas-mvp-2026-11-27-r17', 'atlas-mvp-2026-11-28-r18', currentRelease]);
 export const releaseRoot = `/atlas/releases/${pinnedRelease && availableReleases.has(pinnedRelease) ? pinnedRelease : currentRelease}`;
 export const manifestUrl = `${releaseRoot}/manifest.json`;
 
@@ -134,6 +136,16 @@ async function getJson<T>(url: string, expectedHash?: string): Promise<T> {
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Could not load ${url} (${response.status})`);
+  }
+  if (url.endsWith('.gzip')) {
+    const bytes = await response.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+    if (expectedHash && hash !== expectedHash) throw new Error(`Artifact checksum mismatch: ${url}`);
+    const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    const result = JSON.parse(text) as T;
+    if (url.includes('/conditions/')) validateConditionDataset(result as ConditionDataset);
+    return result;
   }
   const text = await response.text();
   if (expectedHash && await textChecksum(text) !== expectedHash) throw new Error(`Artifact checksum mismatch: ${url}`);

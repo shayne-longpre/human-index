@@ -1,3 +1,4 @@
+import type { EvidencePoint } from './ConditionEvidence';
 import type { Layer, PickingInfo } from '@deck.gl/core';
 import { MapboxOverlay } from '@deck.gl/mapbox';
 import { ColumnLayer, GeoJsonLayer, ScatterplotLayer } from '@deck.gl/layers';
@@ -22,6 +23,8 @@ import { surfaceColor, surfaceElevation } from '../surfaceScale';
 export type PopulationSurfaceCell = PopulationSurfaceDataset['cells'][number];
 
 interface MapViewProps {
+  evidencePoints?: EvidencePoint[];
+  onEvidenceSelect?: (id: string) => void;
   geometry: CountryFeatureCollection;
   metricId: MvpMetricId;
   metricLabel: string;
@@ -70,6 +73,7 @@ const style: StyleSpecification = {
 };
 
 export function MapView({
+  evidencePoints, onEvidenceSelect,
   geometry,
   metricId,
   metricLabel,
@@ -335,10 +339,17 @@ export function MapView({
       );
     }
 
+    if (evidencePoints?.length) layers.push(new ScatterplotLayer<EvidencePoint>({
+      id: `condition-evidence-${year}`, data: evidencePoints, pickable: true, autoHighlight: true,
+      getPosition: p => p.point, getRadius: evidencePoints.length < 25 ? 7 : 5, radiusUnits: 'pixels', stroked: true,
+      getFillColor: p => p.color ?? metricColor(metricId, p.value, metricDomain), getLineColor: [231, 221, 192, 240],
+      getLineWidth: 1, lineWidthUnits: 'pixels', onClick: ({ object }) => { if (object) onEvidenceSelect?.(object.id); },
+    }));
     overlay.setProps({
       layers,
       getTooltip: ({ layer, object }: PickingInfo) => {
         if (!layer || !object) return null;
+        if (layer.id.startsWith('condition-evidence-')) return { text: (object as EvidencePoint).text };
         if (layer.id.startsWith('population-surface-')) {
           const cell = object as PopulationSurfaceCell;
           const area = populationSurface?.cell_area_km2_by_row[cell[1]] ?? 1;
@@ -375,6 +386,7 @@ export function MapView({
     });
   }, [
     geometry,
+    evidencePoints, onEvidenceSelect,
     historicalEnabled,
     historicalSnapshot,
     citiesEnabled,
@@ -440,7 +452,7 @@ export function MapView({
         <span>{caution}</span>
       </div>
       <div className="map-attribution">
-        Geometry © Natural Earth · historical context © Cliopatria · cities © Reba/Modelski · {populationSurface ? `${populationSurfaceLabel} · ` : ''}CC BY 4.0
+        Geometry © Natural Earth · historical context © Cliopatria · cities © Reba/Modelski · {populationSurface ? `${populationSurfaceLabel} · ` : ''}CC BY 4.0{metricId.startsWith('condition:') ? ' · Evidence terms vary; see each record.' : ''}
       </div>
     </div>
   );
