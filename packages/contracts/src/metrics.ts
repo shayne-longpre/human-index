@@ -90,9 +90,9 @@ export const lifeExpectancyMetric: MetricDefinition = {
   preferredPopulationSource: 'world-bank-sp-pop-totl-2026-07-13',
   displayScale: {
     transform: 'linear',
-    fixedDomain: [45, 90],
-    bins: [0, 50, 60, 70, 80, 90, 130],
-    scaleVersion: 'life-expectancy-context-v1',
+    fixedDomain: [0, 100],
+    bins: [0, 20, 30, 40, 50, 60, 70, 80, 90, 130],
+    scaleVersion: 'life-expectancy-historical-bands-v2',
   },
   summarySentenceTemplate:
     'Population living in territories grouped by their published national mean life expectancy.',

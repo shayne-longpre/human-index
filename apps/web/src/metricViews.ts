@@ -126,7 +126,7 @@ function gdpColor(value: number | null): Rgba {
   ) as Rgba;
 }
 
-export function metricColor(metricId: MvpMetricId, value: number | null): Rgba {
+export function metricColor(metricId: MvpMetricId, value: number | null, fixedDomain?: [number, number]): Rgba {
   if (metricId === 'population_total' || metricId === 'population_outlook') return populationColor(value);
   if (metricId === 'access_to_electricity') return electricityColor(value);
   if (metricId === 'poverty_headcount_3usd' || metricId === 'welfare_gini') return electricityColor(value);
@@ -137,7 +137,15 @@ export function metricColor(metricId: MvpMetricId, value: number | null): Rgba {
   }
   if (metricId === 'gdp_per_capita_constant_2015_usd') return gdpColor(value);
   if (value === null) return unknownColor;
-  return electricityColor((Math.max(45, Math.min(90, value)) - 45) / 45 * 100);
+  const [minimum, maximum] = fixedDomain ?? [45, 90];
+  return electricityColor((Math.max(minimum, Math.min(maximum, value)) - minimum) / (maximum - minimum) * 100);
+}
+
+export function metricView(metric: PublishedMetric): MetricView {
+  const view = metricViews[metric.id];
+  if (metric.id !== 'life_expectancy_at_birth' || metric.display_scale.scale_version !== 'life-expectancy-historical-bands-v2') return view;
+  return { ...view, legendLabels: ['0', '25', '50', '75', '100 years'],
+    legendAria: 'Life expectancy color scale from zero to one hundred years; lower historical bands do not imply ancient data coverage' };
 }
 
 export function formatMetricValue(metric: PublishedMetric, value: number | null): string {

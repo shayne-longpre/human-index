@@ -25,6 +25,7 @@ interface MapViewProps {
   geometry: CountryFeatureCollection;
   metricId: MvpMetricId;
   metricLabel: string;
+  metricDomain?: [number, number];
   year: number;
   valueByCode: ReadonlyMap<string, number | null>;
   valueLabelByCode: ReadonlyMap<string, string>;
@@ -72,6 +73,7 @@ export function MapView({
   geometry,
   metricId,
   metricLabel,
+  metricDomain,
   year,
   valueByCode,
   valueLabelByCode,
@@ -202,13 +204,13 @@ export function MapView({
                 : [39, 65, 56, 0],
           getFillColor: (feature) =>
             showCountryValues
-              ? metricColor(metricId, valueByCode.get(feature.properties.code) ?? null)
+              ? metricColor(metricId, valueByCode.get(feature.properties.code) ?? null, metricDomain)
               : [13, 36, 29, 255],
           onClick: ({ object }) => {
             if (object?.properties?.code) onSelect(object.properties.code);
           },
           updateTriggers: {
-            getFillColor: [metricId, year, valueByCode],
+            getFillColor: [metricId, metricDomain, year, valueByCode],
             getLineWidth: [selectedCode],
             getLineColor: [selectedCode],
           },
@@ -384,6 +386,7 @@ export function MapView({
     selectedSurfaceCell,
     onSurfaceSelect,
     metricId,
+    metricDomain,
     onHistoricalSelect,
     onCitySelect,
     onSelect,

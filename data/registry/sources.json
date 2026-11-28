@@ -345,8 +345,8 @@
         "review_country_year_coding_units_before_any_spatial_join",
         "do_not_recast_source_indexes_as_atlas_scores"
       ],
-      "notes": "Four bounded v16 source-native tables are published: de-jure adult-citizen suffrage, chamber count, and two source-authored ordinal religion-policy categories. The v16 RData has 28,092 unique country-ID/year rows over 202 coding units (1789–2025). These are not joined to historical borders or population weights. Other latent estimates and uncertainty fields need variable-specific review; no cross-release splice or Atlas-created political score is allowed.",
-      "checked_at": "2026-10-24",
+      "notes": "R18 publishes seven v16 source-native tables: suffrage, chamber count, two religion-policy categories, protection from state torture, class equality of civil liberties, and media censorship. The three new tables add 76,682 source values with original codes and locators; source-wide dates are 1789–2025, with variable-specific gaps. Historical jurisdictions and population weights remain separate. Further fields and ancient claims require review. The requested future domain-index design is separate from these source-authored categories; no Atlas score has been computed.",
+      "checked_at": "2026-11-28",
       "verification_level": "bounded_source_native_tables_published",
       "downloaded": true,
       "artifact_sha256": "39b412d39a061c18f20c98e4ad4d6355b05a0441df31be4ee9aec420dc3d95ea",

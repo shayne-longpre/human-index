@@ -1,5 +1,5 @@
 import type { PublishedMetric } from '@atlas/contracts';
-import { metricViews } from '../metricViews';
+import { metricView } from '../metricViews';
 
 interface LegendProps {
   metric: PublishedMetric;
@@ -8,7 +8,7 @@ interface LegendProps {
 }
 
 export function Legend({ metric, unavailable = false, surface = false }: LegendProps) {
-  const view = metricViews[metric.id];
+  const view = metricView(metric);
   if (surface) {
     return (
       <div className="legend" aria-label="Modeled people per one-degree population bin, fixed logarithmic scale">

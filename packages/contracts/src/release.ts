@@ -1,4 +1,5 @@
 import type { AggregationKind, ValueStatus } from './types';
+import { validateResearchHierarchy } from './researchHierarchy';
 
 export type MvpMetricId =
   | 'population_total'
@@ -500,7 +501,7 @@ export interface InstitutionalEvidenceDataset extends Omit<InstitutionalDatasetR
   meaning: string;
   support_type: string;
   temporal_policy: 'exact_source_year_only';
-  transformation: { id: 'vdem-source-native-institutions-v1'; version: '1.0.0'; policy: string };
+  transformation: { id: 'vdem-source-native-institutions-v1' | 'vdem-rights-expansion-v1'; version: '1.0.0'; policy: string };
   source_citation_url: string;
   source_supports: Array<{ code: string; source_text_id: string; name: string }>;
   source_rows: Array<[support_id: string, year: number, source_row: number]>;
@@ -521,7 +522,7 @@ export function validateInstitutionalEvidenceDataset(
     || dataset.observations.length !== reference.known_value_count
     || JSON.stringify(dataset.available_years) !== JSON.stringify(reference.available_years)
     || dataset.temporal_policy !== 'exact_source_year_only'
-    || dataset.transformation.id !== 'vdem-source-native-institutions-v1'
+    || !['vdem-source-native-institutions-v1', 'vdem-rights-expansion-v1'].includes(dataset.transformation.id)
     || dataset.transformation.version !== '1.0.0') {
     throw new Error(`Institutional dataset ${reference.id} does not match its release reference`);
   }
@@ -631,6 +632,7 @@ export function validatePopulationSurfaceDataset(
 }
 
 export interface AtlasReleaseManifest {
+  research_hierarchy?: import('./researchHierarchy').ResearchHierarchy;
   schema_version: string;
   release_id: string;
   status: string;
@@ -1048,6 +1050,7 @@ export function validatePublishedMetrics(metrics: readonly PublishedMetric[]): v
 
 export function validateAtlasReleaseManifest(manifest: AtlasReleaseManifest): void {
   validatePublishedMetrics(manifest.metrics);
+  if (manifest.research_hierarchy) validateResearchHierarchy(manifest.research_hierarchy);
 
   const uniqueIds = (kind: string, ids: readonly string[]): Set<string> => {
     const result = new Set(ids);

@@ -13,6 +13,7 @@ import ccpSourceLock from '../../../../data/registry/ccp-source-lock.json';
 import hydePopulationLock from '../../../../data/registry/hyde-population-lock.json';
 import { releaseRoot } from '../data';
 import { indicatorProgress, sourceInRelease, type RoadmapIndicator, type RoadmapSourceLink } from '../sourceRoadmap';
+import { ResearchHierarchy } from './ResearchHierarchy';
 
 interface RegistrySource {
   id: string;
@@ -62,12 +63,12 @@ function humanize(value: string): string {
   return value.replaceAll('_', ' ');
 }
 
-function releaseRole(id: string): string {
+function releaseRole(id: string, institutionalCount = 4): string {
   if (id.startsWith('hyde-')) return 'All 128 baseline population grids, 10000 BCE–2025 CE; mass-conserving bins and explicit bounded interpolation';
   if (id === 'world-bank-wdi-economics-2026-10-08') return 'Thirteen source-native economic indicator tables';
   if (id === 'world-bank-pip-20260922-2021-surveys') return 'Five source-native poverty and survey-distribution tables';
   if (id === 'penn-world-table-11.0') return 'Seven source-native output, labor, productivity, and capital tables';
-  if (id === 'vdem-country-year-v16') return 'Four source-native legal, legislative, and religion-policy tables';
+  if (id === 'vdem-country-year-v16') return `${institutionalCount} source-native institutional, rights and religion-policy tables`;
   if (id.startsWith('world-bank-wdi-economics')) return 'Published territorial GDP-per-capita context';
   if (id.startsWith('maddison-project')) return 'Historical source-native GDP per capita table';
   if (id.startsWith('world-bank')) return 'Modern population, electricity, and life-expectancy observations';
@@ -164,6 +165,8 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
         </details>
       </section> : null}
 
+      <ResearchHierarchy manifest={manifest} />
+
       <section className="source-section" aria-labelledby="source-matrix-title">
         <div className="section-intro">
           <span className="eyebrow">
@@ -252,7 +255,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
               <dl>
                 <div><dt>Retrieved</dt><dd>{source.retrieved_on}</dd></div>
                 {source.source_update ? <div><dt>Source update</dt><dd>{source.source_update}</dd></div> : null}
-                <div><dt>Atlas role</dt><dd>{releaseRole(source.id)}</dd></div>
+                <div><dt>Atlas role</dt><dd>{releaseRole(source.id, manifest.institutional_evidence?.datasets.length)}</dd></div>
               </dl>
             </article>
           ))}

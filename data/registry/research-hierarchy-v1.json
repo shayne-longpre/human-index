@@ -1,0 +1,133 @@
+{
+  "id": "human-conditions-hierarchy-v1",
+  "version": "1.0.0",
+  "status": "research_framework",
+  "index_design": {
+    "status": "not_computed",
+    "note": "Domain indices are planned. A parent-child relationship does not define numeric weights or make observations comparable. Population is descriptive context, not a higher-is-better score.",
+    "requirements": ["named input indicators and common support", "versioned normalization and direction", "explicit subdomain and indicator weights", "coverage and applicability thresholds", "unknowns remain unknown; no silent weight redistribution", "uncertainty, disagreement and sensitivity reporting", "separate historical proxy and modern measurement versions; no unvalidated cross-era ranking"]
+  },
+  "domains": [
+    {"id": "rights", "label": "Human rights and governance", "role": "index_candidate", "subdomains": [
+      {"id": "physical_security", "label": "Physical security and freedom from coercion", "indicators": [
+        {"id": "freedom_from_torture", "label": "Protection from state torture", "dataset_id": "vdem16-v2cltort_ord", "source_ids": ["vdem"]},
+        {"id": "freedom_from_servitude", "label": "Slavery, servitude and forced labor", "source_ids": ["vdem", "seshat"]}
+      ]},
+      {"id": "equal_standing", "label": "Equal legal and social standing", "indicators": [
+        {"id": "class_civil_liberties", "label": "Civil liberties across social classes", "dataset_id": "vdem16-v2clacjust_ord", "source_ids": ["vdem"]},
+        {"id": "group_legal_status", "label": "Group-specific legal personhood and protections", "vocabulary_id": "legal_protection", "source_ids": ["seshat", "comparative_constitutions_project"]}
+      ]},
+      {"id": "justice", "label": "Justice and remedy", "indicators": [
+        {"id": "access_to_justice", "label": "Access to adjudication, fair process and remedy", "source_ids": ["vdem", "seshat"]}
+      ]},
+      {"id": "expression", "label": "Expression and information", "indicators": [
+        {"id": "media_censorship", "label": "Government censorship of print/broadcast media", "dataset_id": "vdem16-v2mecenefm_ord", "source_ids": ["vdem"]},
+        {"id": "public_expression", "label": "Freedom of public discussion, oral and written", "source_ids": ["vdem", "seshat"]}
+      ]},
+      {"id": "conscience", "label": "Conscience and religion", "indicators": [
+        {"id": "religious_freedom", "label": "Freedom of religious practice", "dataset_id": "vdem16-v2clrelig_ord", "source_ids": ["vdem"]},
+        {"id": "religion_policy", "label": "Repression of religious organizations", "metric_id": "religion_policy", "source_ids": ["vdem"]}
+      ]},
+      {"id": "participation", "label": "Collective voice and political participation", "indicators": [
+        {"id": "participatory_body", "label": "Assembly or council form", "vocabulary_id": "participatory_body", "source_ids": ["seshat"]},
+        {"id": "participatory_power", "label": "Authority of the participatory body", "vocabulary_id": "participatory_power", "source_ids": ["seshat"]},
+        {"id": "participatory_selection", "label": "Selection of participants or representatives", "vocabulary_id": "participatory_selection", "source_ids": ["seshat"]},
+        {"id": "participatory_inclusion", "label": "Who may participate", "vocabulary_id": "participatory_inclusion", "source_ids": ["seshat"]},
+        {"id": "statutory_suffrage", "label": "Legal national voting eligibility", "metric_id": "statutory_suffrage", "source_ids": ["vdem"]}
+      ]},
+      {"id": "autonomy", "label": "Personal autonomy", "indicators": [
+        {"id": "personal_autonomy", "label": "Movement, family choice, privacy and property protections", "source_ids": ["vdem", "seshat"]}
+      ]},
+      {"id": "social_rights", "label": "Social and material rights", "indicators": [
+        {"id": "material_entitlements", "label": "Food, shelter, care and education entitlements by group", "vocabulary_id": "legal_protection", "source_ids": ["seshat", "comparative_constitutions_project"]}
+      ]}
+    ]},
+    {"id": "economics", "label": "Economics and material sufficiency", "role": "index_candidate", "subdomains": [
+      {"id": "resources", "label": "Production and consumption", "indicators": [
+        {"id": "gdp_per_person", "label": "GDP per person", "metric_id": "gdp_per_capita_constant_2015_usd", "source_ids": ["world_bank_economics", "maddison"]},
+        {"id": "household_consumption", "label": "Household consumption per person", "dataset_id": "wdi-ne-con-prvt-pc-kd", "source_ids": ["world_bank_economics"]},
+        {"id": "subsistence_organization", "label": "Documented subsistence and production activities", "vocabulary_id": "subsistence", "source_ids": ["seshat", "hyde"]}
+      ]},
+      {"id": "distribution", "label": "Poverty and distribution", "indicators": [
+        {"id": "poverty", "label": "Poverty incidence", "metric_id": "poverty_headcount_3usd", "source_ids": ["world_bank_economics", "world_bank_pip"]},
+        {"id": "poverty_depth", "label": "Poverty depth", "dataset_id": "pip-poverty-gap-2021-ppp", "source_ids": ["world_bank_pip"]},
+        {"id": "inequality", "label": "Welfare inequality", "metric_id": "welfare_gini", "source_ids": ["world_bank_economics", "world_bank_pip"]}
+      ]},
+      {"id": "food_access", "label": "Food access and adequacy", "indicators": [
+        {"id": "undernourishment", "label": "Chronic dietary-energy inadequacy", "source_ids": []},
+        {"id": "food_insecurity", "label": "Experienced food insecurity", "source_ids": []},
+        {"id": "famine_evidence", "label": "Documented food crises and famines", "source_ids": []}
+      ]}
+    ]},
+    {"id": "population", "label": "Population and settlement", "role": "context", "subdomains": [
+      {"id": "demography", "label": "Population distribution", "indicators": [
+        {"id": "population_by_area", "label": "Population by area", "metric_id": "population_total", "source_ids": ["hyde", "world_bank_electricity", "un_wpp_2024"]},
+        {"id": "settlement", "label": "Settlement and urban concentration", "source_ids": ["reba_historical_urban_population", "ghsl_ghs_pop"]}
+      ]}
+    ]},
+    {"id": "health", "label": "Health and survival", "role": "index_candidate", "subdomains": [
+      {"id": "survival", "label": "Survival through life", "indicators": [
+        {"id": "life_expectancy", "label": "Life expectancy at birth", "metric_id": "life_expectancy_at_birth", "source_ids": ["world_bank_electricity", "owid_life_expectancy"]},
+        {"id": "child_survival", "label": "Child survival", "source_ids": []}
+      ]},
+      {"id": "nutrition", "label": "Nutritional outcomes", "indicators": [
+        {"id": "stunting", "label": "Child growth restriction", "source_ids": []},
+        {"id": "wasting", "label": "Child wasting", "source_ids": []},
+        {"id": "skeletal_stress", "label": "Sampled skeletal evidence of physiological stress", "source_ids": []}
+      ]}
+    ]},
+    {"id": "conflict", "label": "Conflict and security", "role": "index_candidate", "subdomains": [
+      {"id": "violence", "label": "Organized violence", "indicators": [
+        {"id": "conflict_occurrence", "label": "Documented conflict occurrence", "source_ids": ["ucdp_prio_acd"]},
+        {"id": "conflict_events", "label": "Events and source fatality estimates", "source_ids": ["ucdp"]}
+      ]}
+    ]},
+    {"id": "basic_services", "label": "Infrastructure and basic services", "role": "index_candidate", "subdomains": [
+      {"id": "services", "label": "Access to essential services", "indicators": [
+        {"id": "electricity", "label": "Electricity access", "metric_id": "access_to_electricity", "source_ids": ["world_bank_electricity"]},
+        {"id": "water", "label": "Safe drinking water", "source_ids": []},
+        {"id": "sanitation", "label": "Sanitation", "source_ids": []}
+      ]}
+    ]}
+  ],
+  "vocabularies": [
+    {"id": "participatory_body", "label": "Participatory institution form", "codes": [
+      {"id": "explicitly_absent", "label": "Source explicitly reports no collective participation body"},
+      {"id": "community_assembly", "label": "Community deliberation or assembly"},
+      {"id": "status_council", "label": "Council restricted to elders, lineages, estates or other status groups"},
+      {"id": "citizen_assembly", "label": "Assembly of a defined citizen body"},
+      {"id": "representative_body", "label": "Representative decision-making body"}
+    ]},
+    {"id": "participatory_power", "label": "Body's documented authority", "codes": [
+      {"id": "advisory", "label": "Consultation or advice"},
+      {"id": "consent_veto", "label": "Required consent or veto in named matters"},
+      {"id": "shared_decision", "label": "Shared binding decision-making"},
+      {"id": "final_decision", "label": "Final authority in named matters"}
+    ]},
+    {"id": "participatory_selection", "label": "Participant selection; multiple mechanisms may coexist", "codes": [
+      {"id": "open_attendance", "label": "Open attendance within a stated eligible group"},
+      {"id": "hereditary_status", "label": "Inherited or status-based membership"},
+      {"id": "appointment", "label": "Appointment or co-option"},
+      {"id": "lot_rotation", "label": "Lot or rotation"},
+      {"id": "election", "label": "Election by a stated eligible group"},
+      {"id": "consensus_delegation", "label": "Consensus designation or delegation"}
+    ]},
+    {"id": "participatory_inclusion", "label": "Eligibility; always record the actual eligible and excluded groups", "codes": [
+      {"id": "narrow_status_group", "label": "Restricted status, lineage, estate or wealth group"},
+      {"id": "broader_with_exclusions", "label": "Broader constituency with explicit group exclusions"},
+      {"id": "broad_adult_scope", "label": "Broad adult participation within the documented community"}
+    ]},
+    {"id": "legal_protection", "label": "Protection for a specified group and right", "codes": [
+      {"id": "denied", "label": "Explicit denial"},
+      {"id": "conditional", "label": "Conditional or restricted protection"},
+      {"id": "recognized", "label": "Recognized protection"}
+    ]},
+    {"id": "subsistence", "label": "Activities may coexist; no implied welfare ordering", "codes": [
+      {"id": "foraging", "label": "Foraging, hunting or fishing"},
+      {"id": "pastoralism", "label": "Pastoralism"},
+      {"id": "cultivation", "label": "Cultivation"},
+      {"id": "craft_exchange", "label": "Specialized craft or exchange"},
+      {"id": "industrial", "label": "Mechanized production"}
+    ]}
+  ]
+}

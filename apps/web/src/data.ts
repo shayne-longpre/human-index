@@ -119,7 +119,10 @@ export interface ReconciliationDecisionArtifact {
   [key: string]: unknown;
 }
 
-export const releaseRoot = '/atlas/releases/atlas-mvp-2026-11-27-r17';
+const currentRelease = 'atlas-mvp-2026-11-28-r18';
+const pinnedRelease = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('release');
+const availableReleases = new Set(['atlas-mvp-2026-11-27-r17', currentRelease]);
+export const releaseRoot = `/atlas/releases/${pinnedRelease && availableReleases.has(pinnedRelease) ? pinnedRelease : currentRelease}`;
 export const manifestUrl = `${releaseRoot}/manifest.json`;
 
 export async function textChecksum(text: string): Promise<string> {

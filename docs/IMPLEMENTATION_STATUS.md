@@ -1,8 +1,50 @@
 # Implementation status
 
-Updated: 2026-11-27
+Updated: 2026-11-28
 
-## Current release r17 — eight core signals and HYDE baseline
+## Current release r18 — historical taxonomy and additional rights evidence
+
+R18 preserves all 594 r17 artifacts and adds eight: three V-Dem rights tables
+with CSVs, a new life-expectancy summary artifact, and the research hierarchy.
+Its 602 artifact hashes and manifest reproduce exactly. Life-expectancy source
+values and coverage remain 1960–2024; lower display bands now distinguish below
+20, 20–<30, 30–<40 and 40–<50 years, followed by ten-year bands through 90 and
+a final 90–<130 band. The map uses a fixed 0–100-year color range. All 65 annual
+population totals and unknown weights are conserved. R17 URLs retain r17 scales.
+
+The already acquired V-Dem v16 input supplies 76,682 additional source-coded
+values: 27,977 state-torture, 27,902 class-civil-liberties and 20,803 media-
+censorship values. Each table preserves 28,092 original source rows, including
+unknowns. Variable-level endpoints are 1789–2025, not continuous coverage of
+every coding unit. Sources links reach these browser tables and CSV downloads;
+they have not been added as three new Atlas map layers.
+
+Sources now exposes a versioned hierarchy of six domains and their subdomains,
+indicators and source candidates. Historical participation has separate form,
+authority, selection and inclusion vocabularies. Historical claims require an
+affected group, aspect and scope, as well as the existing evidence lineage.
+The vocabularies are unpopulated: no ancient rights values or domain indices
+have been manufactured. The requested index architecture records the rules
+that must be defined before numeric roll-up. Population stays descriptive
+context. See [Historical taxonomy](HISTORICAL_TAXONOMY.md).
+
+The eight core Atlas signals, 37-concept first-version acquisition roadmap,
+21 complete source sets and the remaining historical/nutrition coverage gaps
+are unchanged. More published variables within V-Dem do not complete those
+broader source sets. The hierarchy distinguishes source tables from concepts
+still requiring acquisition or historical coding.
+
+Validation commands actually run: `uv run python -m unittest discover -s
+pipelines/tests` (36 passed), `pnpm test` (63 passed), `pnpm test:browser`
+(22 passed), `pnpm typecheck`, `pnpm build`, and `git diff --check` (passed).
+The build retains the existing large renderer-chunk warning. Browser tests
+produced desktop/mobile life-band and hierarchy screenshots under
+`test-results/historical-taxonomy-*`; these were visually reviewed. Sources
+had no serious/critical axe violations. An initial browser run caught the old
+institutional transform allowlist rejecting new tables; the contract and
+regression checks now include the reviewed extraction method.
+
+## Previous release r17 — eight core signals and HYDE baseline
 
 The Atlas exposes population by area, GDP per person, poverty at $3/day, welfare
 Gini, electricity access, life expectancy, statutory voting eligibility, and

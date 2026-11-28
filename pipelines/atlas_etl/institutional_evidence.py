@@ -54,16 +54,19 @@ def _integer(value: object, label: str) -> int:
     return int(value)
 
 
-def extract(frame: pd.DataFrame, output: Path, source_hash: str, *, expected_rows: int | None = None) -> list[dict]:
+def extract(frame: pd.DataFrame, output: Path, source_hash: str, *, expected_rows: int | None = None,
+            fields: dict | None = None, transform_id: str = TRANSFORM_ID) -> list[dict]:
     """Emit exact-year tables; absent frame rows are never manufactured."""
-    if not REQUIRED.issubset(frame.columns):
-        raise ValueError(f"V-Dem columns missing: {sorted(REQUIRED - set(frame.columns))}")
+    fields = FIELDS if fields is None else fields
+    required = (REQUIRED - set(FIELDS)) | set(fields)
+    if not required.issubset(frame.columns):
+        raise ValueError(f"V-Dem columns missing: {sorted(required - set(frame.columns))}")
     if expected_rows is not None and len(frame) != expected_rows:
         raise ValueError("Pinned V-Dem row count changed")
     supports: dict[str, dict] = {}
     seen: set[tuple[str, int]] = set()
     rows = []
-    for row_number, values in enumerate(frame[list(REQUIRED)].to_dict("records"), start=1):
+    for row_number, values in enumerate(frame[sorted(required)].to_dict("records"), start=1):
         code = str(_integer(values["country_id"], "country ID"))
         year = _integer(values["year"], "year")
         text_id, name = values["country_text_id"], values["country_name"]
@@ -84,7 +87,7 @@ def extract(frame: pd.DataFrame, output: Path, source_hash: str, *, expected_row
 
     output.mkdir(parents=True, exist_ok=True)
     catalog = []
-    for field, spec in FIELDS.items():
+    for field, spec in fields.items():
         observations = []
         counts: Counter[int] = Counter()
         dataset_id = f"vdem16-{field}"
@@ -117,7 +120,7 @@ def extract(frame: pd.DataFrame, output: Path, source_hash: str, *, expected_row
             "codebook_page": spec["codebook_page"], "meaning": spec["meaning"],
             "support_type": "V-Dem country coding unit; no automatic historical border or population join",
             "temporal_policy": "exact_source_year_only",
-            "transformation": {"id": TRANSFORM_ID, "version": TRANSFORM_VERSION,
+            "transformation": {"id": transform_id, "version": TRANSFORM_VERSION,
                                "policy": "source_value_and_missingness_preserved_no_imputation_or_geographic_crosswalk"},
             "source_citation_url": "https://v-dem.net/data/the-v-dem-dataset/",
             "source_supports": sorted(supports.values(), key=lambda item: int(item["code"])),
@@ -134,7 +137,8 @@ def extract(frame: pd.DataFrame, output: Path, source_hash: str, *, expected_row
     return catalog
 
 
-def derive(lockfile: Path, output: Path) -> list[dict]:
+def derive(lockfile: Path, output: Path, *, fields: dict | None = None,
+           transform_id: str = TRANSFORM_ID) -> list[dict]:
     lock = json.loads(lockfile.read_text())
     artifacts = {item["id"]: item for item in lock["artifacts"]}
     source = artifacts["vdem_v16_country_year_rdata"]
@@ -146,7 +150,8 @@ def derive(lockfile: Path, output: Path) -> list[dict]:
     loaded = pyreadr.read_r(source["path"])
     if set(loaded) != {"vdem"}:
         raise ValueError("Unexpected V-Dem RData objects")
-    return extract(loaded["vdem"], output, source["sha256"], expected_rows=28092)
+    return extract(loaded["vdem"], output, source["sha256"], expected_rows=28092,
+                   fields=fields, transform_id=transform_id)
 
 
 def main() -> None:

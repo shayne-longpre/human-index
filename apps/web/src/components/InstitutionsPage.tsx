@@ -65,7 +65,7 @@ export function InstitutionsPage({ manifest }: { manifest: AtlasReleaseManifest 
     <header className="economics-hero">
       <span className="eyebrow">Institutions and religion policy · exact source years</span>
       <h1>What institutions did—and what we can document.</h1>
-      <p>Four V-Dem v16 variables are available as separate country-year tables. These do not describe religious affiliation, count a population living under a rule, or rank societies. Historical map borders are not used as a join key.</p>
+      <p>{catalog.length} V-Dem v16 variables are available as separate country-year tables. These do not describe religious affiliation, count a population living under a rule, or rank societies. Historical map borders are not used as a join key.</p>
     </header>
     <section className="economics-controls" aria-label="Institutional evidence controls">
       <label>Source variable

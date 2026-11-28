@@ -1,15 +1,17 @@
-import type { LifeExpectancySummary } from '@atlas/contracts';
+import type { LifeExpectancySummary, PublishedMetric } from '@atlas/contracts';
 import { formatPeople, formatSharePercent } from '../format';
+import { metricColor } from '../metricViews';
 
-export function LifeExpectancyDistribution({ summary }: { summary: LifeExpectancySummary }) {
+export function LifeExpectancyDistribution({ summary, metric }: { summary: LifeExpectancySummary; metric: PublishedMetric }) {
   const segments = [
     ...summary.bins.map((bin, index) => ({
       key: `${bin.lower_inclusive}-${bin.upper_exclusive}`,
-      label: index === 0 ? `< ${bin.upper_exclusive} years` : `${bin.lower_inclusive}–${bin.upper_exclusive - 1} years`,
+      label: index === 0 ? `< ${bin.upper_exclusive} years` : `${bin.lower_inclusive}–<${bin.upper_exclusive} years`,
       population: bin.population,
       className: `life-bin life-bin-${index + 1}`,
+      color: `rgb(${metricColor(metric.id, (bin.lower_inclusive + Math.min(bin.upper_exclusive, 100)) / 2, metric.display_scale.fixed_domain).slice(0, 3).join(',')})`,
     })),
-    { key: 'unknown', label: 'Unknown national mean', population: summary.unknown_condition_population, className: 'bar-unknown' },
+    { key: 'unknown', label: 'Unknown national mean', population: summary.unknown_condition_population, className: 'bar-unknown', color: undefined },
   ];
 
   return (
@@ -29,14 +31,14 @@ export function LifeExpectancyDistribution({ summary }: { summary: LifeExpectanc
           <span
             key={segment.key}
             className={`bar-segment ${segment.className}`}
-            style={{ width: `${summary.population === 0 ? 0 : segment.population / summary.population * 100}%` }}
+            style={{ width: `${summary.population === 0 ? 0 : segment.population / summary.population * 100}%`, backgroundColor: segment.color }}
           />
         ))}
       </div>
       <div className="life-bin-details">
         {segments.map((segment) => (
           <div key={segment.key}>
-            <span className={`detail-key ${segment.className}`} />
+            <span className={`detail-key ${segment.className}`} style={{ backgroundColor: segment.color }} />
             <span>{segment.label}</span>
             <strong>{formatSharePercent(summary.population === 0 ? 0 : segment.population / summary.population * 100)}</strong>
             <small>{formatPeople(segment.population)}</small>

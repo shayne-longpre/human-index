@@ -9,11 +9,21 @@ policy. Boundaries, measures, and city points can therefore change at different
 cadences. Selecting a measure changes the map's color and a linked population
 summary. Sources, uncertainty, and missing evidence remain visible.
 
-This is not a leaderboard of civilizations, a single “progress” score, or a claim that all human experiences can be measured across every era. The purpose is to make documented human conditions explorable without making the past look more certain than it is.
+The purpose is to make documented human conditions explorable without making the past look more certain than it is. Future domain indices are planned with explicit inputs, weights and coverage rules; no Atlas composite scores are computed yet.
 
 ## Status of this package
 
 **A working first genuine-data development release now exists.**
+
+Current release: **r18, November 28, 2026**. It retains r17's eight core Atlas
+signals and all 128 HYDE baseline snapshots, adds lower life-expectancy display
+bands and a historical research hierarchy in Sources, and publishes 76,682
+additional V-Dem rights values as linked source tables. The new historical
+participation vocabularies are not yet populated. See
+[implementation status](docs/IMPLEMENTATION_STATUS.md) and
+[historical taxonomy](docs/HISTORICAL_TAXONOMY.md) for current coverage and limits.
+
+### Earlier scaffold (r7–r8)
 
 The application presents source-distinct population and condition measures,
 plus independent historical context layers, on one timeline:

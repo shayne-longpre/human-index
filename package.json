@@ -56,6 +56,7 @@
     "data:record:hyde": "uv run python -m pipelines.atlas_etl.hyde_population --record-acquisition",
     "data:derive:hyde": "uv run python -m pipelines.atlas_etl.hyde_population",
     "data:publish:core": "uv run python -m pipelines.atlas_etl.publish_core_signals",
+    "data:publish:historical-taxonomy": "uv run python -m pipelines.atlas_etl.publish_historical_taxonomy",
     "data:review:queue": "python3 -m pipelines.atlas_etl.build_review_queue --topology data/review/cliopatria-topology-pilot.json --cities data/review/historical-city-crosswalk-candidates.json --decisions data/decisions/reconciliation-decisions-v1.json --output apps/web/public/atlas/review/review-queue.json",
     "data:review:cities": "uv run python -m pipelines.atlas_etl.review_city_crosswalk --input-dir data/raw/reba_cities/2016 --output data/review/historical-city-crosswalk-candidates.json",
     "data:review:topology": "uv run python -m pipelines.atlas_etl.review_cliopatria_topology --input data/raw/cliopatria/v0.2.0/cliopatria_polities_only.geojson --output data/review/cliopatria-topology-pilot.json",

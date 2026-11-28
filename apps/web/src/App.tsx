@@ -663,6 +663,7 @@ export function App() {
               geometry={release.geometry}
               metricId={metric.id}
               metricLabel={metric.label}
+              metricDomain={metric.display_scale.fixed_domain}
               year={year}
               valueByCode={valueByCode}
               valueLabelByCode={valueLabelByCode}
@@ -869,7 +870,7 @@ export function App() {
         ) : metric.id === 'population_outlook' && populationOutlookSummary ? (
           <PopulationOutlookSummary summary={populationOutlookSummary} />
         ) : metric.id === 'life_expectancy_at_birth' && lifeExpectancySummary ? (
-          <LifeExpectancyDistribution summary={lifeExpectancySummary} />
+          <LifeExpectancyDistribution summary={lifeExpectancySummary} metric={metric} />
         ) : metric.id === 'gdp_per_capita_constant_2015_usd' && gdpPerCapitaSummary ? (
           <TerritorialCoverageSummary summary={gdpPerCapitaSummary} />
         ) : prevalenceSummary && populationSummary ? (

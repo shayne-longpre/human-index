@@ -42,10 +42,17 @@ input IDs, transform version and parameters, checksum, and source-use clearance.
 
 ## Candidate vocabularies, not prefilled history
 
-These vocabularies should be registered only when an acquired source's
-codebook and a reviewed crosswalk support them. Each claim must also state
+R18 registers a versioned candidate research vocabulary, clearly marked as
+unpopulated. Promoting a source claim into it requires source-codebook review
+and a reviewed crosswalk. Each claim must also state
 whether it describes a polity, community, site, territory, or population; those
 are not interchangeable.
+
+`HistoricalResearchClaim` also requires an affected group, a law/practice/
+institutional-form/outcome aspect and a scope note. See
+[Historical taxonomy](HISTORICAL_TAXONOMY.md) for the hierarchy, historical
+participation facets and requirements for the requested future domain indices.
+No index or ancient rights values have been inferred simply from these labels.
 
 | Dimension | Broad, defensible candidate claim | What cannot be inferred from it |
 | --- | --- | --- |

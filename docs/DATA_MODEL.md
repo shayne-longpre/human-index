@@ -303,6 +303,13 @@ Before calibration is validated, use an honest country-level choropleth for the 
 
 ## 8. Uncertainty and lineage
 
+The optional versioned `research_hierarchy` organizes domains, subdomains and
+indicator leaves without altering source observations. `HistoricalResearchClaim`
+adds group, aspect and scope to the existing bounded-evidence contract. See
+[Historical taxonomy](HISTORICAL_TAXONOMY.md) for categorical vocabularies,
+modern-measure distinctions, and the proposed domain-index calculation rules.
+No hierarchy edge implies a numeric weight or automatic cross-era equivalence.
+
 Do not assume independent cell errors or combine bounds as though they were independent samples. Run named source scenarios consistently when available; show sensitivity rather than fabricated confidence. Missing uncertainty estimates remain “not quantified.”
 
 Every derived artifact records source-release IDs, crosswalk and algorithm versions, input checksums, parameters, output checksum, source licenses, effective dates, and validation results. Every download includes the view manifest, metric definition, data, citation list, and applicable licenses.

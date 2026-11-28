@@ -30,7 +30,7 @@ async function expectNoSeriousAccessibilityViolations(page: Page): Promise<void>
 }
 
 test('pins the complete view, restores layer state through history, and downloads reproducible evidence', async ({ page }) => {
-  await page.goto('/?metric=access_to_electricity&year=2024&place=USA');
+  await page.goto(`/?release=${releaseId}&metric=access_to_electricity&year=2024&place=USA`);
   await waitForRelease(page);
 
   await expect(page).toHaveURL(new RegExp(`release=${releaseId}`));

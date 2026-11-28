@@ -7,5 +7,6 @@ export * from './prevalence';
 export * from './release';
 export * from './timeline';
 export * from './surfaceInterpolation';
+export * from './researchHierarchy';
 export * from './types';
 export * from './viewBundle';
