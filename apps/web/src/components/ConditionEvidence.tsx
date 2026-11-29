@@ -1,13 +1,13 @@
-import { conditionCategoryColor } from '../conditionColors';
+import { conditionCategoryColor, boundsColor } from '../conditionColors';
 import type { Rgba } from '../format';
 import { useMemo, useState } from 'react';
 import { formatAstronomicalYear, type ConditionDataset, type ConditionObservation, type ConditionSupport } from '@atlas/contracts';
 
-export interface EvidencePoint { id: string; point: [number, number]; label: string; value: number | null; color?: Rgba; gridDegrees?: 1; text: string }
+export interface EvidencePoint { id: string; point: [number, number]; label: string; value: number | null; color?: Rgba; boundsOnly?: boolean; gridDegrees?: 1; text: string }
 export function conditionValue(data: ConditionDataset, row: ConditionObservation): string {
   if (row.category != null) return data.category_labels?.[row.category] ?? row.category;
   if (row.value != null) return data.category_labels?.[String(row.value)] ?? `${row.value.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${data.unit}`;
-  if (row.lower != null && row.upper != null) return `${row.lower}–${row.upper} ${data.unit}`;
+  if (row.lower != null && row.upper != null) return `${row.lower.toLocaleString()}–${row.upper.toLocaleString()} ${data.unit}`;
   if (row.lower != null) return `At least ${row.lower.toLocaleString()} ${data.unit}`;
   if (row.upper != null) return `At most ${row.upper.toLocaleString()} ${data.unit}`;
   return row.status.replaceAll('_', ' ');
@@ -26,10 +26,15 @@ export function evidencePoints(data: ConditionDataset, rows: ConditionObservatio
     const support = supports.get(id)!;
     if (!support.point) return [];
     const r = records[0];
-    return [{ id: r.id, point: support.point, label: support.label, value: records.length === 1 && r.status === 'known' ? r.value : null,
+    const known = records.length === 1 && r.status === 'known';
+    const boundsOnly = known && r.category == null && r.value == null && (r.lower != null || r.upper != null);
+    const valueLabel = conditionValue(data, r);
+    const status = r.status.replaceAll('_', ' ');
+    const label = r.status === 'known' || valueLabel === status ? valueLabel : valueLabel + ' · ' + status;
+    return [{ id: r.id, boundsOnly, point: support.point, label: support.label, value: known ? r.value : null,
       ...(support.kind === 'modeled_grid_bin' ? {gridDegrees: 1 as const} : {}),
-      color: records.length === 1 && r.status === 'known' && r.category != null ? conditionCategoryColor(r.category, data.category_labels ?? {}) : undefined,
-      text: `${support.label}\n${records.length === 1 ? conditionValue(data, r) + ' · ' + conditionDate(r) : records.length + ' distinct source records; no averaging'}\n${support.placement_note}` }];
+      color: boundsOnly ? boundsColor : known && r.category != null ? conditionCategoryColor(r.category, data.category_labels ?? {}) : undefined,
+      text: `${support.label}\n${records.length === 1 ? label + ' · ' + conditionDate(r) : records.length + ' distinct source records; no averaging'}\n${support.placement_note}` }];
   });
 }
 export function ConditionEvidence({ data, rows, year, selectedId, onSelect }: {

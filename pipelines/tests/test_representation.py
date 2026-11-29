@@ -53,6 +53,25 @@ class PopulationRepresentation(unittest.TestCase):
             },
         )
 
+    def test_every_population_link_resolves_to_contemporaneous_source_evidence(self):
+        manifest = read("manifest.json")
+        rows = read(manifest["progress_pilot"]["representation_file"])["rows"]
+        metrics = {link.split("|", 1)[0] for row in rows for link in row["links"]}
+        source_rows = {
+            ref["metric_id"]: {r["id"]: r for r in read(ref["data_file"])["observations"]}
+            for ref in manifest["condition_evidence"]
+            if ref["metric_id"] in metrics
+        }
+        for row in rows:
+            for link in row["links"]:
+                metric, record = link.split("|", 1)
+                source = source_rows[metric][record]
+                self.assertLess(
+                    max(source["start_year"], row["start"]),
+                    min(source["end_year_exclusive"], row["end"]),
+                    (row["id"], link),
+                )
+
     def test_partial_identification_and_reference_populations(self):
         rows = read("conditions/r22/excavated_caries_people.json.gzip")["observations"]
         self.assertEqual(sum(r["attributes"]["frame_size"] for r in rows), 116)

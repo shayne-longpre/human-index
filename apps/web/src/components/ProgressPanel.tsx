@@ -1,68 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { formatAstronomicalYear as date, type AtlasReleaseManifest } from '@atlas/contracts';
-import { getJson, releaseRoot } from '../data';
+import { releaseRoot } from '../data';
+import { downloadJson } from '../downloads';
 import { HistoricalCoverage } from './HistoricalCoverage';
-import { tileOf, type CoverageSelection } from '../representation';
+import type { CoverageSelection } from '../representation';
+import type { ProgressView, Scenario } from '../progress';
 
-type Scenario = 'equal' | 'survival_priority';
-type Summary = { score: number | null; lower: number; upper: number };
-type Cell = {
-  population: number | null;
-  raw: Record<
-    string,
-    {
-      value: number;
-      normalized: number;
-      locator: string;
-      evidence_kind?: string;
-      source_scenarios_per_100k?: number[];
-      source_bounds?: (number | null)[];
-    }
-  >;
-  scores: Record<Scenario, Summary & { domains: Summary[]; source_sensitivity: (number | null)[] }>;
-};
-type Pilot = {
-  recipe: string;
-  domain_order: string[];
-  domains: Record<string, string[]>;
-  measures: Record<string, [string, string, number, number, string]>;
-  weights: Record<Scenario, number[]>;
-  years: Record<string, Record<string, Cell>>;
-  cohort: string[];
-  entities: Record<string, { name: string; region: string }>;
-  files: Record<string, string>;
-  inputs: Record<string, { sha256: string }>;
-  geographic_bins: Record<
-    string,
-    { regions: Record<string, number>; file: string; source_label: string; unassigned: number }
-  >;
-  missing_rule: string;
-  aggregation: string;
-};
-type History = {
-  basis: string;
-  id: string;
-  metric: string;
-  label: string;
-  category: string;
-  start: number;
-  end: number;
-  point: [number, number] | null;
-  date: string | null;
-  locator: string;
-  source: string;
-};
 const format = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 1 });
-function save(payload: unknown, year: number) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
-  );
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `human-progress-${year}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 function tileName(tile: string) {
   const [west, south] = tile.split(',').map(Number);
   return `${south}° to ${south + 30}° latitude · ${west}° to ${west + 30}° longitude`;
@@ -77,8 +21,14 @@ export default function ProgressPanel({
   coverage,
   setCoverageKind,
   setCoveragePlace,
+  view,
+  setRegion,
+  setScenario,
 }: {
   manifest: AtlasReleaseManifest;
+  view: ProgressView;
+  setRegion: (value: string) => void;
+  setScenario: (value: Scenario) => void;
   year: number;
   selected: string | null;
   onSelect: (v: string | null) => void;
@@ -88,57 +38,32 @@ export default function ProgressPanel({
   setCoverageKind: (s: string) => void;
   setCoveragePlace: (s: string) => void;
 }) {
-  const [data, setData] = useState<{ pilot: Pilot; history: History[] } | null>(null);
-  const [error, setError] = useState('');
-  const [region, setRegion] = useState('');
   const [historicalLimit, setHistoricalLimit] = useState(30);
-  const [scenario, setScenario] = useState<Scenario>('equal');
+  const { pilot, modern, model, mass, summary } = view;
   const ref = manifest.progress_pilot!;
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      getJson<Pilot>(`${releaseRoot}/${ref.data_file}`, manifest.artifacts[ref.data_file].sha256),
-      getJson<History[]>(
-        `${releaseRoot}/${ref.history_file}`,
-        manifest.artifacts[ref.history_file].sha256,
-      ),
-    ])
-      .then(([pilot, history]) => {
-        if (active) setData({ pilot, history });
-      })
-      .catch((err: Error) => {
-        if (active) setError(err.message);
-      });
-    return () => {
-      active = false;
-    };
-  }, [manifest, ref]);
-  if (!data)
-    return (
-      <section className="condition-panel" role="status">
-        {error || 'Loading the index recipe and evidence…'}
-      </section>
-    );
-  const { pilot, history } = data;
-  const frame = pilot.years[String(year)];
-  const provenance = {
-    release: manifest.release_id,
-    recipe: pilot.recipe,
-    artifacts: manifest.artifacts[ref.data_file],
-    inputs: pilot.inputs,
-  };
   const href = (metric: string, y: number) =>
     `?metric=${encodeURIComponent(metric)}&year=${y}&release=${manifest.release_id}`;
-  if (!frame) {
-    const model = pilot.geographic_bins[String(year)];
-    const available = history.filter((h) => h.start <= year && year < h.end);
-    const records = available.filter((h) => !tile || (h.point && tileOf(h.point) === tile));
+  const save = () => {
+    if (summary) downloadJson(summary, `human-progress-${year}.json`);
+  };
+  if (view.error)
+    return (
+      <section className="condition-panel" role="alert">
+        {view.error}
+      </section>
+    );
+  if (!pilot || (view.historical && !view.records))
+    return (
+      <section className="condition-panel" role="status">
+        Loading dated evidence…
+      </section>
+    );
+  if (!modern) {
+    const records = view.records!;
     const linked = new Set(coverage.eligible.flatMap((r) => r.links));
     const tiles = Array.from(
       new Set(Object.values(pilot.geographic_bins).flatMap((f) => Object.keys(f.regions))),
     ).sort();
-    const mass =
-      model && (tile ? model.regions[tile] : Object.values(model.regions).reduce((a, b) => a + b, 0));
     return (
       <section className="condition-panel progress-panel" id="index-breakdown">
         <h2>Historical evidence at {date(year)}</h2>
@@ -182,7 +107,7 @@ export default function ProgressPanel({
           </select>
         </label>
         <p>
-          {mass !== undefined
+          {model && mass !== undefined
             ? `${format(mass)} modeled residents · HYDE ${model.source_label}`
             : 'No population snapshot for this selection.'}{' '}
           · {records.length} dated evidence records
@@ -237,31 +162,7 @@ export default function ProgressPanel({
         {records.length > historicalLimit && (
           <button onClick={() => setHistoricalLimit((n) => n + 50)}>Show more samples</button>
         )}
-        <button
-          onClick={() =>
-            save(
-              {
-                ...provenance,
-                year,
-                tile,
-                sample_records: records,
-                modeled_residents: mass ?? null,
-                model: model?.file,
-                history_hash: manifest.artifacts[ref.history_file].sha256,
-                assigned_to_conditions: null,
-                ...(ref.representation_file && coverage.data
-                  ? {
-                      population_cases: coverage.cases,
-                      population_filters: { type: coverage.kind, place: coverage.place },
-                      coverage_artifact: manifest.artifacts[ref.representation_file],
-                      coverage_version: coverage.data.version,
-                    }
-                  : {}),
-              },
-              year,
-            )
-          }
-        >
+        <button disabled={!summary} onClick={save}>
           Export historical evidence
         </button>
         <p>
@@ -270,34 +171,18 @@ export default function ProgressPanel({
       </section>
     );
   }
-  const code = selected?.split(':')[0] === 'pilot' ? selected.split(':')[1] : '';
-  const unit = frame[code];
-  const codes = Object.keys(frame).filter((c) => !region || pilot.entities[c].region === region);
-  const cohort = pilot.cohort.filter((c) => codes.includes(c));
-  const sumPop = (cs: string[], f: Record<string, Cell>) =>
-    cs.reduce((n, c) => n + (f[c].population ?? 0), 0);
-  const covered = sumPop(cohort, frame),
-    total = sumPop(codes, frame);
-  type Score = Cell['scores'][Scenario];
-  const mean = (f: Record<string, Cell>, pick: (s: Score) => number | null) => {
-    const denominator = sumPop(cohort, f);
-    if (!denominator) return null;
-    let weighted = 0;
-    for (const territory of cohort) {
-      const value = pick(f[territory].scores[scenario]);
-      if (value === null) return null;
-      weighted += (f[territory].population ?? 0) * value;
-    }
-    return weighted / denominator;
-  };
-  const score = unit ? unit.scores[scenario].score : mean(frame, (s) => s.score);
-  const sensitivity = unit
-    ? unit.scores[scenario].source_sensitivity
-    : [0, 1].map((i) => mean(frame, (s) => s.source_sensitivity[i]));
-  const trend = Object.entries(pilot.years).map(([y, f]) => ({
-    year: y,
-    score: unit ? f[code].scores[scenario].score : mean(f, (s) => s.score),
-  }));
+  const { unit, codes, cohort, regions } = modern;
+  const {
+    region,
+    code,
+    scenario,
+    score,
+    trend,
+    domain_scores: domainScores,
+    source_sensitivity: sensitivity,
+    population_covered: covered,
+    population_reference: total,
+  } = modern.summary;
   return (
     <section
       className="condition-panel progress-panel"
@@ -317,11 +202,9 @@ export default function ProgressPanel({
             }}
           >
             <option value="">All regions</option>
-            {Array.from(new Set(Object.values(pilot.entities).map((e) => e.region)))
-              .sort()
-              .map((r) => (
-                <option key={r}>{r}</option>
-              ))}
+            {regions.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
           </select>
         </label>
         <label>
@@ -332,11 +215,14 @@ export default function ProgressPanel({
             onChange={(e) => onSelect(e.target.value ? `pilot:${e.target.value}:${year}` : null)}
           >
             <option value="">Fixed regional cohort</option>
-            {(unit && !codes.includes(code) ? [...codes, code] : codes).sort().map((c) => (
-              <option key={c} value={c}>
-                {pilot.entities[c].name}
-              </option>
-            ))}
+            {codes
+              .slice()
+              .sort()
+              .map((c) => (
+                <option key={c} value={c}>
+                  {pilot.entities[c].name}
+                </option>
+              ))}
           </select>
         </label>
         <label>
@@ -358,7 +244,7 @@ export default function ProgressPanel({
       <p>
         {unit
           ? `${unit.population === null ? 'Unknown number of' : format(unit.population)} residents in this territory. ${Object.keys(unit.raw).length} of 9 components available.`
-          : `${format(covered)} of ${format(total)} reference residents covered (${total ? format((100 * covered) / total) : 0}%). Regional results weight the same territories by each year’s resident population.`}
+          : `${format(covered ?? 0)} of ${format(total ?? 0)} reference residents covered (${total ? format((100 * (covered ?? 0)) / total) : 0}%). Regional results weight the same territories by each year’s resident population.`}
       </p>
       {unit && score === null && (
         <p>
@@ -382,8 +268,7 @@ export default function ProgressPanel({
         </p>
       )}
       {pilot.domain_order.map((domain, i) => {
-        const s = unit?.scores[scenario].domains[i];
-        const v = unit ? s?.score : mean(frame, (s) => s.domains[i].score);
+        const v = domainScores[i];
         return (
           <details key={domain}>
             <summary>
@@ -431,34 +316,7 @@ export default function ProgressPanel({
         The map displays equal weights. The breakdown and export use the selected weights. Missing inputs
         give a range of possible scores. Original study intervals are retained separately.
       </p>
-      <button
-        onClick={() =>
-          save(
-            {
-              ...provenance,
-              year,
-              region,
-              code,
-              scenario,
-              source_sensitivity: sensitivity,
-              weights: pilot.weights[scenario],
-              domains: pilot.domains,
-              domain_order: pilot.domain_order,
-              measures: pilot.measures,
-              files: pilot.files,
-              score,
-              trend,
-              population_covered: unit ? unit.population : covered,
-              population_reference: unit ? unit.population : total,
-              rows: unit ? { [code]: unit } : Object.fromEntries(cohort.map((c) => [c, frame[c]])),
-              missing_rule: pilot.missing_rule,
-            },
-            year,
-          )
-        }
-      >
-        Export index breakdown
-      </button>
+      <button onClick={save}>Export index breakdown</button>
     </section>
   );
 }

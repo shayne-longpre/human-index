@@ -1,6 +1,6 @@
 # Reproducible views and browser gates
 
-Updated: 2026-10-06
+Updated 2026-11-29
 
 ## Pinned view URL
 
@@ -19,6 +19,10 @@ The keys are deliberately small and explicit:
 | `place` | Optional statistical-support code |
 | `borders`, `cities` | Independent context-layer visibility |
 | `surface` | Source-native population grid release ID or `off`; unsupported years stay unavailable |
+| `evidence` | Selected source observation or historical population case |
+| `estimates` | Include bounded Atlas temporal estimates (1 or 0) |
+| `region`, `weights` | Modern pilot region and domain weighting scenario |
+| `tile`, `evidenceType`, `find` | Historical geographic bin, case type and place search |
 | `scale` | `published`; the metric's fixed versioned scale |
 | `lng`, `lat`, `z`, `pitch`, `bearing` | Map camera |
 
@@ -42,6 +46,10 @@ browser. It contains:
 - the immutable release manifest, source releases, transformations, citations,
   and source-specific license notices; and
 - safe and prohibited interpretations.
+
+The pilot panel and its two JSON download paths use one calculation. Modern summaries include the selected region or territory, weights, score, domain breakdown, trend and population denominators. A territory with insufficient evidence for a score contributes zero covered residents. The historical summary includes the selected population cases, source-dated records and modeled population for that geographic selection. Turning off bounded Atlas estimates also removes inferred lifespan intervals and interpolated population cases. Published source models and source-authored period summaries retain their own labels.
+
+The browser verifies the SHA-256 of each release artifact it reads against the selected manifest before decoding it. For gzip files the digest covers the compressed artifact. Sources needs only the release manifest. An exact-view export waits for each selected layer with an applicable artifact, including the selected political snapshot. A failed required artifact leaves that export unavailable.
 
 Historical geometry is referenced through the immutable release artifact path
 and SHA-256 rather than duplicated in every view bundle. The bundle validator

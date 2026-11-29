@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { AtlasReleaseManifest } from '@atlas/contracts';
-import { getJson, releaseRoot } from './data';
+import { useReleaseArtifact } from './useReleaseArtifact';
 import type { EvidencePoint } from './components/ConditionEvidence';
 
 export interface CoverageCase {
@@ -53,26 +53,9 @@ export function usePopulationCoverage(
   place: string,
 ) {
   const file = manifest?.progress_pilot?.representation_file;
-  const hash = file && manifest?.artifacts[file]?.sha256;
-  const [data, setData] = useState<Coverage | null>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    if (!enabled || !file || !hash) return;
-    let active = true;
-    getJson<Coverage>(releaseRoot + '/' + file, hash)
-      .then((result) => {
-        if (active) {
-          setData(result);
-          setError('');
-        }
-      })
-      .catch((err: Error) => {
-        if (active) setError(err.message);
-      });
-    return () => {
-      active = false;
-    };
-  }, [enabled, file, hash]);
+  const result = useReleaseArtifact<Coverage>(enabled ? file : undefined);
+  const data = result?.data;
+  const error = result?.error;
   const eligible = useMemo(
     () =>
       enabled && data
@@ -88,15 +71,15 @@ export function usePopulationCoverage(
   );
   const kinds = useMemo(() => new Set(eligible.map((r) => r.metric)), [eligible]);
   const linkedRecords = useMemo(() => new Set(data?.rows.flatMap((r) => r.links)), [data]);
-  const effectiveKind = kinds.has(kind) ? kind : '';
+  // Keep a chosen filter when the slider reaches a date with no matches.
   const cases = useMemo(
     () =>
       eligible.filter(
         (r) =>
-          (!effectiveKind || r.metric === effectiveKind) &&
+          (!kind || r.metric === kind) &&
           r.place.toLowerCase().includes(place.trim().toLowerCase()),
       ),
-    [eligible, effectiveKind, place],
+    [eligible, kind, place],
   );
   const points = useMemo<EvidencePoint[]>(() => {
     const locations = new Map<string, CoverageCase[]>();
@@ -132,7 +115,7 @@ export function usePopulationCoverage(
     cases,
     points,
     kinds,
-    kind: effectiveKind,
+    kind,
     place,
     linkedRecords,
   };

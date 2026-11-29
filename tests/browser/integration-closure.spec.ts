@@ -47,6 +47,7 @@ test('urban grids load one source year and export that exact shard',async({page}
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(`/?metric=condition:hyde_urban&year=2020&release=${release}&borders=0`);
   await expect(page.locator('.condition-panel h2')).toContainText('17,813 known records');
+  await expect(page.getByRole('link', {name:'Download source series · CSV.gz'})).toHaveAttribute('href', /hyde-urban-2020\.csv\.gzip$/);
   expect(requests).toHaveLength(1);expect(requests[0]).toContain('hyde-urban-2020.json.gzip');
   await page.locator('.atlas-stage').screenshot({path:info.outputPath('r20-urban-map.png')});
   const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Download this exact view · JSON'}).click();

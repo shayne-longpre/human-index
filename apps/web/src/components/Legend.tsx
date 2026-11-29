@@ -1,4 +1,4 @@
-import { conditionCategoryColor } from '../conditionColors';
+import { boundsColor, conditionCategoryColor } from '../conditionColors';
 import type { PublishedMetric } from '@atlas/contracts';
 import { metricView } from '../metricViews';
 
@@ -6,9 +6,10 @@ interface LegendProps {
   metric: PublishedMetric;
   unavailable?: boolean;
   surface?: boolean;
+  hasBounds?: boolean;
 }
 
-export function Legend({ metric, unavailable = false, surface = false }: LegendProps) {
+export function Legend({ metric, unavailable = false, surface = false, hasBounds = false }: LegendProps) {
   const view = metricView(metric);
   if (metric.id.startsWith('condition:') && metric.category_labels && !metric.display_scale.fixed_domain) return (
     <div className="legend" aria-label="Source categories, no welfare ranking"><div className="legend-heading">{metric.label}</div>
@@ -44,6 +45,10 @@ export function Legend({ metric, unavailable = false, surface = false }: LegendP
       <div className="legend-labels">
         {view.legendLabels.map((label) => <span key={label}>{label}</span>)}
       </div>
+      {hasBounds && <div className="legend-unknown">
+        <span className="unknown-swatch" aria-hidden="true" style={{background: `rgb(${boundsColor.slice(0,3).join(',')})`}}/>
+        Reported bounds only
+      </div>}
       <div className="legend-unknown">
         <span className="unknown-swatch" aria-hidden="true" />
         {metric.id === 'condition:hyde_urban' ? 'Gray: source-covered zero · blank: no coverage' : 'Unknown or unmapped'}

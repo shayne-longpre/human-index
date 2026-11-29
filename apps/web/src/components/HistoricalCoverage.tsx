@@ -46,7 +46,7 @@ export function HistoricalCoverage({
           >
             <option value="">All evidence types</option>
             {manifest.metrics
-              .filter((m) => kinds.has(m.id))
+              .filter((m) => kinds.has(m.id) || m.id === kind)
               .map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.label}

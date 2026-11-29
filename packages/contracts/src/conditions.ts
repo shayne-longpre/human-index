@@ -79,9 +79,14 @@ export function validateConditionDataset(data: ConditionDataset): void {
   }
 }
 /** Nearby archaeological samples are a viewing window, never interpolated values at the cursor year. */
-export function selectConditions(data: ConditionDataset, year: number): ConditionObservation[] {
-  const window = data.default_window ?? 0;
-  return data.observations.filter(row => row.temporal_basis === 'approximate_date'
+export function conditionInView(row: ConditionObservation, year: number, window: number, estimates = true): boolean {
+  if (!estimates && (row.temporal_basis === 'atlas_inferred_interval'
+      || row.attributes.temporal_population_estimate === true || row.attributes.temporal_health_estimate === true)) return false;
+  return row.temporal_basis === 'approximate_date'
     ? Math.abs(row.start_year - year) <= window
-    : row.start_year <= year && year < row.end_year_exclusive);
+    : row.start_year <= year && year < row.end_year_exclusive;
+}
+
+export function selectConditions(data: ConditionDataset, year: number, estimates = true): ConditionObservation[] {
+  return data.observations.filter(row => conditionInView(row, year, data.default_window ?? 0, estimates));
 }

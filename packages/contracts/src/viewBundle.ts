@@ -1,3 +1,4 @@
+import { conditionInView } from './conditions';
 import type {
   AtlasEntity,
   AtlasReleaseManifest,
@@ -257,7 +258,7 @@ export function validateAtlasViewBundle(bundle: AtlasViewBundle): void {
     const sources = new Set(evidence.sources.map(s => s.id));
     if (!ref || evidence.viewing_window_years !== ref.default_window || bundle.view.effective_dates.metric !== null) throw new Error('Condition temporal context cannot be mislabeled as one effective observation year');
     for (const row of evidence.observations) {
-      const selected = row.temporal_basis === 'approximate_date' ? Math.abs(row.start_year - bundle.view.requested_year) <= evidence.viewing_window_years : row.start_year <= bundle.view.requested_year && bundle.view.requested_year < row.end_year_exclusive;
+      const selected = conditionInView(row, bundle.view.requested_year, evidence.viewing_window_years, bundle.view.estimates_enabled);
       if (!selected || !supports.has(row.support_id) || !sources.has(row.source_id)) throw new Error('Unresolved or out-of-view condition evidence');
     }
   } else if (evidence) throw new Error('Unexpected condition evidence for another metric');

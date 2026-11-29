@@ -1,10 +1,11 @@
-import { decodeConditionGrid, validateConditionDataset, type ConditionGrid, type ConditionDataset } from '@atlas/contracts';
+import { validateAtlasReleaseManifest, decodeConditionGrid, validateConditionDataset, type ConditionGrid, type ConditionDataset } from '@atlas/contracts';
 import { decodeConflictEventRow, validateAncientPlaceDataset, validateConflictEventYearDataset, validateConflictEvidenceDataset, validateEconomicEvidenceDataset, validateHistoricalCityCompanionDataset, validateInstitutionalEvidenceDataset, validateLaborYearDataset, validatePopulationSurfaceDataset } from '@atlas/contracts';
 import type {
   AncientPlaceDataset,
   AncientPlaceEvidenceReference,
   AtlasEntity,
   AtlasReleaseManifest,
+  PublishedMetric,
   CoreSignalDataset,
   TemporalEstimate,
   ElectricityDataset,
@@ -127,42 +128,72 @@ const availableReleases = new Set(['atlas-mvp-2026-11-27-r17', 'atlas-mvp-2026-1
 export const releaseRoot = `/atlas/releases/${pinnedRelease && availableReleases.has(pinnedRelease) ? pinnedRelease : currentRelease}`;
 export const manifestUrl = `${releaseRoot}/manifest.json`;
 
-export async function textChecksum(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+async function sha256(bytes: BufferSource): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function getJson<T>(url: string, expectedHash?: string): Promise<T> {
+export function textChecksum(text: string): Promise<string> {
+  return sha256(new TextEncoder().encode(text));
+}
+
+async function getJson<T>(url: string, expectedHash?: string): Promise<T> {
   const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Could not load ${url} (${response.status})`);
+  if (!response.ok) throw new Error(`Could not load ${url} (${response.status})`);
+  const bytes = await response.arrayBuffer();
+  if (expectedHash && await sha256(bytes) !== expectedHash) {
+    throw new Error(`Artifact checksum mismatch: ${url}`);
   }
-  if (url.endsWith('.gzip')) {
-    const bytes = await response.arrayBuffer();
-    const digest = await crypto.subtle.digest('SHA-256', bytes);
-    const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
-    if (expectedHash && hash !== expectedHash) throw new Error(`Artifact checksum mismatch: ${url}`);
-    const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-    const parsed = JSON.parse(text);
-    const result = (parsed.kind === 'condition_grid' ? decodeConditionGrid(parsed as ConditionGrid) : parsed) as T;
-    if (url.includes('/conditions/')) validateConditionDataset(result as ConditionDataset);
-    return result;
-  }
-  const text = await response.text();
-  if (expectedHash && await textChecksum(text) !== expectedHash) throw new Error(`Artifact checksum mismatch: ${url}`);
-  return JSON.parse(text) as T;
+  const text = url.endsWith('.gzip')
+    ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+    : new TextDecoder().decode(bytes);
+  const parsed = JSON.parse(text);
+  if (parsed.kind === 'condition_grid') return decodeConditionGrid(parsed as ConditionGrid) as T;
+  if (url.includes('/conditions/')) validateConditionDataset(parsed as ConditionDataset);
+  return parsed as T;
 }
 
-export async function loadReleaseBase(): Promise<ReleaseBase> {
-  const manifest = await getJson<AtlasReleaseManifest>(`${releaseRoot}/manifest.json`);
+let manifestRequest: Promise<AtlasReleaseManifest> | undefined;
+
+export function loadReleaseManifest(): Promise<AtlasReleaseManifest> {
+  if (pinnedRelease && !availableReleases.has(pinnedRelease)) {
+    return Promise.reject(new Error(`This link pins Atlas release ${pinnedRelease}, which is unavailable in this build.`));
+  }
+  return manifestRequest ??= getJson<AtlasReleaseManifest>(manifestUrl).then(manifest => {
+    if (manifest.release_id !== (pinnedRelease || currentRelease)) throw new Error('Release identity mismatch');
+    validateAtlasReleaseManifest(manifest);
+    return manifest;
+  }).catch(error => {
+    manifestRequest = undefined;
+    throw error;
+  });
+}
+
+export async function loadReleaseArtifact<T>(file: string): Promise<T> {
+  const manifest = await loadReleaseManifest();
+  const hash = manifest.artifacts[file]?.sha256;
+  if (!hash) throw new Error(`No published checksum for ${file}`);
+  return getJson<T>(`${releaseRoot}/${file}`, hash);
+}
+
+let baseRequest: Promise<ReleaseBase> | undefined;
+export function loadReleaseBase(): Promise<ReleaseBase> {
+  return baseRequest ??= readReleaseBase().catch(error => {
+    baseRequest = undefined;
+    throw error;
+  });
+}
+
+async function readReleaseBase(): Promise<ReleaseBase> {
+  const manifest = await loadReleaseManifest();
   const [entityPayload, geometry, population, historicalPopulation, historicalContext, historicalCities, historicalCityCompanions] = await Promise.all([
-    getJson<{ entities: AtlasEntity[] }>(`${releaseRoot}/entities.json`),
-    getJson<CountryFeatureCollection>(`${releaseRoot}/countries.geojson`),
-    getJson<PopulationDataset>(`${releaseRoot}/population.json`),
-    getJson<HistoricalPopulationDataset>(`${releaseRoot}/${manifest.deep_time_population.data_file}`),
-    getJson<HistoricalContextIndex>(`${releaseRoot}/${manifest.historical_context.index_file}`),
-    getJson<HistoricalCityDataset>(`${releaseRoot}/${manifest.historical_cities.data_file}`),
-    Promise.all((manifest.historical_city_companions ?? []).map((item) => getJson<HistoricalCityDataset>(`${releaseRoot}/${item.data_file}`)
+    loadReleaseArtifact<{ entities: AtlasEntity[] }>('entities.json'),
+    loadReleaseArtifact<CountryFeatureCollection>('countries.geojson'),
+    loadReleaseArtifact<PopulationDataset>('population.json'),
+    loadReleaseArtifact<HistoricalPopulationDataset>(manifest.deep_time_population.data_file),
+    loadReleaseArtifact<HistoricalContextIndex>(manifest.historical_context.index_file),
+    loadReleaseArtifact<HistoricalCityDataset>(manifest.historical_cities.data_file),
+    Promise.all((manifest.historical_city_companions ?? []).map((item) => loadReleaseArtifact<HistoricalCityDataset>(item.data_file)
       .then((dataset) => {
         validateHistoricalCityCompanionDataset(dataset, item);
         return dataset;
@@ -189,8 +220,8 @@ export function loadLaborYear(table: LaborTableReference, slice: LaborYearRefere
   const existing = laborCache.get(key);
   if (existing) return existing;
   const pending = Promise.all([
-    getJson<LaborDictionary>(`${releaseRoot}/${table.dictionary_file}`),
-    getJson<LaborYearDataset>(`${releaseRoot}/${slice.data_file}`),
+    loadReleaseArtifact<LaborDictionary>(table.dictionary_file),
+    loadReleaseArtifact<LaborYearDataset>(slice.data_file),
   ]).then(([dictionary, dataset]) => {
     validateLaborYearDataset(dataset, table, slice);
     return { dictionary, dataset };
@@ -208,7 +239,7 @@ export function loadAncientPlaces(reference: AncientPlaceEvidenceReference): Pro
   if (existing) return existing;
   const kinds = ['places', 'names', 'location_points'] as const;
   const pending = Promise.all(kinds.map((kind) =>
-    getJson<AncientPlaceDataset>(`${releaseRoot}/${reference.files[kind].data_file}`).then((dataset) => {
+    loadReleaseArtifact<AncientPlaceDataset>(reference.files[kind].data_file).then((dataset) => {
       validateAncientPlaceDataset(dataset, reference, kind);
       return dataset;
     }),
@@ -235,20 +266,20 @@ export function loadMetricData(
   // At most one grid year per measure stays cached; rapid slider changes never retain the entire raster archive.
   if(reference?.year_files) for(const k of metricCache.keys()) if(k.startsWith(`${metricId}@`) && k!==key) metricCache.delete(k);
   const pending = Promise.all([
-    getJson<MetricDataset>(`${releaseRoot}/${file}`, manifest.artifacts[file].sha256),
-    metric.estimates_file ? getJson<{ estimates: TemporalEstimate[] }>(`${releaseRoot}/${metric.estimates_file}`, manifest.artifacts[metric.estimates_file].sha256) : null,
+    loadReleaseArtifact<MetricDataset>(file),
+    metric.estimates_file ? loadReleaseArtifact<{ estimates: TemporalEstimate[] }>(metric.estimates_file) : null,
   ]).then(([dataset, estimates]) => ({ ...dataset, artifact_file:file, temporal_estimates: estimates?.estimates ?? [] })).catch((error: unknown) => {
-    metricCache.delete(key);
+    if (metricCache.get(key) === pending) metricCache.delete(key);
     throw error;
   });
   metricCache.set(key, pending);
   return pending;
 }
 
-export function downloadUrl(metricId: MvpMetricId, manifest: AtlasReleaseManifest): string {
-  const metric = manifest.metrics.find((candidate) => candidate.id === metricId);
-  if (!metric) throw new Error(`Release does not define ${metricId}`);
-  return `${releaseRoot}/${metric.download_file}`;
+export function downloadUrl(metric: PublishedMetric, manifest: AtlasReleaseManifest, year: number): string {
+  const reference = manifest.condition_evidence?.find(r => r.metric_id === metric.id);
+  const file = reference?.year_files?.[String(year)]?.download_file ?? metric.download_file;
+  return `${releaseRoot}/${file}`;
 }
 
 export function historicalPopulationDownloadUrl(manifest: AtlasReleaseManifest): string {
@@ -257,16 +288,16 @@ export function historicalPopulationDownloadUrl(manifest: AtlasReleaseManifest):
 
 const surfaceCache = new Map<string, Promise<PopulationSurfaceDataset>>();
 
-export function loadPopulationSurface(reference: PopulationSurfaceReference, expectedHash?: string): Promise<PopulationSurfaceDataset> {
+export function loadPopulationSurface(reference: PopulationSurfaceReference): Promise<PopulationSurfaceDataset> {
   const existing = surfaceCache.get(reference.data_file);
   if (existing) return existing;
-  const pending = getJson<PopulationSurfaceDataset>(`${releaseRoot}/${reference.data_file}`, expectedHash)
+  const pending = loadReleaseArtifact<PopulationSurfaceDataset>(reference.data_file)
     .then((dataset) => {
       validatePopulationSurfaceDataset(dataset, reference);
       return dataset;
     })
     .catch((error: unknown) => {
-      surfaceCache.delete(reference.data_file);
+      if (surfaceCache.get(reference.data_file) === pending) surfaceCache.delete(reference.data_file);
       throw error;
     });
   surfaceCache.set(reference.data_file, pending);
@@ -281,7 +312,7 @@ const economicCache = new Map<string, Promise<EconomicEvidenceDataset>>();
 export function loadEconomicDataset(reference: EconomicDatasetReference): Promise<EconomicEvidenceDataset> {
   const existing = economicCache.get(reference.id);
   if (existing) return existing;
-  const pending = getJson<EconomicEvidenceDataset>(`${releaseRoot}/${reference.data_file}`)
+  const pending = loadReleaseArtifact<EconomicEvidenceDataset>(reference.data_file)
     .then((dataset) => {
       validateEconomicEvidenceDataset(dataset, reference);
       return dataset;
@@ -299,7 +330,7 @@ const institutionalCache = new Map<string, Promise<InstitutionalEvidenceDataset>
 export function loadInstitutionalDataset(reference: InstitutionalDatasetReference): Promise<InstitutionalEvidenceDataset> {
   const existing = institutionalCache.get(reference.id);
   if (existing) return existing;
-  const pending = getJson<InstitutionalEvidenceDataset>(`${releaseRoot}/${reference.data_file}`)
+  const pending = loadReleaseArtifact<InstitutionalEvidenceDataset>(reference.data_file)
     .then((dataset) => {
       validateInstitutionalEvidenceDataset(dataset, reference);
       return dataset;
@@ -317,7 +348,7 @@ const conflictCache = new Map<string, Promise<ConflictEvidenceDataset>>();
 export function loadConflictDataset(reference: ConflictDatasetReference): Promise<ConflictEvidenceDataset> {
   const existing = conflictCache.get(reference.source_release_id);
   if (existing) return existing;
-  const pending = getJson<ConflictEvidenceDataset>(`${releaseRoot}/${reference.data_file}`)
+  const pending = loadReleaseArtifact<ConflictEvidenceDataset>(reference.data_file)
     .then((dataset) => {
       validateConflictEvidenceDataset(dataset, reference);
       return dataset;
@@ -339,7 +370,7 @@ export function loadConflictEventYear(
   const cacheKey = `${reference.source_release_id}:${slice.year}`;
   const existing = conflictEventCache.get(cacheKey);
   if (existing) return existing;
-  const pending = getJson<ConflictEventYearDataset>(`${releaseRoot}/${slice.data_file}`)
+  const pending = loadReleaseArtifact<ConflictEventYearDataset>(slice.data_file)
     .then((dataset) => {
       validateConflictEventYearDataset(dataset, reference, slice);
       return dataset.rows.map((row) => decodeConflictEventRow(row, slice.year));
@@ -358,8 +389,8 @@ export function loadReconciliationDecisions(
   manifest: AtlasReleaseManifest,
 ): Promise<ReconciliationDecisionArtifact> {
   if (reconciliationCache) return reconciliationCache;
-  reconciliationCache = getJson<ReconciliationDecisionArtifact>(
-    `${releaseRoot}/${manifest.reconciliation.data_file}`,
+  reconciliationCache = loadReleaseArtifact<ReconciliationDecisionArtifact>(
+    manifest.reconciliation.data_file,
   ).then((artifact) => {
     if (artifact.decision_set_id !== manifest.reconciliation.decision_set_id) {
       throw new Error('Reconciliation artifact does not match the release manifest');
@@ -379,7 +410,7 @@ export function loadHistoricalSnapshot(
 ): Promise<HistoricalFeatureCollection> {
   const existing = historicalSnapshotCache.get(reference.file);
   if (existing) return existing;
-  const pending = getJson<HistoricalFeatureCollection>(`${releaseRoot}/${reference.file}`).catch(
+  const pending = loadReleaseArtifact<HistoricalFeatureCollection>(reference.file).catch(
     (error: unknown) => {
       historicalSnapshotCache.delete(reference.file);
       throw error;

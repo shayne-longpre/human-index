@@ -54,6 +54,12 @@ The historical view sums whole released 1° HYDE bins into fixed 30° latitude/l
 
 The largest remaining gap for a 12,000-year series is a population sampling frame for historical *outcomes*. Assigning residents to health or rights states requires group-specific area and date coverage, a model linking the measured feature to that outcome, and independent tests in additional regions and periods. The current pilot and historical evidence can be used and questioned separately while that work proceeds.
 
+## Reading a pilot view
+
+A shared modern view preserves the region, territory selection and domain weights. The map uses equal weights and the breakdown labels the selected scenario. The JSON breakdown and the exact-view bundle record the same summary. Reference residents and residents with a calculable score are separate counts. For an incomplete territory the latter is zero, even when its population is known.
+
+In historical views a source can supply a range or a single bound without a point estimate. A separate map symbol identifies these records, and the evidence table shows the published bounds. The estimates switch also governs Atlas temporal lifespan inferences. The historical case filters stay selected when a year has no matches.
+
 ## Reproduction
 
 The default app serves released static evidence. R21 keeps earlier source products byte-for-byte. New records include source row or clause IDs, an evidence kind and date semantics. Derived categories include a named rule and input references. The release manifest pins the source files, transformation parameters and output hashes. The lock records the upstream URL, required path, bytes and SHA-256 for the additional inputs. Full ETL uses those inputs plus the r20 release and the pinned Equinox, Polaris placement and geographic metadata used by the existing adapter. A changed source response requires a reviewed new pin. [Input lock](../data/registry/progress-source-lock.json)
