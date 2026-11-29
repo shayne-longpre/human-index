@@ -1,0 +1,969 @@
+{
+  "version": "1.0",
+  "first_year": 2012,
+  "last_year": 2023,
+  "method": "2012\u20132020 dated concordance plus explicit 2021\u20132023 matching decisions for continuous UCDP unit ID and stable source label. Macroterritorial contextual comparability only. Disputed supports held separately.",
+  "concordance_sha256": "f96f7e83599e91936e754eb7cf1ba3fbdd9ec477bdc5f3ab186f2238d9bfae78",
+  "pairs": [
+    {
+      "gwn": 700,
+      "iso3": "AFG",
+      "ucdp_label": "Afghanistan",
+      "wb_label": "Afghanistan"
+    },
+    {
+      "gwn": 540,
+      "iso3": "AGO",
+      "ucdp_label": "Angola",
+      "wb_label": "Angola"
+    },
+    {
+      "gwn": 339,
+      "iso3": "ALB",
+      "ucdp_label": "Albania",
+      "wb_label": "Albania"
+    },
+    {
+      "gwn": 696,
+      "iso3": "ARE",
+      "ucdp_label": "United Arab Emirates",
+      "wb_label": "United Arab Emirates"
+    },
+    {
+      "gwn": 160,
+      "iso3": "ARG",
+      "ucdp_label": "Argentina",
+      "wb_label": "Argentina"
+    },
+    {
+      "gwn": 371,
+      "iso3": "ARM",
+      "ucdp_label": "Armenia",
+      "wb_label": "Armenia"
+    },
+    {
+      "gwn": 900,
+      "iso3": "AUS",
+      "ucdp_label": "Australia",
+      "wb_label": "Australia"
+    },
+    {
+      "gwn": 305,
+      "iso3": "AUT",
+      "ucdp_label": "Austria",
+      "wb_label": "Austria"
+    },
+    {
+      "gwn": 373,
+      "iso3": "AZE",
+      "ucdp_label": "Azerbaijan",
+      "wb_label": "Azerbaijan"
+    },
+    {
+      "gwn": 516,
+      "iso3": "BDI",
+      "ucdp_label": "Burundi",
+      "wb_label": "Burundi"
+    },
+    {
+      "gwn": 211,
+      "iso3": "BEL",
+      "ucdp_label": "Belgium",
+      "wb_label": "Belgium"
+    },
+    {
+      "gwn": 434,
+      "iso3": "BEN",
+      "ucdp_label": "Benin",
+      "wb_label": "Benin"
+    },
+    {
+      "gwn": 439,
+      "iso3": "BFA",
+      "ucdp_label": "Burkina Faso",
+      "wb_label": "Burkina Faso"
+    },
+    {
+      "gwn": 771,
+      "iso3": "BGD",
+      "ucdp_label": "Bangladesh",
+      "wb_label": "Bangladesh"
+    },
+    {
+      "gwn": 355,
+      "iso3": "BGR",
+      "ucdp_label": "Bulgaria",
+      "wb_label": "Bulgaria"
+    },
+    {
+      "gwn": 692,
+      "iso3": "BHR",
+      "ucdp_label": "Bahrain",
+      "wb_label": "Bahrain"
+    },
+    {
+      "gwn": 31,
+      "iso3": "BHS",
+      "ucdp_label": "Bahamas",
+      "wb_label": "Bahamas, The"
+    },
+    {
+      "gwn": 346,
+      "iso3": "BIH",
+      "ucdp_label": "Bosnia-Herzegovina",
+      "wb_label": "Bosnia and Herzegovina"
+    },
+    {
+      "gwn": 370,
+      "iso3": "BLR",
+      "ucdp_label": "Belarus",
+      "wb_label": "Belarus"
+    },
+    {
+      "gwn": 80,
+      "iso3": "BLZ",
+      "ucdp_label": "Belize",
+      "wb_label": "Belize"
+    },
+    {
+      "gwn": 145,
+      "iso3": "BOL",
+      "ucdp_label": "Bolivia",
+      "wb_label": "Bolivia"
+    },
+    {
+      "gwn": 140,
+      "iso3": "BRA",
+      "ucdp_label": "Brazil",
+      "wb_label": "Brazil"
+    },
+    {
+      "gwn": 53,
+      "iso3": "BRB",
+      "ucdp_label": "Barbados",
+      "wb_label": "Barbados"
+    },
+    {
+      "gwn": 835,
+      "iso3": "BRN",
+      "ucdp_label": "Brunei",
+      "wb_label": "Brunei Darussalam"
+    },
+    {
+      "gwn": 760,
+      "iso3": "BTN",
+      "ucdp_label": "Bhutan",
+      "wb_label": "Bhutan"
+    },
+    {
+      "gwn": 571,
+      "iso3": "BWA",
+      "ucdp_label": "Botswana",
+      "wb_label": "Botswana"
+    },
+    {
+      "gwn": 482,
+      "iso3": "CAF",
+      "ucdp_label": "Central African Republic",
+      "wb_label": "Central African Republic"
+    },
+    {
+      "gwn": 20,
+      "iso3": "CAN",
+      "ucdp_label": "Canada",
+      "wb_label": "Canada"
+    },
+    {
+      "gwn": 225,
+      "iso3": "CHE",
+      "ucdp_label": "Switzerland",
+      "wb_label": "Switzerland"
+    },
+    {
+      "gwn": 155,
+      "iso3": "CHL",
+      "ucdp_label": "Chile",
+      "wb_label": "Chile"
+    },
+    {
+      "gwn": 437,
+      "iso3": "CIV",
+      "ucdp_label": "Ivory Coast",
+      "wb_label": "Cote d'Ivoire"
+    },
+    {
+      "gwn": 471,
+      "iso3": "CMR",
+      "ucdp_label": "Cameroon",
+      "wb_label": "Cameroon"
+    },
+    {
+      "gwn": 490,
+      "iso3": "COD",
+      "ucdp_label": "DR Congo (Zaire)",
+      "wb_label": "Congo, Dem. Rep."
+    },
+    {
+      "gwn": 484,
+      "iso3": "COG",
+      "ucdp_label": "Congo",
+      "wb_label": "Congo, Rep."
+    },
+    {
+      "gwn": 100,
+      "iso3": "COL",
+      "ucdp_label": "Colombia",
+      "wb_label": "Colombia"
+    },
+    {
+      "gwn": 581,
+      "iso3": "COM",
+      "ucdp_label": "Comoros",
+      "wb_label": "Comoros"
+    },
+    {
+      "gwn": 402,
+      "iso3": "CPV",
+      "ucdp_label": "Cape Verde",
+      "wb_label": "Cabo Verde"
+    },
+    {
+      "gwn": 94,
+      "iso3": "CRI",
+      "ucdp_label": "Costa Rica",
+      "wb_label": "Costa Rica"
+    },
+    {
+      "gwn": 40,
+      "iso3": "CUB",
+      "ucdp_label": "Cuba",
+      "wb_label": "Cuba"
+    },
+    {
+      "gwn": 316,
+      "iso3": "CZE",
+      "ucdp_label": "Czech Republic",
+      "wb_label": "Czechia"
+    },
+    {
+      "gwn": 260,
+      "iso3": "DEU",
+      "ucdp_label": "Germany",
+      "wb_label": "Germany"
+    },
+    {
+      "gwn": 522,
+      "iso3": "DJI",
+      "ucdp_label": "Djibouti",
+      "wb_label": "Djibouti"
+    },
+    {
+      "gwn": 390,
+      "iso3": "DNK",
+      "ucdp_label": "Denmark",
+      "wb_label": "Denmark"
+    },
+    {
+      "gwn": 42,
+      "iso3": "DOM",
+      "ucdp_label": "Dominican Republic",
+      "wb_label": "Dominican Republic"
+    },
+    {
+      "gwn": 615,
+      "iso3": "DZA",
+      "ucdp_label": "Algeria",
+      "wb_label": "Algeria"
+    },
+    {
+      "gwn": 130,
+      "iso3": "ECU",
+      "ucdp_label": "Ecuador",
+      "wb_label": "Ecuador"
+    },
+    {
+      "gwn": 651,
+      "iso3": "EGY",
+      "ucdp_label": "Egypt",
+      "wb_label": "Egypt, Arab Rep."
+    },
+    {
+      "gwn": 531,
+      "iso3": "ERI",
+      "ucdp_label": "Eritrea",
+      "wb_label": "Eritrea"
+    },
+    {
+      "gwn": 230,
+      "iso3": "ESP",
+      "ucdp_label": "Spain",
+      "wb_label": "Spain"
+    },
+    {
+      "gwn": 366,
+      "iso3": "EST",
+      "ucdp_label": "Estonia",
+      "wb_label": "Estonia"
+    },
+    {
+      "gwn": 530,
+      "iso3": "ETH",
+      "ucdp_label": "Ethiopia",
+      "wb_label": "Ethiopia"
+    },
+    {
+      "gwn": 375,
+      "iso3": "FIN",
+      "ucdp_label": "Finland",
+      "wb_label": "Finland"
+    },
+    {
+      "gwn": 950,
+      "iso3": "FJI",
+      "ucdp_label": "Fiji",
+      "wb_label": "Fiji"
+    },
+    {
+      "gwn": 220,
+      "iso3": "FRA",
+      "ucdp_label": "France",
+      "wb_label": "France"
+    },
+    {
+      "gwn": 481,
+      "iso3": "GAB",
+      "ucdp_label": "Gabon",
+      "wb_label": "Gabon"
+    },
+    {
+      "gwn": 200,
+      "iso3": "GBR",
+      "ucdp_label": "United Kingdom",
+      "wb_label": "United Kingdom"
+    },
+    {
+      "gwn": 372,
+      "iso3": "GEO",
+      "ucdp_label": "Georgia",
+      "wb_label": "Georgia"
+    },
+    {
+      "gwn": 452,
+      "iso3": "GHA",
+      "ucdp_label": "Ghana",
+      "wb_label": "Ghana"
+    },
+    {
+      "gwn": 438,
+      "iso3": "GIN",
+      "ucdp_label": "Guinea",
+      "wb_label": "Guinea"
+    },
+    {
+      "gwn": 420,
+      "iso3": "GMB",
+      "ucdp_label": "Gambia",
+      "wb_label": "Gambia, The"
+    },
+    {
+      "gwn": 404,
+      "iso3": "GNB",
+      "ucdp_label": "Guinea-Bissau",
+      "wb_label": "Guinea-Bissau"
+    },
+    {
+      "gwn": 411,
+      "iso3": "GNQ",
+      "ucdp_label": "Equatorial Guinea",
+      "wb_label": "Equatorial Guinea"
+    },
+    {
+      "gwn": 350,
+      "iso3": "GRC",
+      "ucdp_label": "Greece",
+      "wb_label": "Greece"
+    },
+    {
+      "gwn": 90,
+      "iso3": "GTM",
+      "ucdp_label": "Guatemala",
+      "wb_label": "Guatemala"
+    },
+    {
+      "gwn": 110,
+      "iso3": "GUY",
+      "ucdp_label": "Guyana",
+      "wb_label": "Guyana"
+    },
+    {
+      "gwn": 91,
+      "iso3": "HND",
+      "ucdp_label": "Honduras",
+      "wb_label": "Honduras"
+    },
+    {
+      "gwn": 344,
+      "iso3": "HRV",
+      "ucdp_label": "Croatia",
+      "wb_label": "Croatia"
+    },
+    {
+      "gwn": 41,
+      "iso3": "HTI",
+      "ucdp_label": "Haiti",
+      "wb_label": "Haiti"
+    },
+    {
+      "gwn": 310,
+      "iso3": "HUN",
+      "ucdp_label": "Hungary",
+      "wb_label": "Hungary"
+    },
+    {
+      "gwn": 850,
+      "iso3": "IDN",
+      "ucdp_label": "Indonesia",
+      "wb_label": "Indonesia"
+    },
+    {
+      "gwn": 750,
+      "iso3": "IND",
+      "ucdp_label": "India",
+      "wb_label": "India"
+    },
+    {
+      "gwn": 205,
+      "iso3": "IRL",
+      "ucdp_label": "Ireland",
+      "wb_label": "Ireland"
+    },
+    {
+      "gwn": 630,
+      "iso3": "IRN",
+      "ucdp_label": "Iran",
+      "wb_label": "Iran, Islamic Rep."
+    },
+    {
+      "gwn": 645,
+      "iso3": "IRQ",
+      "ucdp_label": "Iraq",
+      "wb_label": "Iraq"
+    },
+    {
+      "gwn": 395,
+      "iso3": "ISL",
+      "ucdp_label": "Iceland",
+      "wb_label": "Iceland"
+    },
+    {
+      "gwn": 325,
+      "iso3": "ITA",
+      "ucdp_label": "Italy",
+      "wb_label": "Italy"
+    },
+    {
+      "gwn": 51,
+      "iso3": "JAM",
+      "ucdp_label": "Jamaica",
+      "wb_label": "Jamaica"
+    },
+    {
+      "gwn": 663,
+      "iso3": "JOR",
+      "ucdp_label": "Jordan",
+      "wb_label": "Jordan"
+    },
+    {
+      "gwn": 740,
+      "iso3": "JPN",
+      "ucdp_label": "Japan",
+      "wb_label": "Japan"
+    },
+    {
+      "gwn": 705,
+      "iso3": "KAZ",
+      "ucdp_label": "Kazakhstan",
+      "wb_label": "Kazakhstan"
+    },
+    {
+      "gwn": 501,
+      "iso3": "KEN",
+      "ucdp_label": "Kenya",
+      "wb_label": "Kenya"
+    },
+    {
+      "gwn": 703,
+      "iso3": "KGZ",
+      "ucdp_label": "Kyrgyzstan",
+      "wb_label": "Kyrgyz Republic"
+    },
+    {
+      "gwn": 811,
+      "iso3": "KHM",
+      "ucdp_label": "Cambodia (Kampuchea)",
+      "wb_label": "Cambodia"
+    },
+    {
+      "gwn": 732,
+      "iso3": "KOR",
+      "ucdp_label": "South Korea",
+      "wb_label": "Korea, Rep."
+    },
+    {
+      "gwn": 690,
+      "iso3": "KWT",
+      "ucdp_label": "Kuwait",
+      "wb_label": "Kuwait"
+    },
+    {
+      "gwn": 812,
+      "iso3": "LAO",
+      "ucdp_label": "Laos",
+      "wb_label": "Lao PDR"
+    },
+    {
+      "gwn": 660,
+      "iso3": "LBN",
+      "ucdp_label": "Lebanon",
+      "wb_label": "Lebanon"
+    },
+    {
+      "gwn": 450,
+      "iso3": "LBR",
+      "ucdp_label": "Liberia",
+      "wb_label": "Liberia"
+    },
+    {
+      "gwn": 620,
+      "iso3": "LBY",
+      "ucdp_label": "Libya",
+      "wb_label": "Libya"
+    },
+    {
+      "gwn": 780,
+      "iso3": "LKA",
+      "ucdp_label": "Sri Lanka",
+      "wb_label": "Sri Lanka"
+    },
+    {
+      "gwn": 570,
+      "iso3": "LSO",
+      "ucdp_label": "Lesotho",
+      "wb_label": "Lesotho"
+    },
+    {
+      "gwn": 368,
+      "iso3": "LTU",
+      "ucdp_label": "Lithuania",
+      "wb_label": "Lithuania"
+    },
+    {
+      "gwn": 212,
+      "iso3": "LUX",
+      "ucdp_label": "Luxembourg",
+      "wb_label": "Luxembourg"
+    },
+    {
+      "gwn": 367,
+      "iso3": "LVA",
+      "ucdp_label": "Latvia",
+      "wb_label": "Latvia"
+    },
+    {
+      "gwn": 359,
+      "iso3": "MDA",
+      "ucdp_label": "Moldova",
+      "wb_label": "Moldova"
+    },
+    {
+      "gwn": 580,
+      "iso3": "MDG",
+      "ucdp_label": "Madagascar (Malagasy)",
+      "wb_label": "Madagascar"
+    },
+    {
+      "gwn": 781,
+      "iso3": "MDV",
+      "ucdp_label": "Maldives",
+      "wb_label": "Maldives"
+    },
+    {
+      "gwn": 70,
+      "iso3": "MEX",
+      "ucdp_label": "Mexico",
+      "wb_label": "Mexico"
+    },
+    {
+      "gwn": 343,
+      "iso3": "MKD",
+      "ucdp_label": "North Macedonia",
+      "wb_label": "North Macedonia"
+    },
+    {
+      "gwn": 432,
+      "iso3": "MLI",
+      "ucdp_label": "Mali",
+      "wb_label": "Mali"
+    },
+    {
+      "gwn": 338,
+      "iso3": "MLT",
+      "ucdp_label": "Malta",
+      "wb_label": "Malta"
+    },
+    {
+      "gwn": 775,
+      "iso3": "MMR",
+      "ucdp_label": "Myanmar (Burma)",
+      "wb_label": "Myanmar"
+    },
+    {
+      "gwn": 341,
+      "iso3": "MNE",
+      "ucdp_label": "Montenegro",
+      "wb_label": "Montenegro"
+    },
+    {
+      "gwn": 712,
+      "iso3": "MNG",
+      "ucdp_label": "Mongolia",
+      "wb_label": "Mongolia"
+    },
+    {
+      "gwn": 541,
+      "iso3": "MOZ",
+      "ucdp_label": "Mozambique",
+      "wb_label": "Mozambique"
+    },
+    {
+      "gwn": 435,
+      "iso3": "MRT",
+      "ucdp_label": "Mauritania",
+      "wb_label": "Mauritania"
+    },
+    {
+      "gwn": 590,
+      "iso3": "MUS",
+      "ucdp_label": "Mauritius",
+      "wb_label": "Mauritius"
+    },
+    {
+      "gwn": 553,
+      "iso3": "MWI",
+      "ucdp_label": "Malawi",
+      "wb_label": "Malawi"
+    },
+    {
+      "gwn": 820,
+      "iso3": "MYS",
+      "ucdp_label": "Malaysia",
+      "wb_label": "Malaysia"
+    },
+    {
+      "gwn": 565,
+      "iso3": "NAM",
+      "ucdp_label": "Namibia",
+      "wb_label": "Namibia"
+    },
+    {
+      "gwn": 436,
+      "iso3": "NER",
+      "ucdp_label": "Niger",
+      "wb_label": "Niger"
+    },
+    {
+      "gwn": 475,
+      "iso3": "NGA",
+      "ucdp_label": "Nigeria",
+      "wb_label": "Nigeria"
+    },
+    {
+      "gwn": 93,
+      "iso3": "NIC",
+      "ucdp_label": "Nicaragua",
+      "wb_label": "Nicaragua"
+    },
+    {
+      "gwn": 210,
+      "iso3": "NLD",
+      "ucdp_label": "Netherlands",
+      "wb_label": "Netherlands"
+    },
+    {
+      "gwn": 385,
+      "iso3": "NOR",
+      "ucdp_label": "Norway",
+      "wb_label": "Norway"
+    },
+    {
+      "gwn": 790,
+      "iso3": "NPL",
+      "ucdp_label": "Nepal",
+      "wb_label": "Nepal"
+    },
+    {
+      "gwn": 920,
+      "iso3": "NZL",
+      "ucdp_label": "New Zealand",
+      "wb_label": "New Zealand"
+    },
+    {
+      "gwn": 698,
+      "iso3": "OMN",
+      "ucdp_label": "Oman",
+      "wb_label": "Oman"
+    },
+    {
+      "gwn": 770,
+      "iso3": "PAK",
+      "ucdp_label": "Pakistan",
+      "wb_label": "Pakistan"
+    },
+    {
+      "gwn": 95,
+      "iso3": "PAN",
+      "ucdp_label": "Panama",
+      "wb_label": "Panama"
+    },
+    {
+      "gwn": 135,
+      "iso3": "PER",
+      "ucdp_label": "Peru",
+      "wb_label": "Peru"
+    },
+    {
+      "gwn": 840,
+      "iso3": "PHL",
+      "ucdp_label": "Philippines",
+      "wb_label": "Philippines"
+    },
+    {
+      "gwn": 910,
+      "iso3": "PNG",
+      "ucdp_label": "Papua New Guinea",
+      "wb_label": "Papua New Guinea"
+    },
+    {
+      "gwn": 290,
+      "iso3": "POL",
+      "ucdp_label": "Poland",
+      "wb_label": "Poland"
+    },
+    {
+      "gwn": 731,
+      "iso3": "PRK",
+      "ucdp_label": "North Korea",
+      "wb_label": "Korea, Dem. People's Rep."
+    },
+    {
+      "gwn": 235,
+      "iso3": "PRT",
+      "ucdp_label": "Portugal",
+      "wb_label": "Portugal"
+    },
+    {
+      "gwn": 150,
+      "iso3": "PRY",
+      "ucdp_label": "Paraguay",
+      "wb_label": "Paraguay"
+    },
+    {
+      "gwn": 694,
+      "iso3": "QAT",
+      "ucdp_label": "Qatar",
+      "wb_label": "Qatar"
+    },
+    {
+      "gwn": 360,
+      "iso3": "ROU",
+      "ucdp_label": "Romania",
+      "wb_label": "Romania"
+    },
+    {
+      "gwn": 517,
+      "iso3": "RWA",
+      "ucdp_label": "Rwanda",
+      "wb_label": "Rwanda"
+    },
+    {
+      "gwn": 670,
+      "iso3": "SAU",
+      "ucdp_label": "Saudi Arabia",
+      "wb_label": "Saudi Arabia"
+    },
+    {
+      "gwn": 433,
+      "iso3": "SEN",
+      "ucdp_label": "Senegal",
+      "wb_label": "Senegal"
+    },
+    {
+      "gwn": 830,
+      "iso3": "SGP",
+      "ucdp_label": "Singapore",
+      "wb_label": "Singapore"
+    },
+    {
+      "gwn": 940,
+      "iso3": "SLB",
+      "ucdp_label": "Solomon Islands",
+      "wb_label": "Solomon Islands"
+    },
+    {
+      "gwn": 451,
+      "iso3": "SLE",
+      "ucdp_label": "Sierra Leone",
+      "wb_label": "Sierra Leone"
+    },
+    {
+      "gwn": 92,
+      "iso3": "SLV",
+      "ucdp_label": "El Salvador",
+      "wb_label": "El Salvador"
+    },
+    {
+      "gwn": 115,
+      "iso3": "SUR",
+      "ucdp_label": "Suriname",
+      "wb_label": "Suriname"
+    },
+    {
+      "gwn": 317,
+      "iso3": "SVK",
+      "ucdp_label": "Slovakia",
+      "wb_label": "Slovak Republic"
+    },
+    {
+      "gwn": 349,
+      "iso3": "SVN",
+      "ucdp_label": "Slovenia",
+      "wb_label": "Slovenia"
+    },
+    {
+      "gwn": 380,
+      "iso3": "SWE",
+      "ucdp_label": "Sweden",
+      "wb_label": "Sweden"
+    },
+    {
+      "gwn": 572,
+      "iso3": "SWZ",
+      "ucdp_label": "Kingdom of eSwatini (Swaziland)",
+      "wb_label": "Eswatini"
+    },
+    {
+      "gwn": 652,
+      "iso3": "SYR",
+      "ucdp_label": "Syria",
+      "wb_label": "Syrian Arab Republic"
+    },
+    {
+      "gwn": 483,
+      "iso3": "TCD",
+      "ucdp_label": "Chad",
+      "wb_label": "Chad"
+    },
+    {
+      "gwn": 461,
+      "iso3": "TGO",
+      "ucdp_label": "Togo",
+      "wb_label": "Togo"
+    },
+    {
+      "gwn": 800,
+      "iso3": "THA",
+      "ucdp_label": "Thailand",
+      "wb_label": "Thailand"
+    },
+    {
+      "gwn": 702,
+      "iso3": "TJK",
+      "ucdp_label": "Tajikistan",
+      "wb_label": "Tajikistan"
+    },
+    {
+      "gwn": 701,
+      "iso3": "TKM",
+      "ucdp_label": "Turkmenistan",
+      "wb_label": "Turkmenistan"
+    },
+    {
+      "gwn": 860,
+      "iso3": "TLS",
+      "ucdp_label": "East Timor",
+      "wb_label": "Timor-Leste"
+    },
+    {
+      "gwn": 52,
+      "iso3": "TTO",
+      "ucdp_label": "Trinidad and Tobago",
+      "wb_label": "Trinidad and Tobago"
+    },
+    {
+      "gwn": 616,
+      "iso3": "TUN",
+      "ucdp_label": "Tunisia",
+      "wb_label": "Tunisia"
+    },
+    {
+      "gwn": 640,
+      "iso3": "TUR",
+      "ucdp_label": "Turkey",
+      "wb_label": "Turkiye"
+    },
+    {
+      "gwn": 510,
+      "iso3": "TZA",
+      "ucdp_label": "Tanzania",
+      "wb_label": "Tanzania"
+    },
+    {
+      "gwn": 500,
+      "iso3": "UGA",
+      "ucdp_label": "Uganda",
+      "wb_label": "Uganda"
+    },
+    {
+      "gwn": 165,
+      "iso3": "URY",
+      "ucdp_label": "Uruguay",
+      "wb_label": "Uruguay"
+    },
+    {
+      "gwn": 2,
+      "iso3": "USA",
+      "ucdp_label": "United States of America",
+      "wb_label": "United States"
+    },
+    {
+      "gwn": 704,
+      "iso3": "UZB",
+      "ucdp_label": "Uzbekistan",
+      "wb_label": "Uzbekistan"
+    },
+    {
+      "gwn": 101,
+      "iso3": "VEN",
+      "ucdp_label": "Venezuela",
+      "wb_label": "Venezuela, RB"
+    },
+    {
+      "gwn": 560,
+      "iso3": "ZAF",
+      "ucdp_label": "South Africa",
+      "wb_label": "South Africa"
+    },
+    {
+      "gwn": 551,
+      "iso3": "ZMB",
+      "ucdp_label": "Zambia",
+      "wb_label": "Zambia"
+    },
+    {
+      "gwn": 552,
+      "iso3": "ZWE",
+      "ucdp_label": "Zimbabwe (Rhodesia)",
+      "wb_label": "Zimbabwe"
+    }
+  ]
+}

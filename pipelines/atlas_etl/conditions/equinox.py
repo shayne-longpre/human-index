@@ -29,7 +29,7 @@ def source_date(value: object) -> int | None:
     year = int(m[1])
     return astronomical(-year if m[2] == 'BCE' else year)
 
-def derive(output: Path) -> list[dict]:
+def derive(output: Path, fields: dict | None = None) -> list[dict]:
     a = next(a for a in json.loads(Path('data/registry/candidate-source-lock.json').read_text())['artifacts'] if a['id']=='seshat_equinox_v1_archive')
     path = Path(a['path'])
     if artifact_record(path) != {k:a[k] for k in ('bytes','sha256')}: raise ValueError('Changed Equinox input')
@@ -46,7 +46,7 @@ def derive(output: Path) -> list[dict]:
          'license':'CC BY-SA 4.0, public Seshat data terms; original source attributions retained.',
          'url':'https://seshatdatabank.info/datasets','artifact':{k:a[k] for k in ('bytes','sha256')}}
     results=[]
-    for variable,(slug,label,domain,unit,definition) in FIELDS.items():
+    for variable,(slug,label,domain,unit,definition) in (FIELDS if fields is None else fields).items():
         data=dataset(slug,label,unit,domain,definition,[src],category_labels=CODES if unit=='source code' else None)
         supports={};quarantine=[]
         for n,r in all_rows:

@@ -8,7 +8,7 @@ export interface ConditionSupport {
 }
 export interface ConditionObservation {
   id: string; support_id: string; start_year: number; end_year_exclusive: number;
-  temporal_basis: 'source_year' | 'source_valid_interval' | 'period_summary' | 'approximate_date';
+  temporal_basis: 'source_year' | 'atlas_inferred_interval' | 'source_valid_interval' | 'period_summary' | 'approximate_date';
   value: number | null; lower?: number | null; upper?: number | null; category?: string | null;
   status: 'known' | 'unknown' | 'uncoded' | 'uncertain' | 'disputed' | 'not_applicable';
   evidence_kind: 'source_estimate' | 'source_observation' | 'source_model' | 'source_inference' | 'source_coding' | 'atlas_inference';

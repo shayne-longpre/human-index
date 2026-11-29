@@ -1,5 +1,7 @@
 # First evidence-backed Human Progress index: r20 readiness
 
+R21 implements the six gates below at pilot scope. The released recipe, measured coverage, historical classifications and remaining research needs are documented in the [r21 pilot report](HUMAN_PROGRESS_PILOT.md).
+
 The Atlas now has substantially more usable measurements. It does **not** yet
 have a validated composite index, or enough evidence to score every population
 from 10000 BCE to the present. Publication of a source product and complete

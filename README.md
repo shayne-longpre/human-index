@@ -9,22 +9,11 @@ policy. Boundaries, measures, and city points can therefore change at different
 cadences. Selecting a measure changes the map's color and a linked population
 summary. Sources, uncertainty, and missing evidence remain visible.
 
-The purpose is to make documented human conditions explorable without making the past look more certain than it is. Future domain indices are planned with explicit inputs, weights and coverage rules; no Atlas composite scores are computed yet.
+## Current release
 
-## Status of this package
+R21 adds the first **Human Progress pilot**. Nine measures feed four domains over 2012–2023. A fixed group of 130 territories supports regional and resident-weighted trends. Select a place to inspect its original values, compare weights or export the breakdown. Earlier dates open dated health, food and institutional evidence alongside HYDE population snapshots.
 
-**A working first genuine-data development release now exists.**
-
-Current release: **r20, November 28, 2026**. The single Sources ledger has
-45/72 measures fully delivered, nine partial and 18 awaiting evidence, acquisition
-or source selection. R20 adds 22 source products: Clio, Seshat Equinox, mortality,
-water/sanitation, movement and all 128 HYDE urban-population snapshots. It resolves
-four Nok dating records and ten life-expectancy attributions while preserving
-numeric disagreements. The Atlas exposes original dates, categories and lineage;
-no universal ancient backfill or composite score is claimed. See the
-[integration report](docs/INTEGRATION_CLOSURE_REPORT.md),
-[index readiness plan](docs/HUMAN_PROGRESS_INDEX_READINESS.md) and
-[historical taxonomy](docs/HISTORICAL_TAXONOMY.md).
+The single Sources ledger tracks 74 measures. All selected products are in release for 47 measures, 11 have partial delivery and 16 await their first product. These counts track publication. Geographic coverage, time span and evidence quality are reported for each measure. [Pilot methods and historical coverage](docs/HUMAN_PROGRESS_PILOT.md) · [R20 integration report](docs/INTEGRATION_CLOSURE_REPORT.md) · [Historical taxonomy](docs/HISTORICAL_TAXONOMY.md)
 
 ### Earlier scaffold (r7–r8)
 

@@ -1,0 +1,67 @@
+{
+    "links": [
+        {
+            "rel": "describedby",
+            "href": "https://yoda.uu.nl/schemas/default-3/metadata.json"
+        }
+    ],
+    "Title": "HYDE data for the Global Carbon Budget (2025)",
+    "Description": "This HYDE version 3.5 replaces former HYDE 3.4 version.\n\nThis database presents an update and expansion of the History Database of the Global Environment (HYDE, v 3.5). \nHYDE is and internally consistent combination of updated historical population estimates and land use. Categories include cropland, \nwith a new distinction into irrigated and rain fed crops (other than rice) and irrigated and rain fed rice. \nAlso grazing lands are provided, divided into more intensively used pasture, converted rangeland and non-converted natural (less intensively used) rangeland. \nPopulation is represented by maps of total, urban, rural population and population density as well as built-up area. \nThe period covered is 10,000 BCE to 2024 CE. Spatial resolution is 5 arc minutes (approx. 85 km2 at the equator), the files are in Arcmap asciigrid format.\n\nMajor updates include:\n•\tRadiocarbon data from the IMSET project (Marc Vander Linden, pers.comm.) providing new estimates for EurAsia of the onset of agriculture (timing and location, gridded maps)\n•\tImplementation of new archaeological expertise from the ArchaeoGlobe Project (Stephens et al, 2019), onset of agriculture (timing and location per region, outside EurAsia)\n•\tUse of satellite information on land cover from the European Space Agency (ESA) consortium for the spatial land use allocation on a yearly basis from 1992 – 2018.\n•\tUse of different remote sensing imagery (MODIS) and statistics (MapBiomas version C9) for Brazil for the 1985-2023 period, and for Indonesia (MB 3.0) for the 2000-2023 period, China for the 1900-2019 period.\n•       Update FAO data from 1961-2022 (2023-2025 extrapolated)\n•\tExtension of the database to year 2025\n•\tMore input on sub-national level for cropland and grazing land\n•\tnetCDF added as output format",
+    "Discipline": [
+        "Natural Sciences - Earth and related environmental sciences (1.5)"
+    ],
+    "Version": "1.0",
+    "Language": "en - English",
+    "Keyword": [
+        "land use",
+        "population",
+        "cropland",
+        "pasture"
+    ],
+    "Retention_Period": 10,
+    "Data_Type": "Dataset",
+    "Data_Classification": "Public",
+    "Creator": [
+        {
+            "Name": {
+                "Given_Name": "Kees",
+                "Family_Name": "Klein Goldewijk"
+            },
+            "Affiliation": [
+                {
+                    "Affiliation_Name": "Utrecht University",
+                    "Affiliation_Identifier": "https://ror.org/04pp8hn57"
+                }
+            ],
+            "Person_Identifier": [
+                {
+                    "Name_Identifier_Scheme": "ORCID",
+                    "Name_Identifier": "https://orcid.org/0000-0003-2714-7507"
+                }
+            ]
+        }
+    ],
+    "Contributor": [
+        {
+            "Name": {
+                "Given_Name": "Arthur",
+                "Family_Name": "Beusen"
+            },
+            "Contributor_Type": "DataManager",
+            "Affiliation": [
+                {
+                    "Affiliation_Name": "pbl",
+                    "Affiliation_Identifier": "https://ror.org/052x1hs80"
+                }
+            ],
+            "Person_Identifier": [
+                {
+                    "Name_Identifier_Scheme": "ORCID",
+                    "Name_Identifier": "https://orcid.org/0000-0003-0104-8615"
+                }
+            ]
+        }
+    ],
+    "Data_Access_Restriction": "Open - freely retrievable",
+    "License": "Creative Commons Attribution 4.0 International Public License"
+}

@@ -13,7 +13,7 @@ export interface ResearchHierarchy {
   id: string;
   version: string;
   status: 'research_framework';
-  index_design: { status: 'not_computed'; note: string; requirements: string[] };
+  index_design: { status: 'not_computed' | 'pilot'; note: string; requirements: string[] };
   domains: Array<{
     id: string; label: string; role: 'index_candidate' | 'context';
     subdomains: Array<{ id: string; label: string; indicators: ResearchIndicator[] }>;
@@ -45,7 +45,7 @@ export function validateResearchHierarchy(hierarchy: ResearchHierarchy): void {
       }
     }
   }
-  if (hierarchy.index_design.status !== 'not_computed') throw new Error('No index calculation contract is published');
+  if (!['not_computed','pilot'].includes(hierarchy.index_design.status)) throw new Error('No index calculation contract is published');
 }
 
 export interface HistoricalResearchClaim extends EvidenceClaim {

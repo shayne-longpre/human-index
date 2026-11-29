@@ -68,6 +68,7 @@ import {
 } from './viewState';
 
 const MapView = lazy(() => import('./components/MapView').then((module) => ({ default: module.MapView })));
+const ProgressPanel = lazy(() => import('./components/ProgressPanel'));
 const ResearchPage = import.meta.env.DEV
   ? lazy(() => import('./components/ResearchPage').then((module) => ({ default: module.ResearchPage })))
   : null;
@@ -307,7 +308,7 @@ export function App() {
     () => release?.manifest.metrics.find((candidate) => candidate.id === metricId) ?? null,
     [metricId, release],
   );
-  const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(null);
+  const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('evidence'));
   const currentDataset = metricDatasets[metricDataKey];
   const conditionData = currentDataset && 'kind' in currentDataset && currentDataset.kind === 'condition_evidence' ? currentDataset : null;
   const conditionRows = useMemo(() => conditionData ? selectConditions(conditionData, year) : [], [conditionData, year]);
@@ -631,7 +632,7 @@ export function App() {
                   pushViewHistory(); setPlaying(false); setMetricId(event.target.value as MvpMetricId);
                 }}>
                   <optgroup label="Core Atlas signals">{release.manifest.metrics.filter(c => !c.id.startsWith('condition:')).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</optgroup>
-                  {Object.entries({health:'Health and nutrition',economics:'Food and resources',rights:'Rights and institutions',basic_services:'Basic services',population:'Population context',conflict:'Conflict',religious_context:'Religious context'}).map(([domain,label]) => <optgroup key={domain} label={`${label} · source evidence`}>{(release.manifest.condition_evidence ?? []).filter(c => c.domain === domain).map(c => <option key={c.metric_id} value={c.metric_id}>{c.label}</option>)}</optgroup>)}
+                  {Object.entries({index:'Human Progress',health:'Health and nutrition',economics:'Food and resources',rights:'Rights and institutions',basic_services:'Basic services',population:'Population context',conflict:'Conflict',religious_context:'Religious context'}).map(([domain,label]) => <optgroup key={domain} label={`${label} · source evidence`}>{(release.manifest.condition_evidence ?? []).filter(c => c.domain === domain).map(c => <option key={c.metric_id} value={c.metric_id}>{c.label}</option>)}</optgroup>)}
                 </select>
               </label>
               <small>{formatAstronomicalYear(metric.available_years[0])}–{formatAstronomicalYear(metric.available_years.at(-1) ?? metric.available_years[0])} · source coverage varies by place</small>
@@ -673,7 +674,7 @@ export function App() {
           <Suspense fallback={<div className="map-loading" role="status"><span className="loading-mark" aria-hidden="true" />Loading map renderer…</div>}>
             <MapView
               evidencePoints={conditionPoints}
-              onEvidenceSelect={(id) => { setSelectedEvidenceId(id); document.getElementById('condition-title')?.scrollIntoView({ block: 'start' }); }}
+              onEvidenceSelect={(id) => { setSelectedEvidenceId(id); document.getElementById(metric.id === 'condition:progress_pilot' ? 'index-breakdown' : 'condition-title')?.scrollIntoView({ block: 'start' }); }}
               geometry={release.geometry}
               metricId={metric.id}
               metricLabel={metric.label}
@@ -863,6 +864,7 @@ export function App() {
           ) : null}
         </section>
 
+        {metric.id === 'condition:progress_pilot' && release.manifest.progress_pilot && <Suspense fallback={<p>Loading index…</p>}><ProgressPanel manifest={release.manifest} year={year} selected={selectedEvidenceId} onSelect={setSelectedEvidenceId}/></Suspense>}
         {conditionData ? <ConditionEvidence key={metric.id} data={conditionData} rows={conditionRows} year={year} selectedId={selectedEvidenceId} onSelect={setSelectedEvidenceId} /> : metric.id === 'population_total' ? (
           <PopulationTimeline
             summaries={release.population.summaries}

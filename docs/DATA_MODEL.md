@@ -2,6 +2,10 @@
 
 Version: proposed 0.1. Scientific contracts are release requirements; implementation details may be simplified where they preserve meaning.
 
+## R21 index and historical categories
+
+The pilot groups nine exact-year components into four domains. Its bundle records the chosen weights, component values, missing-weight bounds, source scenarios, eligible cohort and annual resident weights. Historical categorical inferences require input record IDs, versioned rules, parameters and pinned artifacts. The temporal basis `atlas_inferred_interval` marks a bounded estimated category between source observations. The field `period_summary` retains a study or polity period even when the UI selects a year inside it. [Recipe and denominator matrix](HUMAN_PROGRESS_PILOT.md)
+
 ## 1. Independent records
 
 Maintain these logical tables, even if several are initially stored in one small file:

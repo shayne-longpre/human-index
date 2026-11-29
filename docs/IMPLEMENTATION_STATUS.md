@@ -2,7 +2,11 @@
 
 Updated: 2026-11-28
 
-## Current release r18 — historical taxonomy and additional rights evidence
+## Current release r21
+
+The four-domain pilot and historical evidence are available in Atlas. The report documents eligibility, actual geographic coverage, release verification and open research questions. [Pilot methods and data](HUMAN_PROGRESS_PILOT.md)
+
+## Release r18 — historical taxonomy and additional rights evidence
 
 R18 preserves all 594 r17 artifacts and adds eight: three V-Dem rights tables
 with CSVs, a new life-expectancy summary artifact, and the research hierarchy.

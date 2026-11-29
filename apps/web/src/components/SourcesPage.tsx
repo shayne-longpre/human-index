@@ -7,7 +7,7 @@ import { ledgerProgress, productInRelease, type LedgerIndicator, type SourceProd
 
 const registry = new Map(sourceRegistry.sources.map(s => [s.id, s]));
 export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
-  const tree = ['2.0.0','3.0.0'].includes(manifest.research_hierarchy?.version ?? '') ? manifest.research_hierarchy! : fallbackHierarchy;
+  const tree = ['2.0.0','3.0.0','4.0.0'].includes(manifest.research_hierarchy?.version ?? '') ? manifest.research_hierarchy! : fallbackHierarchy;
   const [query, setQuery] = useState('');
   const [domain, setDomain] = useState('all');
   const [gapsOnly, setGapsOnly] = useState(false);
@@ -18,7 +18,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
   const toggle = (id: string) => setExpanded(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const visible = useMemo(() => tree.domains.filter(d => domain === 'all' || d.id === domain).map(d => ({ ...d,
     subdomains: d.subdomains.map(s => ({ ...s, indicators: (s.indicators as LedgerIndicator[]).filter(i => {
-      const sourceNames = i.source_ids.map(id => registry.get(id)?.label ?? id).join(' ');
+      const sourceNames = i.source_ids.map(id => sourceLabel(id,manifest)).join(' ');
       return `${d.label} ${s.label} ${i.label} ${sourceNames}`.toLowerCase().includes(query.toLowerCase()) && (!gapsOnly || !ledgerProgress(i, manifest).complete);
     }) })).filter(s => s.indicators.length),
   })).filter(d => d.subdomains.length), [tree, domain, query, gapsOnly, manifest]);
@@ -29,7 +29,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
       <p>One research tree. Expand a measure to see its taxonomy, sources, coverage and synthesis.</p></div>
       <div className="ledger-tally"><strong>{complete}<span> / {all.length}</span></strong><span>measures with every selected source product in release</span><small>{some} have some evidence · {all.length - some} await integration or source selection</small></div>
     </header>
-    <p className="ledger-explainer">“In release” means the specified data product is published, not that every place and year is known. A ✓ is a delivery check, not an evidence-quality score. Domain indices are planned; no composite scores have been calculated.</p>
+    <p className="ledger-explainer">“In release” means the specified data product is published, not that every place and year is known. A ✓ is a delivery check, not an evidence-quality score. {manifest.progress_pilot ? <a href={`?metric=condition:progress_pilot&year=2023&release=${manifest.release_id}`}>Explore the four-domain Human Progress pilot ↗</a> : 'Domain indices are planned; no composite scores have been calculated.'}</p>
     <div className="ledger-toolbar">
       <label>Find a measure or source<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Life expectancy, justice, Seshat…" /></label>
       <label>Data vertical<select value={domain} onChange={e => setDomain(e.target.value)}><option value="all">All verticals</option>{tree.domains.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}</select></label>
@@ -44,7 +44,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
         const leaves = d.subdomains.flatMap(s => s.indicators);
         const ready = leaves.filter(i => ledgerProgress(i, manifest).complete).length;
         return <Fragment key={d.id}>
-          <tr className="ledger-domain"><th scope="row"><TreeButton label={d.label} open={open(d.id)} onClick={() => toggle(d.id)} /></th><td>{d.role === 'context' ? 'Descriptive context' : 'Future domain index'}<small>{leaves.length} measures · {d.subdomains.length} research areas</small></td><td>{ready} / {leaves.length} selected products complete</td><td colSpan={2}><span className="ledger-progress" role="img" aria-label={`${ready} of ${leaves.length} measures complete`}><span style={{width:`${100*ready/leaves.length}%`}}/></span></td></tr>
+          <tr className="ledger-domain"><th scope="row"><TreeButton label={d.label} open={open(d.id)} onClick={() => toggle(d.id)} /></th><td>{d.role === 'context' ? 'Descriptive context' : manifest.progress_pilot ? 'Research domain' : 'Future domain index'}<small>{leaves.length} measures · {d.subdomains.length} research areas</small></td><td>{ready} / {leaves.length} selected products complete</td><td colSpan={2}><span className="ledger-progress" role="img" aria-label={`${ready} of ${leaves.length} measures complete`}><span style={{width:`${100*ready/leaves.length}%`}}/></span></td></tr>
           {open(d.id) ? d.subdomains.map(s => <Fragment key={s.id}>
             <tr className="ledger-subdomain"><th scope="row"><TreeButton label={s.label} open={open(s.id)} onClick={() => toggle(s.id)} /></th><td colSpan={4}>{s.indicators.length} measures</td></tr>
             {open(s.id) ? s.indicators.map(i => {
@@ -64,9 +64,9 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
                   <tr className="ledger-detail"><td colSpan={5}>
                     <div className="ledger-detail-grid"><div><strong>Taxonomy & units</strong>
                       {vocab ? <div className="taxonomy-chips">{vocab.codes.map(c=><span key={c.id}>{c.label}</span>)}</div> : null}
-                      {metrics.map(m=><p key={m.id}><a href={`?metric=${encodeURIComponent(m.id)}&year=${m.available_years.at(-1)}&release=${manifest.release_id}`}>{m.label} ↗</a><small>{m.unit}</small>{m.category_labels ? Object.values(m.category_labels).join(' · ') : m.display_scale.bins ? `Display boundaries: ${m.display_scale.bins.join(' / ')}. Bins are presentation, not inferred categories.` : 'Continuous source values; no additional Atlas buckets.'}</p>)}
+                      {metrics.map(m=><p key={m.id}><a href={`?metric=${encodeURIComponent(m.id)}&year=${m.available_years.at(-1)}&release=${manifest.release_id}`}>{m.label} ↗</a><small>{m.unit}</small>{m.category_labels ? Object.values(m.category_labels).join(' · ') : m.display_scale.bins ? `Display boundaries: ${m.display_scale.bins.join(' / ')}. Bins are presentation, not inferred categories.` : vocab ? 'Source values retain their original units.' : 'Continuous source values.'}</p>)}
                       {!vocab && !metrics.length ? <p>{native.length ? 'Source-native units and categories are preserved in each linked data product.' : 'Detailed coding scheme and evidence still to be completed.'}</p> : null}
-                    </div><div><strong>How it contributes</strong><p>{i.synthesis ?? tree.index_design.note}</p><p>{i.gap_note ?? 'No imputation or composite weighting is implied by this hierarchy.'}</p><small>Missing ≠ absent ≠ not applicable ≠ uncertain ≠ disputed. No score is computed from this row.</small></div></div>
+                    </div><div><strong>How it contributes</strong><p>{i.synthesis ?? tree.index_design.note}</p><p>{i.gap_note ?? 'No imputation or composite weighting is implied by this hierarchy.'}</p><small>Missing ≠ absent ≠ not applicable ≠ uncertain ≠ disputed. Source coverage is specific to each measure.</small></div></div>
                   </td></tr>
                   {p.products.map(product=><SourceRow key={product.source_id} product={product} manifest={manifest}/>)}
                 </> : null}
@@ -77,7 +77,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
       })}</tbody>
     </table></div>
     {!visible.length ? <p>No matching measures.</p> : null}
-    <details className="ledger-method"><summary>How evidence will become an index</summary><p>{tree.index_design.note}</p><ul>{tree.index_design.requirements.map(r=><li key={r}>{r}</li>)}</ul><p>Original source values remain intact. Derived records carry input IDs, a versioned method, parameters and artifact checksums. Source models, source inferences and Atlas transformations are identified separately. No universal ancient backfill is claimed.</p></details>
+    <details className="ledger-method"><summary>{manifest.progress_pilot ? 'How the pilot combines evidence' : 'How evidence will become an index'}</summary><p>{tree.index_design.note}</p><ul>{tree.index_design.requirements.map(r=><li key={r}>{r}</li>)}</ul><p>Original source values remain intact. Derived records carry input IDs, a versioned method, parameters and artifact checksums. Source models, source inferences and Atlas transformations are identified separately. No universal ancient backfill is claimed.</p></details>
   </main>;
 }
 function TreeButton({label,open,onClick}:{label:string;open:boolean;onClick:()=>void}) { return <button className="tree-button" aria-expanded={open} onClick={onClick}><span aria-hidden="true">{open?'−':'+'}</span>{label}</button>; }

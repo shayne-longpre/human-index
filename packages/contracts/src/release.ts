@@ -634,6 +634,7 @@ export function validatePopulationSurfaceDataset(
 
 export interface AtlasReleaseManifest {
   condition_evidence?: import('./conditions').ConditionReference[];
+  progress_pilot?: { data_file: string; history_file: string; version: string };
   research_hierarchy?: import('./researchHierarchy').ResearchHierarchy;
   schema_version: string;
   release_id: string;
@@ -1053,6 +1054,15 @@ export function validatePublishedMetrics(metrics: readonly PublishedMetric[]): v
 export function validateAtlasReleaseManifest(manifest: AtlasReleaseManifest): void {
   validatePublishedMetrics(manifest.metrics);
   if (manifest.research_hierarchy) validateResearchHierarchy(manifest.research_hierarchy);
+
+  const pilot = manifest.progress_pilot;
+  if (pilot && (!pilot.version || !manifest.artifacts[pilot.data_file] || !manifest.artifacts[pilot.history_file]
+    || !manifest.metrics.some(m => m.id === 'condition:progress_pilot'))) {
+    throw new Error('Incomplete progress pilot release');
+  }
+  if ((manifest.research_hierarchy?.index_design.status === 'pilot') !== Boolean(pilot)) {
+    throw new Error('Pilot hierarchy and data reference disagree');
+  }
 
   const uniqueIds = (kind: string, ids: readonly string[]): Set<string> => {
     const result = new Set(ids);

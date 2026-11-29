@@ -68,6 +68,7 @@ function EvidenceDetail({ data, row, support, onClose }: { data: ConditionDatase
     <h3>{support.label} · {conditionValue(data, row)}</h3>
     <p>{conditionDate(row)} · {row.evidence_kind.replaceAll('_', ' ')} · {row.status}</p>
     {row.lower != null || row.upper != null ? <p>Source/reporting bounds: {row.lower ?? 'not supplied'} to {row.upper ?? 'not supplied'}. See the source’s interval meaning below.</p> : null}
+    {typeof row.attributes.atlas_category === 'string' && <p>Atlas category · <strong>{row.attributes.atlas_category}</strong></p>}
     <p>{support.placement_note}</p>
     <p><a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a> · {source.citation}</p>
     <small>{source.license}</small>
