@@ -56,7 +56,7 @@ The largest remaining gap for a 12,000-year series is a population sampling fram
 
 ## Reading a pilot view
 
-A shared modern view preserves the region, territory selection and domain weights. The map uses equal weights and the breakdown labels the selected scenario. The JSON breakdown and the exact-view bundle record the same summary. Reference residents and residents with a calculable score are separate counts. For an incomplete territory the latter is zero, even when its population is known.
+A shared modern view preserves the region, territory selection and domain weights. The map, evidence table and breakdown select the same published weight scenario. Each marker shows the score for its territory and year on a fixed 0–100 scale. Selecting a region limits visible markers to its territories. The regional score is the population-weighted mean for the fixed cohort. The JSON breakdown and the exact-view bundle record the same summary. Reference residents and residents with a calculable score are separate counts. For an incomplete territory the latter is zero, even when its population is known.
 
 In historical views a source can supply a range or a single bound without a point estimate. A separate map symbol identifies these records, and the evidence table shows the published bounds. The estimates switch also governs Atlas temporal lifespan inferences. The historical case filters stay selected when a year has no matches.
 

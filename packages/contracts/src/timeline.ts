@@ -13,8 +13,8 @@ import type {
 export function buildEvidenceTimelineYears(
   manifest: AtlasReleaseManifest,
   historicalContext: HistoricalContextIndex,
-  historicalCities: HistoricalCityDataset,
-  cityCompanions: readonly HistoricalCityDataset[] = [],
+  historicalCities: Pick<HistoricalCityDataset, 'years'>,
+  cityCompanions: ReadonlyArray<Pick<HistoricalCityDataset, 'years'>> = [],
 ): number[] {
   const policy = manifest.population_surfaces.interpolation;
   const gridYears = manifest.population_surfaces.snapshots

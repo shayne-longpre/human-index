@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { formatAstronomicalYear, type AtlasReleaseManifest, type PopulationSurfaceDataset, type PopulationSurfaceReference, type SurfaceSelection } from '@atlas/contracts';
 import { formatInteger, formatPeople } from '../format';
-import { releaseRoot } from '../data';
+import { artifactUrl } from '../data';
 import type { PopulationSurfaceCell } from './MapView';
 import { downloadJson, gridExport } from '../downloads';
 
@@ -87,8 +87,8 @@ export function PopulationSurfacePanel({ manifest, year, sourceId, onSourceChang
                 </div> : null}
                 <div className="surface-actions">
                   {reference ? <>
-                    <a href={`${releaseRoot}/${reference.download_file}`} download>Download all covered bins · {reference.download_file.endsWith('.gz') ? 'CSV.gz' : 'CSV'}</a>
-                    <a href={`${releaseRoot}/${reference.data_file}`} download>Download grid and audit · JSON</a>
+                    <a href={artifactUrl(reference.download_file)} download>Download all covered bins · {reference.download_file.endsWith('.gz') ? 'CSV.gz' : 'CSV'}</a>
+                    <a href={artifactUrl(reference.data_file)} download>Download grid and audit · JSON</a>
                   </> : <button type="button" onClick={() => {
                     setExportError(null);
                     void gridExport(dataset).then((payload) => downloadJson(payload, `atlas-hyde-interpolated-${year}.json`))

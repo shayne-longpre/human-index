@@ -1,3 +1,4 @@
+import releases from '../releases.json';
 import { validateAtlasReleaseManifest, decodeConditionGrid, validateConditionDataset, type ConditionGrid, type ConditionDataset } from '@atlas/contracts';
 import { decodeConflictEventRow, validateAncientPlaceDataset, validateConflictEventYearDataset, validateConflictEvidenceDataset, validateEconomicEvidenceDataset, validateHistoricalCityCompanionDataset, validateInstitutionalEvidenceDataset, validateLaborYearDataset, validatePopulationSurfaceDataset } from '@atlas/contracts';
 import type {
@@ -99,6 +100,8 @@ export type MetricDataset = (
   | CoreSignalDataset
   | ConditionDataset) & { temporal_estimates?: TemporalEstimate[] };
 
+export interface CitySeries { data_file: string; years: number[] }
+
 export interface ReleaseBase {
   entities: AtlasEntity[];
   geometry: CountryFeatureCollection;
@@ -106,8 +109,8 @@ export interface ReleaseBase {
   population: PopulationDataset;
   historicalPopulation: HistoricalPopulationDataset;
   historicalContext: HistoricalContextIndex;
-  historicalCities: HistoricalCityDataset;
-  historicalCityCompanions: HistoricalCityDataset[];
+  historicalCities: CitySeries;
+  historicalCityCompanions: CitySeries[];
 }
 
 export interface ReconciliationDecisionArtifact {
@@ -122,11 +125,19 @@ export interface ReconciliationDecisionArtifact {
   [key: string]: unknown;
 }
 
-const currentRelease = 'atlas-mvp-2026-11-28-r22';
+declare const __ATLAS_SEPARATE_FILES__: Record<string, string[]>;
+declare const __ATLAS_CITY_YEARS__: Record<string, number[]>;
+const currentRelease = releases.current;
 const pinnedRelease = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('release');
-const availableReleases = new Set(['atlas-mvp-2026-11-27-r17', 'atlas-mvp-2026-11-28-r18', 'atlas-mvp-2026-11-28-r19', 'atlas-mvp-2026-11-28-r20', 'atlas-mvp-2026-11-28-r21', currentRelease]);
-export const releaseRoot = `/atlas/releases/${pinnedRelease && availableReleases.has(pinnedRelease) ? pinnedRelease : currentRelease}`;
-export const manifestUrl = `${releaseRoot}/manifest.json`;
+const availableReleases = new Set([currentRelease, ...releases.archives]);
+const selectedRelease = pinnedRelease && availableReleases.has(pinnedRelease) ? pinnedRelease : currentRelease;
+export const manifestUrl = `/atlas/releases/${selectedRelease}/manifest.json`;
+const separateFiles = new Set(__ATLAS_SEPARATE_FILES__[selectedRelease]);
+
+export function artifactUrl(file: string): string {
+  const owner = import.meta.env.PROD && !separateFiles.has(file) ? currentRelease : selectedRelease;
+  return `/atlas/releases/${owner}/${file}`;
+}
 
 async function sha256(bytes: BufferSource): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -137,10 +148,17 @@ export function textChecksum(text: string): Promise<string> {
   return sha256(new TextEncoder().encode(text));
 }
 
-async function getJson<T>(url: string, expectedHash?: string): Promise<T> {
-  const response = await fetch(url);
+async function getJson<T>(url: string, expectedHash?: string, compressedTransport = false): Promise<T> {
+  const response = await fetch(compressedTransport ? url + '.gzip' : url);
   if (!response.ok) throw new Error(`Could not load ${url} (${response.status})`);
-  const bytes = await response.arrayBuffer();
+  let bytes = await response.arrayBuffer();
+  if (compressedTransport) {
+    // Some hosts declare the sidecar as HTTP gzip, so fetch already returns GeoJSON bytes.
+    const header = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength));
+    if (header[0] === 0x1f && header[1] === 0x8b) {
+      bytes = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    }
+  }
   if (expectedHash && await sha256(bytes) !== expectedHash) {
     throw new Error(`Artifact checksum mismatch: ${url}`);
   }
@@ -173,7 +191,7 @@ export async function loadReleaseArtifact<T>(file: string): Promise<T> {
   const manifest = await loadReleaseManifest();
   const hash = manifest.artifacts[file]?.sha256;
   if (!hash) throw new Error(`No published checksum for ${file}`);
-  return getJson<T>(`${releaseRoot}/${file}`, hash);
+  return getJson<T>(artifactUrl(file), hash, import.meta.env.PROD && file.endsWith('.geojson'));
 }
 
 let baseRequest: Promise<ReleaseBase> | undefined;
@@ -186,19 +204,16 @@ export function loadReleaseBase(): Promise<ReleaseBase> {
 
 async function readReleaseBase(): Promise<ReleaseBase> {
   const manifest = await loadReleaseManifest();
-  const [entityPayload, geometry, population, historicalPopulation, historicalContext, historicalCities, historicalCityCompanions] = await Promise.all([
+  const [entityPayload, geometry, population, historicalPopulation, historicalContext] = await Promise.all([
     loadReleaseArtifact<{ entities: AtlasEntity[] }>('entities.json'),
     loadReleaseArtifact<CountryFeatureCollection>('countries.geojson'),
     loadReleaseArtifact<PopulationDataset>('population.json'),
     loadReleaseArtifact<HistoricalPopulationDataset>(manifest.deep_time_population.data_file),
     loadReleaseArtifact<HistoricalContextIndex>(manifest.historical_context.index_file),
-    loadReleaseArtifact<HistoricalCityDataset>(manifest.historical_cities.data_file),
-    Promise.all((manifest.historical_city_companions ?? []).map((item) => loadReleaseArtifact<HistoricalCityDataset>(item.data_file)
-      .then((dataset) => {
-        validateHistoricalCityCompanionDataset(dataset, item);
-        return dataset;
-      }))),
   ]);
+  const citySeries = ({data_file}: { data_file: string }): CitySeries => ({
+    data_file, years: __ATLAS_CITY_YEARS__[manifest.artifacts[data_file].sha256],
+  });
   return {
     entities: entityPayload.entities,
     geometry,
@@ -206,9 +221,22 @@ async function readReleaseBase(): Promise<ReleaseBase> {
     population,
     historicalPopulation,
     historicalContext,
-    historicalCities,
-    historicalCityCompanions,
+    historicalCities: citySeries(manifest.historical_cities),
+    historicalCityCompanions: (manifest.historical_city_companions ?? []).map(citySeries),
   };
+}
+
+const cityCache = new Map<string, Promise<HistoricalCityDataset>>();
+export function loadCitySeries(manifest: AtlasReleaseManifest, file: string) {
+  const cached = cityCache.get(file);
+  if (cached) return cached;
+  const request = loadReleaseArtifact<HistoricalCityDataset>(file).then(dataset => {
+    const companion = manifest.historical_city_companions?.find(ref => ref.data_file === file);
+    if (companion) validateHistoricalCityCompanionDataset(dataset, companion);
+    return dataset;
+  }).catch(error => { cityCache.delete(file); throw error; });
+  cityCache.set(file, request);
+  return request;
 }
 
 const laborCache = new Map<string, Promise<{ dictionary: LaborDictionary; dataset: LaborYearDataset }>>();
@@ -279,11 +307,11 @@ export function loadMetricData(
 export function downloadUrl(metric: PublishedMetric, manifest: AtlasReleaseManifest, year: number): string {
   const reference = manifest.condition_evidence?.find(r => r.metric_id === metric.id);
   const file = reference?.year_files?.[String(year)]?.download_file ?? metric.download_file;
-  return `${releaseRoot}/${file}`;
+  return artifactUrl(file);
 }
 
 export function historicalPopulationDownloadUrl(manifest: AtlasReleaseManifest): string {
-  return `${releaseRoot}/${manifest.deep_time_population.download_file}`;
+  return artifactUrl(manifest.deep_time_population.download_file);
 }
 
 const surfaceCache = new Map<string, Promise<PopulationSurfaceDataset>>();
@@ -418,8 +446,4 @@ export function loadHistoricalSnapshot(
   );
   historicalSnapshotCache.set(reference.file, pending);
   return pending;
-}
-
-export function prefetchHistoricalSnapshot(reference: HistoricalContextSnapshotReference | undefined): void {
-  if (reference) void loadHistoricalSnapshot(reference).catch(() => undefined);
 }

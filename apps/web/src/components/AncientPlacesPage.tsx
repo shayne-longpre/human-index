@@ -1,6 +1,6 @@
 import { type AncientPlaceDataset, type AtlasReleaseManifest } from '@atlas/contracts';
 import { useEffect, useMemo, useState } from 'react';
-import { loadAncientPlaces, releaseRoot } from '../data';
+import { loadAncientPlaces, artifactUrl } from '../data';
 
 type SourceRow = AncientPlaceDataset['rows'][number];
 const field = (row: SourceRow, index: number) => String(row[index] ?? '');
@@ -70,7 +70,7 @@ export function AncientPlacesPage({ manifest }: { manifest: AtlasReleaseManifest
     <p className="economics-caution">No place, name, or location is projected onto the Atlas timeline or used as a polity-border source. Missing coordinates remain unlocated; rough representatives are not exact sites. Pleiades IDs, not matching names, join these three exports.</p>
     <section className="economics-table-section" aria-labelledby="places-table-title">
       <div className="economics-table-heading"><div><span className="eyebrow">Source-native gazetteer</span><h2 id="places-table-title">Pleiades places</h2></div>
-        <div><a href={`${releaseRoot}/${reference.files.places.download_file}`} download>Places CSV.gz ↓</a> · <a href={`${releaseRoot}/${reference.files.names.download_file}`} download>Names CSV.gz ↓</a> · <a href={`${releaseRoot}/${reference.files.location_points.download_file}`} download>Points CSV.gz ↓</a></div></div>
+        <div><a href={artifactUrl(reference.files.places.download_file)} download>Places CSV.gz ↓</a> · <a href={artifactUrl(reference.files.names.download_file)} download>Names CSV.gz ↓</a> · <a href={artifactUrl(reference.files.location_points.download_file)} download>Points CSV.gz ↓</a></div></div>
       <label className="economics-search">Find place ID, title, or recorded name<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Pleiades records" /></label>
       {error ? <p role="alert">{error}</p> : !datasets ? <p role="status">Loading Pleiades places, names, and locations…</p> : <>
         <p>{matches.length.toLocaleString()} matching places. Showing the first {Math.min(matches.length, 100).toLocaleString()}; downloads contain all rows and the published fields, with original row locators. Full upstream exports remain outside Git.</p>

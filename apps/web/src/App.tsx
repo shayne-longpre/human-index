@@ -3,14 +3,6 @@ import type { AtlasReleaseManifest } from '@atlas/contracts';
 import { loadReleaseManifest } from './data';
 import { ReleaseShell, ReleaseStatus } from './components/ReleaseShell';
 
-import { ReviewPage } from './components/ReviewPage';
-import { EconomicsPage } from './components/EconomicsPage';
-import { InstitutionsPage } from './components/InstitutionsPage';
-import { ConflictPage } from './components/ConflictPage';
-import { ConflictEventsPage } from './components/ConflictEventsPage';
-import { LaborPage } from './components/LaborPage';
-import { AncientPlacesPage } from './components/AncientPlacesPage';
-
 const AtlasPage = lazy(() => import('./AtlasPage').then((module) => ({ default: module.AtlasPage })));
 const SourcesPage = lazy(() =>
   import('./components/SourcesPage').then((module) => ({ default: module.SourcesPage })),
@@ -22,13 +14,21 @@ const ResearchPage = import.meta.env.DEV
 
 const referencePages = {
   sources: SourcesPage,
-  review: ReviewPage,
-  economics: EconomicsPage,
-  institutions: InstitutionsPage,
-  conflict: ConflictPage,
-  events: ConflictEventsPage,
-  labor: LaborPage,
-  places: AncientPlacesPage,
+  review: lazy(() => import('./components/ReviewPage').then((m) => ({ default: m.ReviewPage }))),
+  economics: lazy(() =>
+    import('./components/EconomicsPage').then((m) => ({ default: m.EconomicsPage })),
+  ),
+  institutions: lazy(() =>
+    import('./components/InstitutionsPage').then((m) => ({ default: m.InstitutionsPage })),
+  ),
+  conflict: lazy(() => import('./components/ConflictPage').then((m) => ({ default: m.ConflictPage }))),
+  events: lazy(() =>
+    import('./components/ConflictEventsPage').then((m) => ({ default: m.ConflictEventsPage })),
+  ),
+  labor: lazy(() => import('./components/LaborPage').then((m) => ({ default: m.LaborPage }))),
+  places: lazy(() =>
+    import('./components/AncientPlacesPage').then((m) => ({ default: m.AncientPlacesPage })),
+  ),
   research: ResearchPage,
 };
 

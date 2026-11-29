@@ -1,6 +1,6 @@
 import { formatAstronomicalYear, type AtlasReleaseManifest, type EconomicEvidenceDataset } from '@atlas/contracts';
 import { useEffect, useMemo, useState } from 'react';
-import { loadEconomicDataset, releaseRoot } from '../data';
+import { loadEconomicDataset, artifactUrl } from '../data';
 
 const count = (value: number) => new Intl.NumberFormat('en-US').format(value);
 const formatValue = (value: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(value);
@@ -92,7 +92,7 @@ export function EconomicsPage({ manifest }: { manifest: AtlasReleaseManifest }) 
       </section>
       <p className="economics-caution">{dataset?.source_note ?? reference.support_type} These source supports do not inherit the historical borders on the Atlas map.</p>
       <section className="economics-table-section" aria-labelledby="economics-table-title">
-        <div className="economics-table-heading"><div><span className="eyebrow">Evidence table</span><h2 id="economics-table-title">{survey ? 'National survey records' : 'Source supports'} at {formatAstronomicalYear(year)}</h2></div><a href={`${releaseRoot}/${reference.download_file}`} download>{survey ? 'Download all source rows, including subnational ↓' : 'Download all source rows, including unknowns ↓'}</a></div>
+        <div className="economics-table-heading"><div><span className="eyebrow">Evidence table</span><h2 id="economics-table-title">{survey ? 'National survey records' : 'Source supports'} at {formatAstronomicalYear(year)}</h2></div><a href={artifactUrl(reference.download_file)} download>{survey ? 'Download all source rows, including subnational ↓' : 'Download all source rows, including unknowns ↓'}</a></div>
         <label className="economics-search">Find a country, territory, or code<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search source supports" /></label>
         {error ? <p role="alert">{error}</p> : !dataset ? <p role="status">Loading and checking source rows…</p> : (
           <div className="economics-table-scroll" role="region" aria-label="Economic source observations" tabIndex={0}>

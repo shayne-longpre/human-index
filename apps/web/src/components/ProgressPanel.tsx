@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatAstronomicalYear as date, type AtlasReleaseManifest } from '@atlas/contracts';
-import { releaseRoot } from '../data';
+import { artifactUrl } from '../data';
 import { downloadJson } from '../downloads';
 import { HistoricalCoverage } from './HistoricalCoverage';
 import type { CoverageSelection } from '../representation';
@@ -301,7 +301,7 @@ export default function ProgressPanel({
                         : ''}
                     </small>
                   )}
-                  <a href={`${releaseRoot}/${pilot.files[k]}`}>Source artifact ↓</a>
+                  <a href={artifactUrl(pilot.files[k])}>Source artifact ↓</a>
                 </p>
               );
             })}
@@ -313,8 +313,8 @@ export default function ProgressPanel({
         <p>{trend.map((t) => `${t.year} · ${t.score === null ? 'gap' : format(t.score)}`).join('　')}</p>
       </details>
       <p>
-        The map displays equal weights. The breakdown and export use the selected weights. Missing inputs
-        give a range of possible scores. Original study intervals are retained separately.
+        Map markers show individual territories under the selected weights. The regional breakdown combines
+        the fixed cohort by resident population. Missing inputs give a range of possible scores.
       </p>
       <button onClick={save}>Export index breakdown</button>
     </section>

@@ -6,7 +6,7 @@ import { formatAstronomicalYear, type ConditionDataset, type ConditionObservatio
 export interface EvidencePoint { id: string; point: [number, number]; label: string; value: number | null; color?: Rgba; boundsOnly?: boolean; gridDegrees?: 1; text: string }
 export function conditionValue(data: ConditionDataset, row: ConditionObservation): string {
   if (row.category != null) return data.category_labels?.[row.category] ?? row.category;
-  if (row.value != null) return data.category_labels?.[String(row.value)] ?? `${row.value.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${data.unit}`;
+  if (row.value != null) return data.category_labels?.[String(row.value)] ?? `${row.value.toLocaleString(undefined, { maximumFractionDigits: data.metric_id === 'condition:progress_pilot' ? 1 : 3 })} ${data.unit}`;
   if (row.lower != null && row.upper != null) return `${row.lower.toLocaleString()}–${row.upper.toLocaleString()} ${data.unit}`;
   if (row.lower != null) return `At least ${row.lower.toLocaleString()} ${data.unit}`;
   if (row.upper != null) return `At most ${row.upper.toLocaleString()} ${data.unit}`;

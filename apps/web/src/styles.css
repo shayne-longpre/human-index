@@ -227,7 +227,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .context-toggle-active { color: var(--gold); border-color: rgba(241,207,124,.35); }
 
-.map-shell, .map-canvas { position: absolute; inset: 0; }
+.map-shell, .map-shell > .map-canvas { position: absolute; inset: 0; }
 .map-canvas { background: #071411; }
 .map-canvas canvas { outline: none; }
 .map-reset {
@@ -299,9 +299,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   text-transform: uppercase;
 }
 .map-loading .loading-mark { width: 22px; height: 22px; margin: 0; }
-.maplibregl-ctrl-group { border-radius: 2px; background: rgba(10,29,24,.9); box-shadow: none; }
-.maplibregl-ctrl-group button + button { border-top-color: var(--line); }
-.maplibregl-ctrl button .maplibregl-ctrl-icon { filter: invert(1); opacity: .75; }
+.map-shell .maplibregl-ctrl-group { border-radius: 2px; background: rgba(10,29,24,.9); box-shadow: none; }
+.map-shell .maplibregl-ctrl-group button + button { border-top-color: var(--line); }
+.map-shell .maplibregl-ctrl button .maplibregl-ctrl-icon { filter: invert(1); opacity: .75; }
 
 .legend {
   position: absolute;

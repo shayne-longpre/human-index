@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { AtlasReleaseManifest } from '@atlas/contracts';
+import type { AtlasReleaseManifest, ConditionDataset, ConditionObservation } from '@atlas/contracts';
 import { useReleaseArtifact } from './useReleaseArtifact';
 import { tileOf, type CoverageSelection } from './representation';
 
@@ -51,6 +51,54 @@ export type HistoricalRecord = {
   locator: string;
   source: string;
 };
+
+export const scenarioLabels: Record<Scenario, string> = {
+  equal: 'Equal weights',
+  survival_priority: 'Survival priority',
+};
+
+/** Select the released score field for each territory. Placement and underlying inputs stay source-pinned. */
+export function projectPilotScenario(
+  source: ConditionDataset,
+  rows: ConditionObservation[],
+  pilot: Pilot,
+  manifest: AtlasReleaseManifest,
+  year: number,
+  scenario: Scenario,
+  region: string,
+) {
+  const panelFile = manifest.progress_pilot!.data_file;
+  const parameters = {
+    scenario,
+    domain_weights: pilot.weights[scenario],
+    region,
+    panel_file: panelFile,
+    panel_sha256: manifest.artifacts[panelFile].sha256,
+    recipe: pilot.recipe,
+  };
+  const transform = { id: 'pilot-scenario-selection', version: '1.0.0', parameters };
+  const observations = rows
+    .filter((row) => !region || pilot.entities[row.support_id].region.trim() === region)
+    .map((row) => {
+      const score = pilot.years[String(year)][row.support_id].scores[scenario];
+      const locator = `${panelFile}::years/${year}/${row.support_id}/scores/${scenario}`;
+      return {
+        ...row,
+        value: score.score,
+        status: score.score === null ? ('unknown' as const) : ('known' as const),
+        original_record_locator: locator,
+        attributes: { ...row.attributes, missing_weight_bounds: [score.lower, score.upper] },
+        derivation: {
+          ...transform,
+          input_ids: [locator, ...(row.derivation?.input_ids ?? [])],
+          rationale:
+            'Select the published scenario score and missing-input bounds for this territory and year.',
+        },
+      };
+    });
+  const definition = `${scenarioLabels[scenario]} · ${pilot.weights[scenario].map((w) => w * 100 + '%').join(' / ')} in domain order. Each marker shows one territory. A score requires all nine inputs.`;
+  return { ...source, observations, transform, definition };
+}
 
 function modernBreakdown(
   pilot: Pilot,

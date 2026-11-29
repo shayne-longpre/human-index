@@ -2,7 +2,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { formatAstronomicalYear as date, type AtlasReleaseManifest } from '@atlas/contracts';
 import sourceRegistry from '../../../../data/registry/sources.json';
 import fallbackHierarchy from '../../../../data/registry/research-hierarchy-v3.json';
-import { releaseRoot } from '../data';
+import { artifactUrl } from '../data';
 import { ledgerProgress, productInRelease, type LedgerIndicator, type SourceProduct } from '../sourceLedger';
 
 const registry = new Map(sourceRegistry.sources.map(s => [s.id, s]));
@@ -113,7 +113,7 @@ function SourceRow({product:p,manifest}:{product:SourceProduct;manifest:AtlasRel
   const url=sources[0]?.url ?? entry?.urls[0];
   const files=[...manifest.metrics.filter(m=>p.metric_ids.includes(m.id)),...(manifest.economic_evidence?.datasets ?? []).filter(d=>p.dataset_ids.includes(d.id)),...(manifest.institutional_evidence?.datasets ?? []).filter(d=>p.dataset_ids.includes(d.id))];
   return <tr className="ledger-source"><th scope="row">{url?<a href={url} target="_blank" rel="noreferrer">{sourceLabel(p.source_id,manifest)} ↗</a>:sourceLabel(p.source_id,manifest)}<small>{sources[0]?.license ?? entry?.license ?? 'Terms review outstanding'}</small></th>
-    <td><p>{p.role}</p>{sources.length > 1 ? sources.map(s=><a key={s.id} className="ledger-download" href={s.url} target="_blank" rel="noreferrer">{s.label} · citation ↗</a>) : null}{files.map(f=><a className="ledger-download" key={f.id} href={`${releaseRoot}/${f.download_file}`}>{f.label} · data ↓</a>)}</td>
+    <td><p>{p.role}</p>{sources.length > 1 ? sources.map(s=><a key={s.id} className="ledger-download" href={s.url} target="_blank" rel="noreferrer">{s.label} · citation ↗</a>) : null}{files.map(f=><a className="ledger-download" key={f.id} href={artifactUrl(f.download_file)}>{f.label} · data ↓</a>)}</td>
     <td><small>{p.issue ?? (released ? 'Specified product is published. Geographic, temporal and methodological limits remain explicit.' : !acquired ? 'Acquire and pin this specific data product.' : 'Acquired source; selected measure still needs a validated adapter and release product.')}</small>{!released && !p.issue && entry?.blockers.length ? <details><summary>Open issue</summary><p>{entry.blockers.map(b=>b.replaceAll('_',' ')).join('; ')}</p></details> : null}</td>
     <td><Status yes={acquired}/></td><td><Status yes={released}/></td></tr>;
 }

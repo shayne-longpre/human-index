@@ -1,6 +1,6 @@
 import { formatAstronomicalYear, type AtlasReleaseManifest, type InstitutionalEvidenceDataset } from '@atlas/contracts';
 import { useEffect, useMemo, useState } from 'react';
-import { loadInstitutionalDataset, releaseRoot } from '../data';
+import { loadInstitutionalDataset, artifactUrl } from '../data';
 
 const count = (value: number) => new Intl.NumberFormat('en-US').format(value);
 
@@ -90,7 +90,7 @@ export function InstitutionsPage({ manifest }: { manifest: AtlasReleaseManifest 
     </section>
     <p className="economics-caution">{dataset?.meaning ?? 'Source-native measure.'} A source category of zero is a coded value, not missing evidence. The CSV retains original identifiers, row locators, project and historical-coding flags, and explicit unknown cells.</p>
     <section className="economics-table-section" aria-labelledby="institutions-table-title">
-      <div className="economics-table-heading"><div><span className="eyebrow">Evidence table</span><h2 id="institutions-table-title">V-Dem coding units at {formatAstronomicalYear(year)}</h2></div><a href={`${releaseRoot}/${reference.download_file}`} download>Download all source rows ↓</a></div>
+      <div className="economics-table-heading"><div><span className="eyebrow">Evidence table</span><h2 id="institutions-table-title">V-Dem coding units at {formatAstronomicalYear(year)}</h2></div><a href={artifactUrl(reference.download_file)} download>Download all source rows ↓</a></div>
       <label className="economics-search">Find a source country or code<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search coding units" /></label>
       {error ? <p role="alert">{error}</p> : !dataset ? <p role="status">Loading and checking source rows…</p> : (
         <div className="economics-table-scroll" role="region" aria-label="Institutional source observations" tabIndex={0}>

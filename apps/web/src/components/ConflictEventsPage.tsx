@@ -1,6 +1,6 @@
 import { type AtlasReleaseManifest, type ConflictEventRow } from '@atlas/contracts';
 import { useEffect, useMemo, useState } from 'react';
-import { loadConflictEventYear, releaseRoot } from '../data';
+import { loadConflictEventYear, artifactUrl } from '../data';
 
 const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
 const placePrecision: Record<number, string> = {
@@ -72,7 +72,7 @@ export function ConflictEventsPage({ manifest }: { manifest: AtlasReleaseManifes
     </section>
     <p className="economics-caution">The low, best, and high death fields are three source estimates, not an Atlas confidence interval; {number(reference.nonmonotonic_low_best_high_rows)} event triplets are not even numerically ordered. Source clarity 2 may combine several activities reported only as an aggregate. A missing event is not proof that no violence occurred. No event has been joined to Atlas borders or population.</p>
     <section className="economics-table-section" aria-labelledby="events-table-title">
-      <div className="economics-table-heading"><div><span className="eyebrow">Source-native evidence table</span><h2 id="events-table-title">Events in {year}</h2></div><a href={`${releaseRoot}/${slice.download_file}`} download>Download all {year} records · CSV.gz ↓</a></div>
+      <div className="economics-table-heading"><div><span className="eyebrow">Source-native evidence table</span><h2 id="events-table-title">Events in {year}</h2></div><a href={artifactUrl(slice.download_file)} download>Download all {year} records · CSV.gz ↓</a></div>
       <label className="economics-search">Find source place, party, country, or event ID<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search this year" /></label>
       {error ? <p role="alert">{error}</p> : !rows ? <p role="status">Loading {year} source events…</p> : <>
         <p>Showing the first {number(Math.min(matches.length, 100))} matching records. The CSV contains the complete year, original row locators, date and location precision, representative coordinates, and separate fatality estimates.</p>

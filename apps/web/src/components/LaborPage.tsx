@@ -1,6 +1,6 @@
 import { type AtlasReleaseManifest, type LaborDictionary, type LaborTuple } from '@atlas/contracts';
 import { useEffect, useMemo, useState } from 'react';
-import { loadLaborYear, releaseRoot } from '../data';
+import { loadLaborYear, artifactUrl } from '../data';
 
 function sourceLabel(row: LaborTuple, dictionary: LaborDictionary): string {
   return dictionary.source[`${row[0]}:${row[1]}`] ?? row[1];
@@ -73,7 +73,7 @@ export function LaborPage({ manifest }: { manifest: AtlasReleaseManifest }) {
     <p className="economics-caution">A percentage applies only to its stated area, sex, age band, source, and ICLS definition. An ILO-labelled source row is not presented as a direct national survey. Blank values remain missing. The complete source CSV includes {withheld.toLocaleString()} rows after 2025 for method review; no future rate is called an observation here. No labor row is joined to Atlas borders or population.</p>
     <section className="economics-table-section" aria-labelledby="labor-table-title">
       <div className="economics-table-heading"><div><span className="eyebrow">Source-native evidence table</span><h2 id="labor-table-title">Employment-to-population ratio · {year}</h2></div>
-        <a href={`${releaseRoot}/${table.download_file}`} download>Download complete source table · CSV.gz ↓</a></div>
+        <a href={artifactUrl(table.download_file)} download>Download complete source table · CSV.gz ↓</a></div>
       <label className="economics-search">Find source area, code, or survey<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search this source year" /></label>
       {error ? <p role="alert">{error}</p> : !loaded ? <p role="status">Loading {year} ILOSTAT records…</p> : <>
         <p>{matches.length.toLocaleString()} matching rows. Showing the first {Math.min(matches.length, 100).toLocaleString()}; the source download retains every year and original note field.</p>

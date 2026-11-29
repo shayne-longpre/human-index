@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createReadStream, existsSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { releaseAssets } from './build/releaseAssets';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -11,7 +12,7 @@ export default defineConfig({
   publicDir: path.join(here, 'public'),
   // Ignored research artifacts are inspectable only by a browser on this machine
   // during development. They never enter Vite's public directory or production build.
-  plugins: [react(), {
+  plugins: [react(), releaseAssets(path.join(here, 'public')), {
     name: 'atlas-loopback-research-artifacts',
     apply: 'serve' as const,
     configureServer(server) {
@@ -58,7 +59,6 @@ export default defineConfig({
   build: {
     outDir: path.resolve(here, '../../dist'),
     emptyOutDir: true,
-    sourcemap: true,
   },
   test: {
     environment: 'node',

@@ -1,4 +1,5 @@
-import { useProgressView, type Scenario } from './progress';
+import { useCityPoints } from './useCityPoints';
+import { projectPilotScenario, scenarioLabels, useProgressView, type Scenario } from './progress';
 import { usePopulationCoverage } from './representation';
 import { ConditionEvidence, evidencePoints } from './components/ConditionEvidence';
 import {
@@ -42,8 +43,7 @@ import {
   loadReconciliationDecisions,
   loadReleaseBase,
   manifestUrl,
-  releaseRoot,
-  prefetchHistoricalSnapshot,
+  artifactUrl,
   type HistoricalFeatureCollection,
   type HistoricalProperties,
   type MetricDataset,
@@ -269,23 +269,14 @@ export function AtlasPage() {
     return () => { active = false; };
   }, [historicalEnabled, historicalReference]);
 
-  useEffect(() => {
-    if (!release || !historicalEnabled || !historicalReference) return;
-    const index = release.historicalContext.snapshots.findIndex(
-      (snapshot) => snapshot.file === historicalReference.file,
-    );
-    prefetchHistoricalSnapshot(release.historicalContext.snapshots[index - 1]);
-    prefetchHistoricalSnapshot(release.historicalContext.snapshots[index + 1]);
-  }, [historicalEnabled, historicalReference, release]);
-
   const metric = useMemo(
     () => release?.manifest.metrics.find((candidate) => candidate.id === metricId) ?? null,
     [metricId, release],
   );
   const currentDataset = metricDatasets[metricDataKey];
-  const conditionData = currentDataset && 'kind' in currentDataset && currentDataset.kind === 'condition_evidence' ? currentDataset : null;
-  const conditionRows = useMemo(() => conditionData ? selectConditions(conditionData, year, estimatesEnabled) : [],
-    [conditionData, year, estimatesEnabled]);
+  const publishedCondition = currentDataset && 'kind' in currentDataset && currentDataset.kind === 'condition_evidence' ? currentDataset : null;
+  const publishedRows = useMemo(() => publishedCondition ? selectConditions(publishedCondition, year, estimatesEnabled) : [],
+    [publishedCondition, year, estimatesEnabled]);
   const historicalPilot = metricId === 'condition:progress_pilot'
     && Boolean(release?.manifest.progress_pilot?.representation_file)
     && !metric?.available_years.includes(year);
@@ -294,6 +285,14 @@ export function AtlasPage() {
   );
   const isPilot = metricId === 'condition:progress_pilot';
   const progress = useProgressView(release?.manifest, isPilot, year, selectedEvidenceId, region, scenario, coverageTile, estimatesEnabled, coverage);
+  const modernPilotYear = isPilot && Boolean(metric?.available_years.includes(year));
+  const projection = useMemo(() => {
+    if (!modernPilotYear || !publishedCondition || !release || !progress.pilot || !progress.modern) return null;
+    return projectPilotScenario(publishedCondition, publishedRows, progress.pilot, release.manifest,
+      year, scenario, progress.modern.summary.region);
+  }, [modernPilotYear, publishedCondition, publishedRows, release, progress.pilot, progress.modern, year, scenario]);
+  const conditionData = projection ?? publishedCondition;
+  const conditionRows = modernPilotYear ? projection?.observations ?? [] : publishedRows;
   const conditionPoints = useMemo(() => conditionData ? evidencePoints(conditionData, conditionRows) : [], [conditionData, conditionRows]);
   const supported = conditionData ? conditionRows.some(r => r.status === 'known') : metric?.available_years.includes(year) ?? false;
   const rows = useMemo(
@@ -357,17 +356,8 @@ export function AtlasPage() {
     () => release?.historicalPopulation.observations.find((observation) => observation.year === year) ?? null,
     [release, year],
   );
-  const cityPoints = useMemo<HistoricalCityPoint[]>(() => {
-    if (!release) return [];
-    const datasets = [release.historicalCities, ...release.historicalCityCompanions];
-    const cityById = new Map(datasets.flatMap((dataset) => dataset.cities).map((city) => [city.id, city]));
-    return datasets.flatMap((dataset) => dataset.observations)
-      .filter((observation) => observation.year === year)
-      .flatMap((observation) => {
-        const city = cityById.get(observation.city_id);
-        return city ? [{ city, observation }] : [];
-      });
-  }, [release, year]);
+  const cities = useCityPoints(release, year, citiesEnabled);
+  const cityPoints = cities.points;
 
   const displayedSummary = useMemo(() => {
     if (!metric) return null;
@@ -467,9 +457,9 @@ export function AtlasPage() {
     setShareStatus('idle');
   }, [pinnedSearch]);
 
-  const awaitingEvidence = !currentDataset || Boolean(surfaceSelection && !populationSurface)
+  const awaitingEvidence = !currentDataset || cities.loading || Boolean(cities.error) || Boolean(surfaceSelection && !populationSurface)
     || Boolean(historicalEnabled && historicalReference && historicalSnapshot?.atlas_year !== historicalReference.atlas_year)
-    || Boolean(isPilot && !progress.summary);
+    || Boolean(isPilot && !progress.summary) || (modernPilotYear && !projection);
   const downloadViewBundle = useCallback(async () => {
     if (!release || !metric || awaitingEvidence) return;
     setBundleStatus('building');
@@ -503,6 +493,7 @@ export function AtlasPage() {
         reconciliationDecisions: decisions,
       });
       if (conditionData) { const supportIds=new Set(conditionRows.map(r=>r.support_id)); bundle.condition_evidence = { dataset_metric_id: conditionData.metric_id, viewing_window_years: conditionData.default_window ?? 0, observations: conditionRows, supports: conditionData.supports.filter(s => supportIds.has(s.id)), sources: conditionData.sources, transform: conditionData.transform, artifact_file:conditionData.artifact_file ?? metric.data_file, artifact_sha256: release.manifest.artifacts[conditionData.artifact_file ?? metric.data_file].sha256 }; }
+      if (projection) bundle.interpretation.safe_summary = projection.definition;
       if (historicalPilot) {
         if (!coverage.data) throw new Error('Historical population records are still loading');
         const file = release.manifest.progress_pilot!.representation_file!;
@@ -518,7 +509,7 @@ export function AtlasPage() {
       setBundleStatus('error');
     }
   }, [
-    awaitingEvidence, conditionData, conditionRows, historicalPilot, coverage.data, coverage.cases, coverage.kind, coverage.place, coverageTile,
+    awaitingEvidence, projection, conditionData, conditionRows, historicalPilot, coverage.data, coverage.cases, coverage.kind, coverage.place, coverageTile,
     camera,
     citiesEnabled,
     cityPoints,
@@ -571,7 +562,7 @@ export function AtlasPage() {
   );
   const deepTimePopulation = metric.id === 'population_total' && year < 1960;
   const download = surfaceReference
-    ? `${releaseRoot}/${surfaceReference.download_file}`
+    ? artifactUrl(surfaceReference.download_file)
     : deepTimePopulation
       ? historicalPopulationDownloadUrl(release.manifest)
       : downloadUrl(metric, release.manifest, year);
@@ -650,7 +641,7 @@ export function AtlasPage() {
               year={year}
               valueByCode={valueByCode}
               valueLabelByCode={valueLabelByCode}
-              loading={!currentDataset}
+              loading={!currentDataset || (modernPilotYear && !projection && !progress.error)}
               historicalSnapshot={historicalSnapshot}
               historicalLoading={historicalLoading}
               historicalEnabled={historicalEnabled}
@@ -662,8 +653,8 @@ export function AtlasPage() {
               populationSurfaceLabel={populationSurfaceName(surfaceSourceId)}
               selectedSurfaceCell={selectedSurfaceCell}
               onSurfaceSelect={(cell) => setSelectedSurfaceCell(cell)}
-              caption={populationSurface ? populationSurface.interpolation ? 'Atlas interpolation between HYDE model snapshots' : 'Source-native modeled population grid' : deepTimePopulation ? 'Global population estimate only' : view.mapCaption}
-              caution={populationSurface ? 'Columns mark 1° bins; no population is assigned to political borders.' : deepTimePopulation ? 'No historical population is assigned to these polities.' : view.mapCaution}
+              caption={populationSurface ? populationSurface.interpolation ? 'Atlas interpolation between HYDE model snapshots' : 'Source-native modeled population grid' : deepTimePopulation ? 'Global population estimate only' : modernPilotYear ? `Territory scores · ${scenarioLabels[scenario]}` : view.mapCaption}
+              caution={populationSurface ? 'Columns mark 1° bins; no population is assigned to political borders.' : deepTimePopulation ? 'No historical population is assigned to these polities.' : modernPilotYear ? 'Color shows the selected score on a fixed 0–100 scale. Gray indicates incomplete evidence.' : view.mapCaution}
               selectedCode={selectedRow?.displayCode ?? selectedCode}
               onSelect={(code) => select(rows.find((row) => (row.displayCode ?? row.entity.code) === code)?.entity.code ?? code)}
               onHistoricalSelect={selectHistorical}
@@ -815,9 +806,9 @@ export function AtlasPage() {
             <article className={citiesEnabled && cityPoints.length ? 'layer-date-available' : 'layer-date-unavailable'}>
               <span>Historical cities</span>
               <strong>
-                {!citiesEnabled ? 'Layer hidden' : cityPoints.length ? `Exact · ${formatAstronomicalYear(year)}` : 'No exact observation'}
+                {!citiesEnabled ? 'Layer hidden' : cities.error ? 'City evidence unavailable' : cities.loading ? 'Loading city evidence…' : cityPoints.length ? `Exact · ${formatAstronomicalYear(year)}` : 'No exact observation'}
               </strong>
-              <small>{cityPoints.length ? `${cityPoints.length} source-specific city estimates` : 'Reba city series · exact dates only'}</small>
+              <small>{cities.error ?? (cityPoints.length ? `${cityPoints.length} source-specific city estimates` : 'Reba city series · exact dates only')}</small>
             </article>
           </div>
           {!supported ? (
@@ -881,12 +872,12 @@ export function AtlasPage() {
             <span className="eyebrow">What this view means</span>
             <h2 id="method-title">{populationSurface
               ? `${populationSurfaceName(surfaceSourceId)} ${formatAstronomicalYear(year)} ${populationSurface.interpolation ? 'interpolated' : 'modeled'} population is displayed in one-degree bins.`
-              : metric.safe_summary}</h2>
+              : projection?.definition ?? metric.safe_summary}</h2>
           </div>
           <p>
             {populationSurface
               ? 'The grid is a separately sourced population reconstruction. Color shows people per 1° bin and height shows people divided by full-bin geodesic area. The country series, historical polities, and grid are not joined or added.'
-              : metric.definition} {populationSurface
+              : projection?.definition ?? metric.definition} {populationSurface
               ? 'The physical source total, bin total, outside-grid residual, and original raster checksum are recorded in the release.'
               : deepTimePopulation
               ? 'Historical values use world support only; political geometry is a separate context layer.'
@@ -899,9 +890,9 @@ export function AtlasPage() {
           </p>
           <div className="method-actions">
             <a className="primary-action" href={download} download>
-              Download {yearFiles && !yearFiles[String(year)] ? 'grid coverage audit' : surfaceReference ? 'selected grid bins' : deepTimePopulation ? 'historical world estimates' : 'source series'} · {download.endsWith('.json') ? 'JSON' : /\.(gz|gzip)$/.test(download) ? 'CSV.gz' : 'CSV'}
+              Download {yearFiles && !yearFiles[String(year)] ? 'grid coverage audit' : surfaceReference ? 'selected grid bins' : deepTimePopulation ? 'historical world estimates' : modernPilotYear ? 'published equal-weight series' : 'source series'} · {download.endsWith('.json') ? 'JSON' : /\.(gz|gzip)$/.test(download) ? 'CSV.gz' : 'CSV'}
             </a>
-            {metric.estimates_file ? <a className="secondary-link" href={`${releaseRoot}/${metric.estimates_file}`} download>
+            {metric.estimates_file ? <a className="secondary-link" href={artifactUrl(metric.estimates_file)} download>
               Download all Atlas estimates and endpoint lineage · JSON
             </a> : null}
             <button

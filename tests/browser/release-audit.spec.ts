@@ -99,12 +99,20 @@ test('the Sources tree collapses under search and discloses shared-product cover
 test('an incomplete territory retains its reference population and zero covered residents', async ({
   page,
 }) => {
-  await page.goto(view('condition:progress_pilot', 2023) + '&evidence=pilot:ABW:2023');
+  await page.goto(
+    view('condition:progress_pilot', 2023) + '&evidence=pilot:ABW:2023&weights=survival_priority',
+  );
   const panel = page.getByRole('region', { name: 'Index breakdown' });
   await expect(panel).toContainText('Insufficient coverage');
   const pending = page.waitForEvent('download');
   await page.getByRole('button', { name: /Download this exact view/ }).click();
   const bundle = JSON.parse(await readFile((await (await pending).path())!, 'utf8'));
+  const aruba = bundle.condition_evidence.observations.find(
+    (row: { support_id: string }) => row.support_id === 'ABW',
+  );
+  expect(aruba).toMatchObject({ value: null, status: 'unknown' });
+  const score = bundle.displayed_summary.rows.ABW.scores.survival_priority;
+  expect(aruba.attributes.missing_weight_bounds).toEqual([score.lower, score.upper]);
   expect(bundle.displayed_summary).toMatchObject({
     code: 'ABW',
     score: null,
@@ -120,4 +128,27 @@ test('an unavailable selected border prevents an exact-view download', async ({ 
   await page.goto('/?metric=population_total&year=-999&borders=1&surface=off&release=' + release);
   await expect(page.getByText('Boundary unavailable', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Download this exact view/ })).toBeDisabled();
+});
+
+test('the atlas requests only dated, visible city and boundary files', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (r) => {
+    requests.push(new URL(r.url()).pathname);
+  });
+  await page.goto(view('population_total', 2023).replace('borders=0', 'borders=1') + '&surface=off');
+  await expect(page.getByRole('button', { name: /Download this exact view/ })).toBeEnabled();
+  const cities = () =>
+    requests.filter((path) => path.endsWith('/historical-cities.json') || path.includes('/cities/'));
+  expect(cities()).toHaveLength(0);
+  expect(requests.filter((path) => path.includes('/history/'))).toHaveLength(1);
+  await page.goto(view('population_total', 1000) + '&cities=0&surface=off');
+  await expect(page.getByRole('button', { name: /Download this exact view/ })).toBeEnabled();
+  expect(cities()).toHaveLength(0);
+  await page.getByRole('button', { name: 'City estimates' }).click();
+  await expect(page.getByText('125 source-specific city estimates')).toBeVisible();
+  expect(
+    cities()
+      .map((path) => path.split('/').at(-1))
+      .sort(),
+  ).toEqual(['chandler_v2.json', 'historical-cities.json']);
 });

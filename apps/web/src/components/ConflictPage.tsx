@@ -1,6 +1,6 @@
 import { formatAstronomicalYear, type AtlasReleaseManifest, type ConflictAcdRow, type ConflictCountryYearRow, type ConflictEvidenceDataset } from '@atlas/contracts';
 import { useEffect, useMemo, useState } from 'react';
-import { loadConflictDataset, releaseRoot } from '../data';
+import { loadConflictDataset, artifactUrl } from '../data';
 
 const number = (value: number) => new Intl.NumberFormat('en-US').format(value);
 
@@ -69,7 +69,7 @@ export function ConflictPage({ manifest }: { manifest: AtlasReleaseManifest }) {
       ? 'ACD intensity 1 means source-defined minor conflict; 2 means war. Locations are source labels/Gleditsch–Ward codes, not Atlas map polygons. No row does not establish that a country was peaceful.'
       : 'Deaths are UCDP best estimates, not a census. The downloadable CSV also preserves source low and high estimates separately: four rows are out of numerical order, so these fields are not rendered as a confidence interval. A source zero can reflect its inclusion rules, not proof of peace.'}</p>
     <section className="economics-table-section" aria-labelledby="conflict-table-title">
-      <div className="economics-table-heading"><div><span className="eyebrow">Evidence table</span><h2 id="conflict-table-title">{reference.kind === 'acd' ? 'Conflict-years' : 'Country-years'} in {formatAstronomicalYear(effectiveYear)}</h2></div><a href={`${releaseRoot}/${reference.download_file}`} download>Download all source rows ↓</a></div>
+      <div className="economics-table-heading"><div><span className="eyebrow">Evidence table</span><h2 id="conflict-table-title">{reference.kind === 'acd' ? 'Conflict-years' : 'Country-years'} in {formatAstronomicalYear(effectiveYear)}</h2></div><a href={artifactUrl(reference.download_file)} download>Download all source rows ↓</a></div>
       <label className="economics-search">Find a source name or ID<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search source records" /></label>
       {error ? <p role="alert">{error}</p> : !dataset ? <p role="status">Loading source records…</p> : (
         <div className="economics-table-scroll" role="region" aria-label="UCDP source observations" tabIndex={0}>

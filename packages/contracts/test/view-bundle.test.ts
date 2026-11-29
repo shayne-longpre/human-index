@@ -37,7 +37,7 @@ const release: ReleaseBase = {
   population: readJson<PopulationDataset>('population.json'),
   historicalPopulation: readJson<HistoricalPopulationDataset>('historical-population.json'),
   historicalContext: readJson<HistoricalContextIndex>('historical-context.json'),
-  historicalCities: readJson<HistoricalCityDataset>('historical-cities.json'),
+  historicalCities: {data_file: 'historical-cities.json', years: readJson<HistoricalCityDataset>('historical-cities.json').years},
   historicalCityCompanions: [],
 };
 const electricity = readJson<ElectricityDataset>('electricity.json');
