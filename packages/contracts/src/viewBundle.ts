@@ -42,6 +42,10 @@ export interface AtlasViewBundleRow {
 }
 
 export interface AtlasViewBundle {
+  historical_representation?: {
+    file: string; sha256: string; region: string; filters: {type: string; place: string};
+    records: Array<{id: string; metric: string; place: string; start: number; end: number; interpolated: boolean}>;
+  };
   condition_evidence?: { dataset_metric_id: string; viewing_window_years: number; observations: import('./conditions').ConditionObservation[]; supports: import('./conditions').ConditionSupport[]; sources: import('./conditions').ConditionSource[]; transform: import('./conditions').ConditionDataset['transform']; artifact_file?: string; artifact_sha256: string };
 
   schema_version: '0.1.0';
@@ -230,6 +234,20 @@ export function validateAtlasViewBundle(bundle: AtlasViewBundle): void {
   if (bundle.view.metric_id !== bundle.metric_definition.id) {
     throw new Error('View bundle metric does not match its definition');
   }
+  const pinned = new URLSearchParams(bundle.view.pinned_query);
+  const coverage = bundle.historical_representation;
+  if (coverage) {
+    const manifest = bundle.provenance.release_manifest;
+    const {type, place} = coverage.filters;
+    if (bundle.view.metric_id !== 'condition:progress_pilot' || coverage.file !== manifest.progress_pilot?.representation_file
+      || coverage.sha256 !== manifest.artifacts[coverage.file]?.sha256
+      || coverage.region !== (pinned.get('tile') ?? '') || type !== (pinned.get('evidenceType') ?? '') || place !== (pinned.get('find') ?? '')
+      || coverage.records.some(r => r.start > bundle.view.requested_year || r.end <= bundle.view.requested_year
+        || (type && type !== r.metric) || !r.place.toLowerCase().includes(place.trim().toLowerCase())
+        || (r.interpolated && bundle.view.estimates_enabled === false))) {
+      throw new Error('Invalid historical population coverage');
+    }
+  }
   const evidence = bundle.condition_evidence;
   if (bundle.view.metric_id.startsWith('condition:')) {
     const ref = bundle.provenance.release_manifest.condition_evidence?.find(c => c.metric_id === bundle.view.metric_id);
@@ -243,7 +261,6 @@ export function validateAtlasViewBundle(bundle: AtlasViewBundle): void {
       if (!selected || !supports.has(row.support_id) || !sources.has(row.source_id)) throw new Error('Unresolved or out-of-view condition evidence');
     }
   } else if (evidence) throw new Error('Unexpected condition evidence for another metric');
-  const pinned = new URLSearchParams(bundle.view.pinned_query);
   const expectedPinnedValues: Array<[string, string]> = [
     ['release', bundle.view.release_id],
     ['metric', bundle.view.metric_id],

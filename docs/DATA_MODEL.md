@@ -376,3 +376,9 @@ never turns a period summary into an annual observation. See
 The [single Sources ledger](SOURCES_LEDGER.md) supersedes the separate roadmap
 and research-hierarchy presentations. Its exact per-measure product bindings
 prevent publisher-level readiness from overclaiming variable-level delivery.
+
+## Historical representation in r22
+
+A historical population record declares a frame (for example, excavated people, year-end residents or a typical local polity), unit, source support and date meaning. A published number, closed range and one-sided lower bound are separate representations. A period summary can link to a more precisely dated count only within the overlapping source period. A reference point enables browsing; it never allocates population by area. Derived observations carry input locators, version, parameters and source checksum. The release pins each output checksum.
+
+The optional `progress_pilot.representation_file` holds a compressed searchable projection of these records and their links. The manifest includes a count of unique prior historical records with at least one scoped match. The exact-view export records the selected cases, filters and artifact hash. [Population-estimation methods](HISTORICAL_POPULATION_COVERAGE.md)

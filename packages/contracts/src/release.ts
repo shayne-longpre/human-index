@@ -634,7 +634,7 @@ export function validatePopulationSurfaceDataset(
 
 export interface AtlasReleaseManifest {
   condition_evidence?: import('./conditions').ConditionReference[];
-  progress_pilot?: { data_file: string; history_file: string; version: string };
+  progress_pilot?: { data_file: string; history_file: string; representation_file?: string; representation_summary?: {records:number;historical_with_frame:number;historical_total:number}; version: string };
   research_hierarchy?: import('./researchHierarchy').ResearchHierarchy;
   schema_version: string;
   release_id: string;
@@ -1060,6 +1060,7 @@ export function validateAtlasReleaseManifest(manifest: AtlasReleaseManifest): vo
     || !manifest.metrics.some(m => m.id === 'condition:progress_pilot'))) {
     throw new Error('Incomplete progress pilot release');
   }
+  if (pilot?.representation_file && !manifest.artifacts[pilot.representation_file]) throw new Error('Missing historical coverage artifact');
   if ((manifest.research_hierarchy?.index_design.status === 'pilot') !== Boolean(pilot)) {
     throw new Error('Pilot hierarchy and data reference disagree');
   }

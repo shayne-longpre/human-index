@@ -2,7 +2,11 @@
 
 Updated: 2026-11-28
 
-## Current release r21
+## Current release r22
+
+The historical population explorer publishes 6,658 count and context records across ten products and links 3,518 earlier historical evidence records to a compatible frame. The Atlas and the single Sources ledger link directly to the case studies. [Scope, validation and remaining gaps](HISTORICAL_POPULATION_COVERAGE.md)
+
+## Release r21
 
 The four-domain pilot and historical evidence are available in Atlas. The report documents eligibility, actual geographic coverage, release verification and open research questions. [Pilot methods and data](HUMAN_PROGRESS_PILOT.md)
 

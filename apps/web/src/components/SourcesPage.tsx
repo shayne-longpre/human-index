@@ -15,6 +15,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
   const all = tree.domains.flatMap(d => d.subdomains.flatMap(s => s.indicators)) as LedgerIndicator[];
   const complete = all.filter(i => ledgerProgress(i, manifest).complete).length;
   const some = all.filter(i => ledgerProgress(i, manifest).released > 0).length;
+  const historical = manifest.progress_pilot?.representation_summary;
   const toggle = (id: string) => setExpanded(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const visible = useMemo(() => tree.domains.filter(d => domain === 'all' || d.id === domain).map(d => ({ ...d,
     subdomains: d.subdomains.map(s => ({ ...s, indicators: (s.indicators as LedgerIndicator[]).filter(i => {
@@ -29,6 +30,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
       <p>One research tree. Expand a measure to see its taxonomy, sources, coverage and synthesis.</p></div>
       <div className="ledger-tally"><strong>{complete}<span> / {all.length}</span></strong><span>measures with every selected source product in release</span><small>{some} have some evidence · {all.length - some} await integration or source selection</small></div>
     </header>
+    {historical && <p className="ledger-explainer">A population estimate or study count accompanies {historical.historical_with_frame.toLocaleString()} of {historical.historical_total.toLocaleString()} dated historical evidence records for at least part of their period. <a href={`?metric=condition:progress_pilot&year=-4999&release=${manifest.release_id}#index-breakdown`}>Explore the historical evidence ↗</a></p>}
     <p className="ledger-explainer">“In release” means the specified data product is published, not that every place and year is known. A ✓ is a delivery check, not an evidence-quality score. {manifest.progress_pilot ? <a href={`?metric=condition:progress_pilot&year=2023&release=${manifest.release_id}`}>Explore the four-domain Human Progress pilot ↗</a> : 'Domain indices are planned; no composite scores have been calculated.'}</p>
     <div className="ledger-toolbar">
       <label>Find a measure or source<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Life expectancy, justice, Seshat…" /></label>

@@ -11,9 +11,9 @@ summary. Sources, uncertainty, and missing evidence remain visible.
 
 ## Current release
 
-R21 adds the first **Human Progress pilot**. Nine measures feed four domains over 2012–2023. A fixed group of 130 territories supports regional and resident-weighted trends. Select a place to inspect its original values, compare weights or export the breakdown. Earlier dates open dated health, food and institutional evidence alongside HYDE population snapshots.
+R22 adds **6,658 historical population records**. Choose **Historical case studies** in Atlas to see how many people a study examined, how many a census counted, or how many lived in a documented setting. The explorer links 3,518 of its 7,023 earlier evidence records to a population estimate or study count for at least part of the source period. Each record exposes its group, dates and assumptions. [Historical population coverage](docs/HISTORICAL_POPULATION_COVERAGE.md)
 
-The single Sources ledger tracks 74 measures. All selected products are in release for 47 measures, 11 have partial delivery and 16 await their first product. These counts track publication. Geographic coverage, time span and evidence quality are reported for each measure. [Pilot methods and historical coverage](docs/HUMAN_PROGRESS_PILOT.md) · [R20 integration report](docs/INTEGRATION_CLOSURE_REPORT.md) · [Historical taxonomy](docs/HISTORICAL_TAXONOMY.md)
+The **Human Progress pilot** combines nine measures in four domains for 2012–2023. A fixed cohort of 130 territories supports regional and resident-weighted trends. The Sources ledger tracks 75 measures. All selected products are in release for 48, 11 have partial delivery and 16 await their first product. [Pilot methods](docs/HUMAN_PROGRESS_PILOT.md) · [Historical taxonomy](docs/HISTORICAL_TAXONOMY.md)
 
 ### Earlier scaffold (r7–r8)
 

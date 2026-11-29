@@ -12,6 +12,10 @@ export interface AtlasUrlViewState {
   metricId: MvpMetricId;
   year: number;
   selectedCode: string | null;
+  evidenceId?: string | null;
+  tile?: string;
+  evidenceType?: string;
+  evidencePlace?: string;
   historicalEnabled: boolean;
   citiesEnabled: boolean;
   surfaceSourceId: string | null;
@@ -78,6 +82,11 @@ export function parseAtlasViewState(
     ? requestedCode
     : null;
   const requestedSurface = parameters.get('surface');
+  const evidenceId = metric.id.startsWith('condition:') && parameters.get('evidence');
+  const coverage = metric.id === 'condition:progress_pilot' && manifest.progress_pilot?.representation_file;
+  const tile = coverage && parameters.get('tile');
+  const evidenceType = coverage && parameters.get('evidenceType');
+  const evidencePlace = coverage && parameters.get('find');
   const surfaceSourceId = requestedSurface === 'off'
     ? null
     : manifest.population_surfaces.snapshots.some((snapshot) => snapshot.source_release_id === requestedSurface)
@@ -87,6 +96,10 @@ export function parseAtlasViewState(
     metricId: metric.id,
     year,
     selectedCode,
+    ...(evidenceId ? { evidenceId } : {}),
+    ...(tile && /^(-180|-150|-120|-90|-60|-30|0|30|60|90|120|150),(-90|-60|-30|0|30|60)$/.test(tile) ? { tile } : {}),
+    ...(evidenceType && manifest.metrics.some(m => m.id === evidenceType) ? { evidenceType } : {}),
+    ...(evidencePlace ? { evidencePlace } : {}),
     historicalEnabled: parameters.get('borders') !== '0',
     citiesEnabled: parameters.get('cities') !== '0',
     surfaceSourceId,
@@ -109,6 +122,10 @@ export function atlasViewSearch(manifest: AtlasReleaseManifest, state: AtlasUrlV
   parameters.set('metric', state.metricId);
   parameters.set('year', String(state.year));
   if (state.selectedCode) parameters.set('place', state.selectedCode);
+  if (state.evidenceId) parameters.set('evidence', state.evidenceId);
+  if (state.tile) parameters.set('tile', state.tile);
+  if (state.evidenceType) parameters.set('evidenceType', state.evidenceType);
+  if (state.evidencePlace) parameters.set('find', state.evidencePlace);
   parameters.set('borders', state.historicalEnabled ? '1' : '0');
   parameters.set('cities', state.citiesEnabled ? '1' : '0');
   parameters.set('surface', state.metricId === 'population_total' ? state.surfaceSourceId ?? 'off' : 'off');

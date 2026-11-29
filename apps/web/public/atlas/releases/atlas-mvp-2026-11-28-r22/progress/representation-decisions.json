@@ -1,0 +1,80 @@
+{
+  "version": "population-representation-v1",
+  "named_polities": [
+    "AfKushn",
+    "CnMing*",
+    "CnNSong",
+    "CnTangE",
+    "CnTangL",
+    "EgDyn1*",
+    "EgDyn2*",
+    "EgMamBh",
+    "EgMamBu",
+    "EgMamCP",
+    "EgMidKg",
+    "EgNKRam",
+    "EgNKThu",
+    "EgOldK1",
+    "EgOldK2",
+    "EgSaite",
+    "GhAshnL",
+    "InMaury",
+    "InMugl*",
+    "IqAbbs1",
+    "IqAbbs2",
+    "IrAchae",
+    "IrSasn2",
+    "ItRomER",
+    "ItRomLR",
+    "ItRomMR",
+    "ItRomPr",
+    "ItRomRg",
+    "JpTokgw",
+    "KhCambd",
+    "MlMali*",
+    "MlSong2",
+    "MxAztec",
+    "PeInca*",
+    "SdKusht",
+    "TrByzM1",
+    "TrByzM2",
+    "TrByzM3",
+    "TrERom*",
+    "TrOttm1",
+    "TrOttm2",
+    "TrOttm3",
+    "TrOttm4",
+    "TrRomDm"
+  ],
+  "selection": "Named historical states with source-defined jurisdiction, covering several regions and periods. Exclude duplicate polity entries and geographic clusters of independent communities. Inclusion still requires compatible population and institutional facts in the same Equinox edition.",
+  "catal": {
+    "site": "Çatalhöyük East",
+    "start_bce": 6700,
+    "end_bce": 6500,
+    "average_residents": [
+      600,
+      800
+    ],
+    "older_peak_residents": [
+      3500,
+      8000
+    ],
+    "basis": "Revised contemporaneous residential occupancy and building use-life in a typical Middle-period year.",
+    "average_source": "https://doi.org/10.1016/j.jaa.2024.101573",
+    "average_locator": "Kuijt and Marciniak 2024, abstract and Table 7",
+    "health_source": "https://doi.org/10.1073/pnas.1904345116",
+    "health_locator": "Larsen et al. 2019, Middle Period chronology, population discussion and oral-health measures",
+    "health_finding": "Caries documented in examined adult remains of both sexes during the Middle phase.",
+    "point": [
+      32.828,
+      37.667
+    ],
+    "placement_source": "https://whc.unesco.org/en/list/1405/maps/"
+  },
+  "domesday": {
+    "entries": 28100,
+    "household_size": 3.5,
+    "url": "https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/english_medieval_population.pdf",
+    "citation": "Broadberry, Campbell and van Leeuwen (2011), English Medieval Population, section I.1 and Table 1"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "retrieved_on": "2026-11-28",
+  "artifacts": [
+    {
+      "id": "census-A-19.xlsx",
+      "path": "data/raw/representation/2026-11-28/census-A-19.xlsx",
+      "url": "https://www2.census.gov/library/working-papers/2002/demo/pop-twps0056/tableA-19.xlsx",
+      "bytes": 29929,
+      "sha256": "a4fc4d2d834270b577bbce6ca242fb71aa9a116e2f1fdb71cf7ef02bb85cf7bd"
+    },
+    {
+      "id": "census-A-20.xlsx",
+      "path": "data/raw/representation/2026-11-28/census-A-20.xlsx",
+      "url": "https://www2.census.gov/library/working-papers/2002/demo/pop-twps0056/tableA-20.xlsx",
+      "bytes": 23226,
+      "sha256": "f9366acb7bee402c25fb098c4afab39db61bccc272bf30eda4c73b89d11ef8e2"
+    },
+    {
+      "id": "census-A-21.xlsx",
+      "path": "data/raw/representation/2026-11-28/census-A-21.xlsx",
+      "url": "https://www2.census.gov/library/working-papers/2002/demo/pop-twps0056/tableA-21.xlsx",
+      "bytes": 21681,
+      "sha256": "a71e03d064d408d265d08d7cbc3e44937b6978f52e7dfa3a7756c22caef6ef57"
+    },
+    {
+      "id": "census-A-22.xlsx",
+      "path": "data/raw/representation/2026-11-28/census-A-22.xlsx",
+      "url": "https://www2.census.gov/library/working-papers/2002/demo/pop-twps0056/tableA-22.xlsx",
+      "bytes": 21931,
+      "sha256": "b3b69ef78270bfc4d286dc10c6cd4550e68436fd164f43766ce1994a7be0cdec"
+    },
+    {
+      "id": "census-A-23.xlsx",
+      "path": "data/raw/representation/2026-11-28/census-A-23.xlsx",
+      "url": "https://www2.census.gov/library/working-papers/2002/demo/pop-twps0056/tableA-23.xlsx",
+      "bytes": 21679,
+      "sha256": "e720060fae9901789f45ffd5e2714f1a288d882e3df63add331313910d707fbf"
+    },
+    {
+      "id": "census-A-24.xlsx",
+      "path": "data/raw/representation/2026-11-28/census-A-24.xlsx",
+      "url": "https://www2.census.gov/library/working-papers/2002/demo/pop-twps0056/tableA-24.xlsx",
+      "bytes": 22247,
+      "sha256": "f592f64a37f1e6f6b43c122809d213ec9eb0023c81c110f51102177ac83dfe60"
+    },
+    {
+      "id": "census-A-25.xlsx",
+      "path": "data/raw/representation/2026-11-28/census-A-25.xlsx",
+      "url": "https://www2.census.gov/library/working-papers/2002/demo/pop-twps0056/tableA-25.xlsx",
+      "bytes": 20754,
+      "sha256": "5856db49f4b2da75b770d926aece6274234562654722fcfe087e3f49ae0265d2"
+    },
+    {
+      "id": "census-A-26.xlsx",
+      "path": "data/raw/representation/2026-11-28/census-A-26.xlsx",
+      "url": "https://www2.census.gov/library/working-papers/2002/demo/pop-twps0056/tableA-26.xlsx",
+      "bytes": 17925,
+      "sha256": "f5b6e19b0474640cd58cef114770290f46ffffd9d680c494b1af51a0700aaf5e"
+    },
+    {
+      "id": "TAB4365-meta.json",
+      "path": "data/raw/representation/2026-11-28/TAB4365-meta.json",
+      "url": "https://statistikdatabasen.scb.se/api/v2/tables/TAB4365/metadata?lang=en",
+      "bytes": 13424,
+      "sha256": "eda5a384ac7a02d9b247df9cbd3d195425f37d6ea694d70ba2b43c479cac9f91"
+    },
+    {
+      "id": "TAB4365.json",
+      "path": "data/raw/representation/2026-11-28/TAB4365.json",
+      "url": "https://statistikdatabasen.scb.se/api/v2/tables/TAB4365/data?lang=en&valuecodes%5BKon%5D=1%2B2&valuecodes%5BContentsCode%5D=000000LV,0000001F,0000001H&valuecodes%5BTid%5D=*&outputFormat=json-stat2",
+      "bytes": 15897,
+      "sha256": "018a7ee619da30b4993d6369641701e9c92664deb3ef869ea15ac2350df7876c"
+    },
+    {
+      "id": "medieval-england.pdf",
+      "path": "data/raw/representation/2026-11-28/medieval-england.pdf",
+      "url": "https://warwick.ac.uk/fac/soc/economics/seminars/seminars/conferences/venice3/programme/english_medieval_population.pdf",
+      "bytes": 854483,
+      "sha256": "d14c982eb47716f2cabbe165875de54a101e0023391b368195bf004b78ea4475"
+    }
+  ]
+}

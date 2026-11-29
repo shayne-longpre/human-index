@@ -8,6 +8,8 @@ export function conditionValue(data: ConditionDataset, row: ConditionObservation
   if (row.category != null) return data.category_labels?.[row.category] ?? row.category;
   if (row.value != null) return data.category_labels?.[String(row.value)] ?? `${row.value.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${data.unit}`;
   if (row.lower != null && row.upper != null) return `${row.lower}–${row.upper} ${data.unit}`;
+  if (row.lower != null) return `At least ${row.lower.toLocaleString()} ${data.unit}`;
+  if (row.upper != null) return `At most ${row.upper.toLocaleString()} ${data.unit}`;
   return row.status.replaceAll('_', ' ');
 }
 export function conditionDate(row: ConditionObservation): string {
@@ -63,15 +65,19 @@ export function ConditionEvidence({ data, rows, year, selectedId, onSelect }: {
 }
 function EvidenceDetail({ data, row, support, onClose }: { data: ConditionDataset; row: ConditionObservation; support: ConditionSupport; onClose: () => void }) {
   const source = data.sources.find(s => s.id === row.source_id)!;
+  const otherIds = Array.isArray(row.attributes.supporting_source_ids) ? row.attributes.supporting_source_ids : [];
+  const citations = [source, ...data.sources.filter(s => s.id !== source.id && otherIds.includes(s.id))];
   return <aside className="evidence-detail" aria-label="Selected evidence">
     <button className="detail-close" onClick={onClose}>Close evidence</button>
     <h3>{support.label} · {conditionValue(data, row)}</h3>
     <p>{conditionDate(row)} · {row.evidence_kind.replaceAll('_', ' ')} · {row.status}</p>
-    {row.lower != null || row.upper != null ? <p>Source/reporting bounds: {row.lower ?? 'not supplied'} to {row.upper ?? 'not supplied'}. See the source’s interval meaning below.</p> : null}
+    {typeof row.attributes.statement === 'string' && <p>{row.attributes.statement}</p>}
+    {typeof row.attributes.method === 'string' && <p>{row.attributes.method}</p>}
+    {typeof row.attributes.alternative === 'string' && <p>{row.attributes.alternative}</p>}
+    {row.lower != null || row.upper != null ? <p>{data.metric_id==='condition:excavated_caries_people'?'Possible cases across the excavated sample ·':'Source/reporting bounds:'} {row.lower ?? 'not supplied'} to {row.upper ?? 'not supplied'}. See the interval meaning below.</p> : null}
     {typeof row.attributes.atlas_category === 'string' && <p>Atlas category · <strong>{row.attributes.atlas_category}</strong></p>}
     <p>{support.placement_note}</p>
-    <p><a href={source.url} target="_blank" rel="noreferrer">{source.label} ↗</a> · {source.citation}</p>
-    <small>{source.license}</small>
+    {citations.map(s => <div key={s.id}><p><a href={s.url} target="_blank" rel="noreferrer">{s.label} ↗</a> · {s.citation}</p><small>{s.license}</small></div>)}
     <details><summary>Original fields and derivation</summary><pre>{JSON.stringify({ ...row, support, source, transformation: data.transform }, null, 2)}</pre></details>
   </aside>;
 }

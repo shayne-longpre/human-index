@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { formatAstronomicalYear as date, type AtlasReleaseManifest } from '@atlas/contracts';
 import { getJson, releaseRoot } from '../data';
+import { HistoricalCoverage } from './HistoricalCoverage';
+import { tileOf, type CoverageSelection } from '../representation';
 
 type Scenario = 'equal' | 'survival_priority';
 type Summary = { score: number | null; lower: number; upper: number };
@@ -65,25 +67,30 @@ function tileName(tile: string) {
   const [west, south] = tile.split(',').map(Number);
   return `${south}° to ${south + 30}° latitude · ${west}° to ${west + 30}° longitude`;
 }
-function tileOf([lon, lat]: [number, number]) {
-  return [Math.min(150, Math.floor(lon / 30) * 30), Math.min(60, Math.floor(lat / 30) * 30)].join(',');
-}
-
 export default function ProgressPanel({
   manifest,
   year,
   selected,
   onSelect,
+  tile,
+  setTile,
+  coverage,
+  setCoverageKind,
+  setCoveragePlace,
 }: {
   manifest: AtlasReleaseManifest;
   year: number;
   selected: string | null;
   onSelect: (v: string | null) => void;
+  tile: string;
+  setTile: (s: string) => void;
+  coverage: CoverageSelection;
+  setCoverageKind: (s: string) => void;
+  setCoveragePlace: (s: string) => void;
 }) {
   const [data, setData] = useState<{ pilot: Pilot; history: History[] } | null>(null);
   const [error, setError] = useState('');
   const [region, setRegion] = useState('');
-  const [tile, setTile] = useState('');
   const [historicalLimit, setHistoricalLimit] = useState(30);
   const [scenario, setScenario] = useState<Scenario>('equal');
   const ref = manifest.progress_pilot!;
@@ -126,18 +133,43 @@ export default function ProgressPanel({
     const model = pilot.geographic_bins[String(year)];
     const available = history.filter((h) => h.start <= year && year < h.end);
     const records = available.filter((h) => !tile || (h.point && tileOf(h.point) === tile));
+    const linked = new Set(coverage.eligible.flatMap((r) => r.links));
     const tiles = Array.from(
       new Set(Object.values(pilot.geographic_bins).flatMap((f) => Object.keys(f.regions))),
     ).sort();
     const mass =
       model && (tile ? model.regions[tile] : Object.values(model.regions).reduce((a, b) => a + b, 0));
     return (
-      <section className="condition-panel progress-panel">
+      <section className="condition-panel progress-panel" id="index-breakdown">
         <h2>Historical evidence at {date(year)}</h2>
         <p>
           The four-domain pilot covers 2012–2023. For other dates, explore source-dated samples and
           modeled population.
         </p>
+        {ref.representation_file && (
+          <nav className="coverage-examples" aria-label="Historical case studies">
+            {[
+              [-9999, 'Natufian burials', 'condition:health_sample_people|sample:eshed-2004:natufian'],
+              [-6599, 'Çatalhöyük', 'condition:catal_health_context|catal:middle'],
+              [-4999, 'Neolithic Germany', 'condition:excavated_caries_people|caries:DEB'],
+              [-2499, 'Old Kingdom Egypt', 'condition:polity_justice_population|justice:EgOldK1:-2649'],
+              [1086, 'Domesday England', 'condition:domesday_status|domesday:1086'],
+              [1860, 'U.S. Census', 'condition:enumerated_enslavement|us:1860:8'],
+            ].map(([y, label, id]) => (
+              <a
+                key={y}
+                href={
+                  href('condition:progress_pilot', Number(y)) +
+                  '&evidence=' +
+                  encodeURIComponent(id) +
+                  '#index-breakdown'
+                }
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+        )}
         <label>
           Historical analysis region{' '}
           <select value={tile} onChange={(e) => setTile(e.target.value)}>
@@ -156,9 +188,26 @@ export default function ProgressPanel({
           · {records.length} dated evidence records
         </p>
         <p>
-          Each region contains whole 1° HYDE bins. Society coordinates locate evidence. The number of
-          residents sharing a sampled condition remains unknown.
+          Each region contains whole 1° HYDE cells. The region filter uses each record’s reference
+          location. A settlement or jurisdiction can extend beyond that region.
         </p>
+        {ref.representation_file &&
+          (coverage.error ? (
+            <p role="alert">{coverage.error}</p>
+          ) : coverage.data ? (
+            <HistoricalCoverage
+              coverage={coverage}
+              setKind={setCoverageKind}
+              setPlace={setCoveragePlace}
+              manifest={manifest}
+              year={year}
+              selected={selected}
+              onSelect={onSelect}
+            />
+          ) : (
+            <p role="status">Loading population records…</p>
+          ))}
+        <h3>Dated source evidence</h3>
         <ul>
           {records.slice(0, historicalLimit).map((h) => (
             <li key={h.metric + h.id}>
@@ -172,6 +221,16 @@ export default function ProgressPanel({
               ·{' '}
               {h.date ?? (h.end === h.start + 1 ? date(h.start) : date(h.start) + '–' + date(h.end - 1))}{' '}
               · {h.basis.replaceAll('_', ' ')}
+              {coverage.data && (
+                <small>
+                  {linked.has(h.metric + '|' + h.id)
+                    ? 'A population record is available for this date and region.'
+                    : coverage.linkedRecords.has(h.metric + '|' + h.id)
+                      ? 'A linked population record exists outside the current selection.'
+                      : (coverage.data.unmatched_reasons[h.metric] ??
+                        'No matching population record in this selection.')}
+                </small>
+              )}
             </li>
           ))}
         </ul>
@@ -190,6 +249,14 @@ export default function ProgressPanel({
                 model: model?.file,
                 history_hash: manifest.artifacts[ref.history_file].sha256,
                 assigned_to_conditions: null,
+                ...(ref.representation_file && coverage.data
+                  ? {
+                      population_cases: coverage.cases,
+                      population_filters: { type: coverage.kind, place: coverage.place },
+                      coverage_artifact: manifest.artifacts[ref.representation_file],
+                      coverage_version: coverage.data.version,
+                    }
+                  : {}),
               },
               year,
             )

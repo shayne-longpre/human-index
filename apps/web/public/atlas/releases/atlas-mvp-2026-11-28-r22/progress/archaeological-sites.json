@@ -1,0 +1,11 @@
+{
+  "version": "lbk-sites-v1",
+  "source": "https://doi.org/10.1111/eva.12655",
+  "locator": "Table 1, population samples 8, 9 and 10",
+  "scope": "Site reference coordinates. The dental study identifies each site by name, abbreviation, region and archaeological period. The genetic sample supplies the site location only.",
+  "sites": {
+    "DEB": {"name": "Derenburg-Meerenstieg II", "point": [10.91, 51.87]},
+    "HBS": {"name": "Halberstadt-Sonntagsfeld", "point": [11.06, 51.90]},
+    "KAR": {"name": "Karsdorf-Steigra", "point": [11.65, 51.28]}
+  }
+}

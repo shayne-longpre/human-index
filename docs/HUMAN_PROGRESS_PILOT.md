@@ -2,6 +2,8 @@
 
 Atlas asks what conditions surrounded a population at a given time. The first numerical pilot covers 2012–2023. Select **Human Progress Index · pilot** in Atlas, choose a year, then choose a region or a territory. Expand any domain to inspect its measures. **Export index breakdown** saves the displayed weights, inputs, dates, coverage and trend. The map uses the baseline weights. The Sources ledger explains each contributing measure.
 
+R22 adds population matches and inspectable historical case studies to this pilot. [Population coverage, assumptions and validation](HISTORICAL_POPULATION_COVERAGE.md)
+
 ## What earns a point
 
 A point needs all nine inputs on compatible territorial supports in the same year. Each of four domains receives 25% of the baseline weight. Components within a domain share that weight equally. The survival-priority scenario gives survival and nutrition 40% and each other domain 20%. The anchors and weights are research choices open to revision. They describe a few dimensions of human conditions at territorial scale.

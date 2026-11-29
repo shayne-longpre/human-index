@@ -1,3 +1,4 @@
+import { usePopulationCoverage } from './representation';
 import { selectConditions } from '@atlas/contracts';
 import { ConditionEvidence, evidencePoints } from './components/ConditionEvidence';
 import {
@@ -84,6 +85,10 @@ export function App() {
   const [metricId, setMetricId] = useState<MvpMetricId>('population_total');
   const [year, setYear] = useState(2024);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
+  const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(null);
+  const [coverageTile, setCoverageTile] = useState('');
+  const [coverageKind, setCoverageKind] = useState('');
+  const [coveragePlace, setCoveragePlace] = useState('');
   const [tableOpen, setTableOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [historicalEnabled, setHistoricalEnabled] = useState(true);
@@ -145,6 +150,10 @@ export function App() {
         setMetricId(initial.metricId);
         setYear(initial.year);
         setSelectedCode(initial.selectedCode);
+        setSelectedEvidenceId(initial.evidenceId ?? null);
+        setCoverageTile(initial.tile ?? '');
+        setCoverageKind(initial.evidenceType ?? '');
+        setCoveragePlace(initial.evidencePlace ?? '');
         setHistoricalEnabled(initial.historicalEnabled);
         setCitiesEnabled(initial.citiesEnabled);
         setSurfaceSourceId(initial.surfaceSourceId);
@@ -172,22 +181,6 @@ export function App() {
 
   useEffect(() => {
     if (!release || page !== 'atlas') return;
-    const search = atlasViewSearch(release.manifest, {
-      metricId,
-      year,
-      selectedCode,
-      historicalEnabled,
-      citiesEnabled,
-      surfaceSourceId,
-      estimatesEnabled,
-      scaleMode: 'published',
-      camera,
-    });
-    window.history.replaceState(null, '', `${window.location.pathname}${search}`);
-  }, [camera, citiesEnabled, estimatesEnabled, historicalEnabled, metricId, page, release, selectedCode, surfaceSourceId, year]);
-
-  useEffect(() => {
-    if (!release || page !== 'atlas') return;
     const restore = () => {
       try {
         const restored = parseAtlasViewState(
@@ -199,6 +192,10 @@ export function App() {
         setMetricId(restored.metricId);
         setYear(restored.year);
         setSelectedCode(restored.selectedCode);
+        setSelectedEvidenceId(restored.evidenceId ?? null);
+        setCoverageTile(restored.tile ?? '');
+        setCoverageKind(restored.evidenceType ?? '');
+        setCoveragePlace(restored.evidencePlace ?? '');
         setHistoricalEnabled(restored.historicalEnabled);
         setCitiesEnabled(restored.citiesEnabled);
         setSurfaceSourceId(restored.surfaceSourceId);
@@ -308,10 +305,19 @@ export function App() {
     () => release?.manifest.metrics.find((candidate) => candidate.id === metricId) ?? null,
     [metricId, release],
   );
-  const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('evidence'));
   const currentDataset = metricDatasets[metricDataKey];
   const conditionData = currentDataset && 'kind' in currentDataset && currentDataset.kind === 'condition_evidence' ? currentDataset : null;
-  const conditionRows = useMemo(() => conditionData ? selectConditions(conditionData, year) : [], [conditionData, year]);
+  const conditionRows = useMemo(() => {
+    if (!conditionData) return [];
+    const selected = selectConditions(conditionData, year);
+    return estimatesEnabled ? selected : selected.filter(r => !r.attributes.temporal_population_estimate && !r.attributes.temporal_health_estimate);
+  }, [conditionData, year, estimatesEnabled]);
+  const historicalPilot = metricId === 'condition:progress_pilot'
+    && Boolean(release?.manifest.progress_pilot?.representation_file)
+    && !metric?.available_years.includes(year);
+  const coverage = usePopulationCoverage(
+    release?.manifest, historicalPilot, year, coverageTile, estimatesEnabled, coverageKind, coveragePlace,
+  );
   const conditionPoints = useMemo(() => conditionData ? evidencePoints(conditionData, conditionRows) : [], [conditionData, conditionRows]);
   const supported = conditionData ? conditionRows.some(r => r.status === 'known') : metric?.available_years.includes(year) ?? false;
   const rows = useMemo(
@@ -454,6 +460,10 @@ export function App() {
   const timelineIndex = nearestTimelineIndex(timelineYears, year);
 
   const pinnedSearch = release ? atlasViewSearch(release.manifest, {
+    evidenceId: metricId.startsWith('condition:') ? selectedEvidenceId : null,
+    tile: historicalPilot ? coverageTile : '',
+    evidenceType: historicalPilot ? (coverage.data ? coverage.kind : coverageKind) : '',
+    evidencePlace: historicalPilot ? coveragePlace : '',
     metricId,
     year,
     selectedCode,
@@ -464,6 +474,12 @@ export function App() {
     scaleMode: 'published',
     camera,
   }) : '';
+
+  useEffect(() => {
+    if (pinnedSearch && page === 'atlas') {
+      window.history.replaceState(null, '', window.location.pathname + pinnedSearch + window.location.hash);
+    }
+  }, [pinnedSearch, page]);
 
   useEffect(() => {
     setBundleStatus('idle');
@@ -504,6 +520,14 @@ export function App() {
         reconciliationDecisions: decisions,
       });
       if (conditionData) { const supportIds=new Set(conditionRows.map(r=>r.support_id)); bundle.condition_evidence = { dataset_metric_id: conditionData.metric_id, viewing_window_years: conditionData.default_window ?? 0, observations: conditionRows, supports: conditionData.supports.filter(s => supportIds.has(s.id)), sources: conditionData.sources, transform: conditionData.transform, artifact_file:conditionData.artifact_file ?? metric.data_file, artifact_sha256: release.manifest.artifacts[conditionData.artifact_file ?? metric.data_file].sha256 }; }
+      if (historicalPilot) {
+        if (!coverage.data) throw new Error('Historical population records are still loading');
+        const file = release.manifest.progress_pilot!.representation_file!;
+        bundle.historical_representation = {
+          file, sha256: release.manifest.artifacts[file].sha256, region: coverageTile,
+          filters: {type: coverage.kind, place: coverage.place}, records: coverage.cases,
+        };
+      }
       validateAtlasViewBundle(bundle);
       const objectUrl = URL.createObjectURL(new Blob(
         [`${JSON.stringify(bundle, null, 2)}\n`],
@@ -519,7 +543,7 @@ export function App() {
       setBundleStatus('error');
     }
   }, [
-    conditionData, conditionRows,
+    conditionData, conditionRows, historicalPilot, coverage.data, coverage.cases, coverage.kind, coverage.place, coverageTile,
     camera,
     citiesEnabled,
     cityPoints,
@@ -618,10 +642,10 @@ export function App() {
             <span className="eyebrow">A measured view of our shared world</span>
             <h1>Where people lived.<br />What the evidence can tell us.</h1>
           </div>
-          <p>
+          {release.manifest.progress_pilot?.representation_file ? <p>Explore where people lived and what we can measure about their lives. <span className="atlas-entry-links"><a href={`?metric=condition:progress_pilot&year=2023&release=${release.manifest.release_id}`}>Human Progress pilot ↗</a><a href={`?metric=condition:progress_pilot&year=-4999&release=${release.manifest.release_id}#index-breakdown`}>Historical case studies ↗</a></span></p> : <p>
             Explore population through deep time, changing political maps, economic conditions, health,
             voting eligibility and religion policy. Source evidence and Atlas estimates stay visibly distinct.
-          </p>
+          </p>}
         </section>
 
         <section className="atlas-stage" aria-label="Interactive atlas">
@@ -673,7 +697,7 @@ export function App() {
 
           <Suspense fallback={<div className="map-loading" role="status"><span className="loading-mark" aria-hidden="true" />Loading map renderer…</div>}>
             <MapView
-              evidencePoints={conditionPoints}
+              evidencePoints={historicalPilot ? coverage.points : conditionPoints}
               onEvidenceSelect={(id) => { setSelectedEvidenceId(id); document.getElementById(metric.id === 'condition:progress_pilot' ? 'index-breakdown' : 'condition-title')?.scrollIntoView({ block: 'start' }); }}
               geometry={release.geometry}
               metricId={metric.id}
@@ -705,7 +729,7 @@ export function App() {
               onCameraChange={(nextCamera) => setCamera(normalizeAtlasMapCamera(nextCamera))}
             />
           </Suspense>
-          <Legend metric={metric} unavailable={deepTimePopulation} surface={populationSurface !== null} />
+          {historicalPilot ? <div className="legend" aria-label="Historical evidence locations"><div className="legend-heading">Historical evidence</div><div className="legend-unknown"><i className="coverage-marker"/> Dated reference location · select to inspect</div></div> : <Legend metric={metric} unavailable={deepTimePopulation} surface={populationSurface !== null} />}
 
           <div className="date-display" aria-label={`Requested date ${formatAstronomicalYear(year)}`}>
             <span>Requested date</span>
@@ -813,18 +837,18 @@ export function App() {
             <input type="checkbox" checked={estimatesEnabled} onChange={(event) => { pushViewHistory(); setEstimatesEnabled(event.target.checked); }} />
             Include bounded Atlas estimates between source dates
           </label>
-          <p className="scope-note">{metric.interpolation_policy?.note ?? 'Poverty, inequality and institutional values remain source-only. HYDE count interpolation preserves totals and does not reconstruct intervening events.'}</p>
+          <p className="scope-note">{(historicalPilot || metric.id==='condition:clio_life_population') ? 'Disabling estimates hides records that use temporal interpolation for residents or a lifespan band. Study-period summaries retain their original dating.' : metric.interpolation_policy?.note ?? 'Poverty, inequality and institutional values remain source-only. HYDE count interpolation preserves totals and does not reconstruct intervening events.'}</p>
           <div className={metric.id === 'population_total' ? 'layer-date-grid layer-date-grid-four' : 'layer-date-grid'} aria-label="Effective evidence dates">
-            <article className={supported ? 'layer-date-available' : 'layer-date-unavailable'}>
-              <span>Selected measure</span>
+            <article className={supported || (historicalPilot && coverage.cases.length) ? 'layer-date-available' : 'layer-date-unavailable'}>
+              <span>{historicalPilot ? 'Historical population evidence' : 'Selected measure'}</span>
             <strong>
-              {supported
+              {historicalPilot ? (coverage.data ? `${coverage.cases.length} population records in view` : 'Loading evidence…') : supported
                 ? conditionData ? `${conditionRows.length} source records in view` : `${populationOutlookSummary?.evidence_state === 'medium_projection'
                     ? 'Medium projection'
                     : populationOutlookSummary ? 'Estimate' : rows.some((row) => row.metricInterpolation) ? 'Includes interpolation' : 'Source date'} · ${formatAstronomicalYear(year)}`
                 : 'No exact observation'}
             </strong>
-              <small>{metric.label} · {metric.available_years.length} published dates</small>
+              <small>{historicalPilot ? 'Source periods and reference locations' : `${metric.label} · ${metric.available_years.length} published dates`}</small>
             </article>
             {metric.id === 'population_total' ? <article className={surfaceSelection && !surfaceError ? 'layer-date-available' : 'layer-date-unavailable'}>
               <span>Population grid</span>
@@ -856,7 +880,7 @@ export function App() {
             <div className="unsupported-year" role="status">
               <span>{surfaceSelection
                 ? `The territorial ${metric.label.toLowerCase()} series has no observation for ${formatAstronomicalYear(year)}; the selected grid is separate modeled population evidence.`
-                : conditionData ? `${metric.label} has no known value for ${formatAstronomicalYear(year)}; uncertain or missing source records remain in the table.` : `${metric.label} has no published observation for ${formatAstronomicalYear(year)}.`}</span>
+                : historicalPilot ? "The four-domain score covers 2012–2023. Historical population records for the selected date appear below." : conditionData ? `${metric.label} has no known value for ${formatAstronomicalYear(year)}; uncertain or missing source records remain in the table.` : `${metric.label} has no published observation for ${formatAstronomicalYear(year)}.`}</span>
               <button type="button" onClick={() => { pushViewHistory(); setYear(nearestYear); }}>
                 Show {formatAstronomicalYear(nearestYear)}
               </button>
@@ -864,8 +888,14 @@ export function App() {
           ) : null}
         </section>
 
-        {metric.id === 'condition:progress_pilot' && release.manifest.progress_pilot && <Suspense fallback={<p>Loading index…</p>}><ProgressPanel manifest={release.manifest} year={year} selected={selectedEvidenceId} onSelect={setSelectedEvidenceId}/></Suspense>}
-        {conditionData ? <ConditionEvidence key={metric.id} data={conditionData} rows={conditionRows} year={year} selectedId={selectedEvidenceId} onSelect={setSelectedEvidenceId} /> : metric.id === 'population_total' ? (
+        {metric.id === 'condition:progress_pilot' && release.manifest.progress_pilot && (
+          <Suspense fallback={<p>Loading index…</p>}>
+            <ProgressPanel manifest={release.manifest} year={year} selected={selectedEvidenceId}
+              onSelect={setSelectedEvidenceId} tile={coverageTile} setTile={setCoverageTile}
+              coverage={coverage} setCoverageKind={setCoverageKind} setCoveragePlace={setCoveragePlace}/>
+          </Suspense>
+        )}
+        {conditionData ? !historicalPilot && <ConditionEvidence key={metric.id} data={conditionData} rows={conditionRows} year={year} selectedId={selectedEvidenceId} onSelect={setSelectedEvidenceId} /> : metric.id === 'population_total' ? (
           <PopulationTimeline
             summaries={release.population.summaries}
             historical={release.historicalPopulation}
