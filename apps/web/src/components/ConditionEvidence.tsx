@@ -1,9 +1,9 @@
-import { conditionCategoryColors } from '../conditionColors';
+import { conditionCategoryColor } from '../conditionColors';
 import type { Rgba } from '../format';
 import { useMemo, useState } from 'react';
 import { formatAstronomicalYear, type ConditionDataset, type ConditionObservation, type ConditionSupport } from '@atlas/contracts';
 
-export interface EvidencePoint { id: string; point: [number, number]; label: string; value: number | null; color?: Rgba; text: string }
+export interface EvidencePoint { id: string; point: [number, number]; label: string; value: number | null; color?: Rgba; gridDegrees?: 1; text: string }
 export function conditionValue(data: ConditionDataset, row: ConditionObservation): string {
   if (row.category != null) return data.category_labels?.[row.category] ?? row.category;
   if (row.value != null) return data.category_labels?.[String(row.value)] ?? `${row.value.toLocaleString(undefined, { maximumFractionDigits: 3 })} ${data.unit}`;
@@ -11,6 +11,7 @@ export function conditionValue(data: ConditionDataset, row: ConditionObservation
   return row.status.replaceAll('_', ' ');
 }
 export function conditionDate(row: ConditionObservation): string {
+  if (typeof row.attributes.date_label === 'string') return `${row.temporal_basis === 'period_summary' ? 'Period summary · ' : ''}${row.attributes.date_label}`;
   const first = formatAstronomicalYear(row.start_year);
   const period = row.end_year_exclusive > row.start_year + 1 ? `${first}–${formatAstronomicalYear(row.end_year_exclusive - 1)}` : first;
   return `${row.temporal_basis === 'period_summary' ? 'Period summary · ' : row.temporal_basis === 'approximate_date' ? 'Approx. ' : ''}${period}`;
@@ -24,7 +25,8 @@ export function evidencePoints(data: ConditionDataset, rows: ConditionObservatio
     if (!support.point) return [];
     const r = records[0];
     return [{ id: r.id, point: support.point, label: support.label, value: records.length === 1 && r.status === 'known' ? r.value : null,
-      color: records.length === 1 && r.status === 'known' && r.category ? conditionCategoryColors[r.category] : undefined,
+      ...(support.kind === 'modeled_grid_bin' ? {gridDegrees: 1 as const} : {}),
+      color: records.length === 1 && r.status === 'known' && r.category != null ? conditionCategoryColor(r.category, data.category_labels ?? {}) : undefined,
       text: `${support.label}\n${records.length === 1 ? conditionValue(data, r) + ' · ' + conditionDate(r) : records.length + ' distinct source records; no averaging'}\n${support.placement_note}` }];
   });
 }

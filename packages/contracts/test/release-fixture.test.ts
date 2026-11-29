@@ -615,7 +615,7 @@ describe('genuine-data MVP release', () => {
         }
       }
     }
-    const currentHierarchy = JSON.parse(readFileSync(resolve('data/registry/research-hierarchy-v2.json'), 'utf8'));
+    const currentHierarchy = JSON.parse(readFileSync(resolve('data/registry/research-hierarchy-v3.json'), 'utf8'));
     for (const domain of currentHierarchy.domains) for (const subdomain of domain.subdomains) for (const indicator of subdomain.indicators) {
       for (const id of indicator.source_ids) { expect(registryIds.has(id)).toBe(true); referencedRegistryIds.add(id); }
     }

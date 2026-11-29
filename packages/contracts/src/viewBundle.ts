@@ -42,7 +42,7 @@ export interface AtlasViewBundleRow {
 }
 
 export interface AtlasViewBundle {
-  condition_evidence?: { dataset_metric_id: string; viewing_window_years: number; observations: import('./conditions').ConditionObservation[]; supports: import('./conditions').ConditionSupport[]; sources: import('./conditions').ConditionSource[]; transform: import('./conditions').ConditionDataset['transform']; artifact_sha256: string };
+  condition_evidence?: { dataset_metric_id: string; viewing_window_years: number; observations: import('./conditions').ConditionObservation[]; supports: import('./conditions').ConditionSupport[]; sources: import('./conditions').ConditionSource[]; transform: import('./conditions').ConditionDataset['transform']; artifact_file?: string; artifact_sha256: string };
 
   schema_version: '0.1.0';
   kind: 'atlas_reproducible_view';
@@ -232,10 +232,11 @@ export function validateAtlasViewBundle(bundle: AtlasViewBundle): void {
   }
   const evidence = bundle.condition_evidence;
   if (bundle.view.metric_id.startsWith('condition:')) {
-    if (!evidence || evidence.dataset_metric_id !== bundle.view.metric_id || evidence.artifact_sha256 !== bundle.provenance.release_manifest.artifacts[bundle.metric_definition.data_file]?.sha256) throw new Error('Condition view requires verified evidence and lineage');
+    const ref = bundle.provenance.release_manifest.condition_evidence?.find(c => c.metric_id === bundle.view.metric_id);
+    const file = ref?.year_files?.[String(bundle.view.requested_year)]?.data_file ?? bundle.metric_definition.data_file;
+    if (!evidence || evidence.dataset_metric_id !== bundle.view.metric_id || (evidence.artifact_file ?? bundle.metric_definition.data_file) !== file || evidence.artifact_sha256 !== bundle.provenance.release_manifest.artifacts[file]?.sha256) throw new Error('Condition view requires verified evidence and lineage');
     const supports = new Set(evidence.supports.map(s => s.id));
     const sources = new Set(evidence.sources.map(s => s.id));
-    const ref = bundle.provenance.release_manifest.condition_evidence?.find(c => c.metric_id === bundle.view.metric_id);
     if (!ref || evidence.viewing_window_years !== ref.default_window || bundle.view.effective_dates.metric !== null) throw new Error('Condition temporal context cannot be mislabeled as one effective observation year');
     for (const row of evidence.observations) {
       const selected = row.temporal_basis === 'approximate_date' ? Math.abs(row.start_year - bundle.view.requested_year) <= evidence.viewing_window_years : row.start_year <= bundle.view.requested_year && bundle.view.requested_year < row.end_year_exclusive;

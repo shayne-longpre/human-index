@@ -160,3 +160,12 @@ pins and mobile accessibility.
 Raw upstream files and reproducible intermediates remain ignored. Earlier
 release artifacts are unchanged. Failed UNICEF/Clio acquisition attempts,
 source disagreements and quarantined dates remain recorded rather than hidden.
+
+## R20 follow-up
+
+The r19 evidence described above remains immutable. R20 resolves four Nok
+period dates, attributes ten life-expectancy rows while retaining their numeric
+disagreements, and adds source-native Clio, Equinox, mortality/services, movement
+and HYDE urban products. See [INTEGRATION_CLOSURE_REPORT.md](INTEGRATION_CLOSURE_REPORT.md)
+for decisions, lineage and validation. No universal ancient fill or composite
+score is introduced.

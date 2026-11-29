@@ -15,13 +15,16 @@ The purpose is to make documented human conditions explorable without making the
 
 **A working first genuine-data development release now exists.**
 
-Current release: **r18, November 28, 2026**. It retains r17's eight core Atlas
-signals and all 128 HYDE baseline snapshots, adds lower life-expectancy display
-bands and a historical research hierarchy in Sources, and publishes 76,682
-additional V-Dem rights values as linked source tables. The new historical
-participation vocabularies are not yet populated. See
-[implementation status](docs/IMPLEMENTATION_STATUS.md) and
-[historical taxonomy](docs/HISTORICAL_TAXONOMY.md) for current coverage and limits.
+Current release: **r20, November 28, 2026**. The single Sources ledger has
+45/72 measures fully delivered, nine partial and 18 awaiting evidence, acquisition
+or source selection. R20 adds 22 source products: Clio, Seshat Equinox, mortality,
+water/sanitation, movement and all 128 HYDE urban-population snapshots. It resolves
+four Nok dating records and ten life-expectancy attributions while preserving
+numeric disagreements. The Atlas exposes original dates, categories and lineage;
+no universal ancient backfill or composite score is claimed. See the
+[integration report](docs/INTEGRATION_CLOSURE_REPORT.md),
+[index readiness plan](docs/HUMAN_PROGRESS_INDEX_READINESS.md) and
+[historical taxonomy](docs/HISTORICAL_TAXONOMY.md).
 
 ### Earlier scaffold (r7–r8)
 

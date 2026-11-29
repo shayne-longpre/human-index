@@ -138,10 +138,12 @@ export function metricColor(metricId: MvpMetricId, value: number | null, fixedDo
   if (metricId === 'gdp_per_capita_constant_2015_usd') return gdpColor(value);
   if (value === null) return unknownColor;
   const [minimum, maximum] = fixedDomain ?? [45, 90];
+  if (metricId === 'condition:hyde_urban') return electricityColor(Math.log1p(Math.max(0,Math.min(maximum,value)))/Math.log1p(maximum)*100);
   return electricityColor((Math.max(minimum, Math.min(maximum, value)) - minimum) / (maximum - minimum) * 100);
 }
 
 export function metricView(metric: PublishedMetric): MetricView {
+  if (metric.id === 'condition:hyde_urban') return {mapCaption:'Urban residents · modeled 1° bins',mapCaution:'Counts summed from source model cells. Zero is gray; blank is no source coverage. Bins are not city footprints or political territories.',legendLabels:['0',`${((metric.display_scale.fixed_domain?.[1] ?? 0)/1e6).toFixed(1)}m`],legendAria:'Modeled urban people per one-degree bin, fixed logarithmic scale',legendClass:'legend-ramp-electricity'};
   if (metric.id.startsWith('condition:')) return { mapCaption: 'Source evidence · reference markers', mapCaution: 'Markers locate samples or reference places, not historical territories. Period summaries are not annual values.', legendLabels: metric.display_scale.fixed_domain?.map(String) ?? ['Source categories'], legendAria: 'Source evidence scale', legendClass: 'legend-ramp-electricity' };
   const view = metricViews[metric.id as keyof typeof metricViews];
   if (metric.id !== 'life_expectancy_at_birth' || metric.display_scale.scale_version !== 'life-expectancy-historical-bands-v2') return view;

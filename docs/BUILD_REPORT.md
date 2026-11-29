@@ -1,5 +1,22 @@
 # Build report: evidence-aware temporal-map MVP
 
+## R20 addendum — verified November 28, 2026
+
+The current release adds 22 evidence products, revises five, and brings the
+single Sources ledger to 45/72 complete, nine partial and 18 without a released
+product. All 128 HYDE urban-population dates use year-specific files and modeled
+one-degree map cells. Earlier released artifacts retain identical bytes.
+
+Validation: 45 Python tests, 72 TypeScript tests, production build, and 29 browser
+tests passed. Independent derivation reproduced all 27 changed/new catalogs and
+310 artifact hashes exactly. Desktop/mobile Sources and the urban map were
+rendered and visually inspected; the tested Sources view has no serious/critical
+axe findings. The build retains Vite's large-chunk advisory (lazy map chunk about
+545 KB gzip); no raw acquisition occurs during tests or startup. See
+[the full integration report](INTEGRATION_CLOSURE_REPORT.md) and
+[index readiness](HUMAN_PROGRESS_INDEX_READINESS.md). Older addenda below describe
+their release at publication time, not current completion counts.
+
 ## R16 addendum — verified October 24, 2026
 
 R16 publishes both pinned ILOSTAT employment-to-population tables without

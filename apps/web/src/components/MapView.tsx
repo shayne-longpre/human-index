@@ -1,7 +1,7 @@
 import type { EvidencePoint } from './ConditionEvidence';
 import type { Layer, PickingInfo } from '@deck.gl/core';
 import { MapboxOverlay } from '@deck.gl/mapbox';
-import { ColumnLayer, GeoJsonLayer, ScatterplotLayer } from '@deck.gl/layers';
+import { ColumnLayer, GeoJsonLayer, ScatterplotLayer, SolidPolygonLayer } from '@deck.gl/layers';
 import {
   Map as MapLibreMap,
   NavigationControl,
@@ -339,9 +339,18 @@ export function MapView({
       );
     }
 
-    if (evidencePoints?.length) layers.push(new ScatterplotLayer<EvidencePoint>({
-      id: `condition-evidence-${year}`, data: evidencePoints, pickable: true, autoHighlight: true,
-      getPosition: p => p.point, getRadius: evidencePoints.length < 25 ? 7 : 5, radiusUnits: 'pixels', stroked: true,
+    // Gridded counts describe areas, not sample locations. Keep borders above the cells.
+    const grids=(evidencePoints ?? []).filter(p=>p.gridDegrees && Math.abs(p.point[1])-.5<85.051129);
+    if(grids.length) layers.splice(1,0,new SolidPolygonLayer<EvidencePoint>({
+      id:`condition-evidence-grid-${year}`,data:grids,pickable:true,autoHighlight:true,
+      getPolygon:p=>{const [x,y]=p.point;const south=Math.max(-85.051129,y-.5),north=Math.min(85.051129,y+.5);return [[x-.5,south],[x+.5,south],[x+.5,north],[x-.5,north]];},
+      getFillColor:p=>p.value===0?[51,67,65,220]:metricColor(metricId,p.value,metricDomain),
+      onClick:({object})=>{if(object) onEvidenceSelect?.(object.id);},
+    }));
+    const markers=(evidencePoints ?? []).filter(p=>!p.gridDegrees);
+    if (markers.length) layers.push(new ScatterplotLayer<EvidencePoint>({
+      id: `condition-evidence-${year}`, data: markers, pickable: true, autoHighlight: true,
+      getPosition: p => p.point, getRadius: markers.length < 25 ? 7 : 5, radiusUnits: 'pixels', stroked: true,
       getFillColor: p => p.color ?? metricColor(metricId, p.value, metricDomain), getLineColor: [231, 221, 192, 240],
       getLineWidth: 1, lineWidthUnits: 'pixels', onClick: ({ object }) => { if (object) onEvidenceSelect?.(object.id); },
     }));

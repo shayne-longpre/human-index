@@ -96,9 +96,11 @@
         "https://public.yoda.uu.nl/geo/UU01/F45D44.html",
         "https://geo.public.data.uu.nl/vault-hyde/hyde35_c9_apr2025%5B1749214444%5D/"
       ],
-      "blockers": [],
-      "notes": "All 128 baseline population snapshots (10000 BCE–2025 CE) are acquired with country/region control totals, general masks, README and current provider notices. r17 publishes 2,280,064 one-degree bin values, conserving population to under 0.000008 people; the largest float32-versus-control-total difference is 2.07 people globally. Optional within-source count interpolation records endpoints, weights and hashes; it does not assign people to polities. The provider's current License.txt and metadata specify CC BY 4.0, independently of the owner's explicit clearance. Embedded older version/license wording, the table-unit discrepancy and the source 0AD anchor are preserved and documented. Lower/upper scenarios and land-use variables remain separate future scopes, not completed by this population release.",
-      "checked_at": "2026-11-27",
+      "blockers": [
+        "land_use_download_incomplete_provider_access_denied_or_browser_timeout"
+      ],
+      "notes": "All 128 baseline population snapshots (10000 BCE–2025 CE) are acquired with country/region control totals, general masks, README and current provider notices. r17 publishes 2,280,064 one-degree bin values, conserving population to under 0.000008 people; the largest float32-versus-control-total difference is 2.07 people globally. Optional within-source count interpolation records endpoints, weights and hashes; it does not assign people to polities. The provider's current License.txt and metadata specify CC BY 4.0, independently of the owner's explicit clearance. Embedded older version/license wording, the table-unit discrepancy and the source 0AD anchor are preserved and documented. Lower/upper scenarios and land-use variables remain separate future scopes, not completed by this population release. r20 also publishes all 128 baseline urban-population snapshots (2,280,064 one-degree bin records). Per-cell urban counts are checked against baseline total population and sums conserve source counts. Urban counts are a subset, never added to total. Cropland timed out after 120 seconds in ordinary browser download, grazing produced no verified file, and urban control totals timed out; land-use remains unacquired and no independent urban control-table agreement is claimed.",
+      "checked_at": "2026-11-28",
       "verification_level": "full_baseline_population_acquired_conservation_audited_and_published",
       "downloaded": true,
       "artifact_sha256": "839587fe8494154f73b00b8a9b2e8776b4e1f022e8bed085ced7b04cda5392a4",
@@ -309,16 +311,16 @@
         "https://seshat-db.com/terms/current/"
       ],
       "blockers": [
-        "older_staged_equinox_products_need_variable_and_date_review_before_release",
+        "remaining_historical_rights_facets_require_direct_group_specific_evidence",
         "no_automatic_geographic_or_population_join"
       ],
-      "notes": "The public Polaris2026 institutional selection is separately acquired and published under seshat_polaris in r19. Public source terms are CC BY-SA 4.0. The older Equinox staged selection remains separate; publishing five Polaris features does not publish all historical rights or population candidates.",
+      "notes": "r20 publishes seven canonical Equinox products: polity population, governmental and external executive constraints, impeachment, equality ideology, divine rulers and divine legitimation. Five source-cell interpretations are explicit: two alternative-value lists, two reversed source-declared range endpoints, and one approximate era-boundary date. Original strings and decisions are retained; no unresolved quarantines remain in this selected slice. Exact source polity/NGA keys supply reference locations. Source model-imputed sheets are not used. These products do not establish general rights, popular participation or equal treatment.",
       "checked_at": "2026-11-28",
-      "verification_level": "artifact_and_relevant_canonical_rows_locally_staged_publication_blocked_by_terms_and_temporal_semantics",
+      "verification_level": "seven_canonical_products_published_no_selected_row_quarantines",
       "downloaded": true,
       "artifact_sha256": "bf38dd49dcec9881e4f1ba9651e11bd60fd4400450b301e5b579553386729e14",
       "terms_snapshot_sha256": null,
-      "release_ready": false
+      "release_ready": true
     },
     {
       "id": "vdem",
@@ -358,9 +360,17 @@
       "coverage_end": "2025 CE for chronology; 2023 CE for characteristics",
       "license": null,
       "license_status": "dataset_and_text_reuse_terms_unverified",
-      "urls": ["https://comparativeconstitutionsproject.org/download-data/", "https://utexas.app.box.com/public/static/qzs6irrpbfzspvv6sq94r98yw9rsh5lz.zip", "https://utexas.app.box.com/public/static/cpgysqaogi1590ucv5x0wn59urqm00x3.zip"],
-      "blockers": ["verify_data_and_constitution_text_reuse_terms_separately", "review_public_interaction_and_download_policy", "audit_duplicate_state_years_and_imputed_codes", "do_not_treat_written_right_as_right_in_practice"],
-      "notes": "The official Chronology v6 and Characteristics v5 ZIPs are locally acquired and pinned in ccp-source-lock.json, with all source files kept inside ignored raw archives. The profile finds 20,638 chronology rows (1789–2025) and 21,735 characteristics rows (1789–2023). The latter has 2,030 source columns and 4,054 source rows flagged coding_imputed=1. These describe texts and legal forms, not enforcement. No CCP values or copyrighted constitution texts are published.",
+      "urls": [
+        "https://comparativeconstitutionsproject.org/download-data/",
+        "https://utexas.app.box.com/public/static/qzs6irrpbfzspvv6sq94r98yw9rsh5lz.zip",
+        "https://utexas.app.box.com/public/static/cpgysqaogi1590ucv5x0wn59urqm00x3.zip"
+      ],
+      "blockers": [
+        "dataset_specific_coded_export_redistribution_terms_unresolved",
+        "audit_duplicate_state_years_and_imputed_codes",
+        "do_not_treat_written_right_as_right_in_practice"
+      ],
+      "notes": "The official Chronology v6 and Characteristics v5 ZIPs are locally acquired and pinned in ccp-source-lock.json, with all source files kept inside ignored raw archives. The profile finds 20,638 chronology rows (1789–2025) and 21,735 characteristics rows (1789–2023). The latter has 2,030 source columns and 4,054 source rows flagged coding_imputed=1. These describe texts and legal forms, not enforcement. No CCP values or copyrighted constitution texts are published. The official download page does not resolve licensing of the coded export independently of the constitution texts; a dataset-specific license statement or permission is needed.",
       "checked_at": "2026-10-24",
       "verification_level": "official_archives_acquired_pinned_and_locally_profiled_not_published",
       "downloaded": true,
@@ -397,11 +407,16 @@
       "coverage_start": "1945 CE",
       "coverage_end": "2010 CE",
       "license": null,
-      "license_status": "citation_requested_republication_terms_not_explicit",
-      "urls": ["https://correlatesofwar.org/data-sets/world-religion-data/", "https://correlatesofwar.org/wp-content/uploads/wrp-codebook-bibliography.pdf"],
-      "blockers": ["verify_derived_table_redistribution_terms", "review_public_interaction_and_download_policy", "retain_source_imputation_and_religion_tree", "audit_state_support_before_other_series_join"],
-      "notes": "The official COW-hosted v1.1 national CSV and codebook are pinned. All 84 columns and 1,995 state-year rows are staged in an ignored local research artifact with source row locators and a checksum receipt. Its own methods reconcile sources and impute missing cases. No values are in the public web release because the source page requests attribution but does not state dataset redistribution terms. User-facing interaction and visibility require a separate review.",
-      "checked_at": "2026-10-24",
+      "license_status": "explicit_written_redistribution_permission_required",
+      "urls": [
+        "https://correlatesofwar.org/data-sets/world-religion-data/",
+        "https://correlatesofwar.org/wp-content/uploads/wrp-codebook-bibliography.pdf"
+      ],
+      "blockers": [
+        "cow_data_terms_require_written_permission_for_third_party_redistribution"
+      ],
+      "notes": "The v1.1 CSV, codebook and all 1,995 state-year rows remain locally staged. COW’s general data-use terms explicitly prohibit redistribution through a third party without prior written permission: https://correlatesofwar.org/data-sets/. This is a specific upstream restriction, not an assumed restriction from public access. Need that permission to put the data in downloadable web assets.",
+      "checked_at": "2026-11-28",
       "verification_level": "official_artifacts_acquired_and_locally_staged_not_published",
       "downloaded": true,
       "artifact_sha256": "ba1f3b73fdccbee9f3591d20326d14d86169eb6c40d4b196cf78b6c1678eba60",
@@ -453,11 +468,11 @@
       "label": "Clio Infra",
       "dossier": "S7",
       "role": "historical_context_series",
-      "candidate_release": "per_indicator_snapshot_required",
-      "coverage_start": null,
-      "coverage_end": null,
-      "license": null,
-      "license_status": "artifact_terms_unverified",
+      "candidate_release": "Six independently pinned Clio products (r20)",
+      "coverage_start": "1500 CE; variable-specific",
+      "coverage_end": "2016 CE; variable-specific",
+      "license": "CC0 1.0",
+      "license_status": "six_dataset_specific_dataverse_metadata_licenses_pinned",
       "urls": [
         "https://clio-infra.eu/",
         "https://clio-infra.eu/Indicators/TotalPopulation.html",
@@ -465,19 +480,14 @@
         "https://clio-infra.eu/Indicators/LifeExpectancyatBirthTotal.html",
         "https://clio-infra.eu/Indicators/ArmedConflictsInternational.html"
       ],
-      "blockers": [
-        "verify_per_artifact_terms",
-        "audit_series_quality_codes_and_metadata",
-        "audit_2012_boundary_support",
-        "population_workbook_requires_unit_and_underlying_source_reference_review"
-      ],
-      "notes": "The Total Population compact workbook is now pinned for review: 3,221 unique country/year rows, 190 country codes, sparse exact dates from 1500 to 2000, with only 70 rows in 1500. The portal describes modern 2012 boundaries and cites multiple underlying authors. The workbook metadata gives a dataset-level citation but no row-level source sheet. Per-artifact reuse terms, exact units, underlying citations, and geographic crosswalk must be resolved before publication. Earlier GDP, conflict, and institutional workbooks are also pinned candidates. An early catalog date does not imply dense or global coverage.",
-      "checked_at": "2026-10-06",
-      "verification_level": "candidate_artifacts_acquired_for_review_not_published",
+      "blockers": [],
+      "notes": "r20 publishes population (original thousands), GDP, life expectancy, internal and international conflict occurrence, and executive recruitment. All six Dataverse releases identify CC0 1.0; dataset metadata and original methodology are pinned. Values stay on fixed modern-2012 statistical supports. Exact numeric-code reference markers only; 135 GDP rows with missing codes are retained unplaced. Source vintages are not concatenated with other releases. Recruitment zero and negative special codes are not applicable, not low rights scores.",
+      "checked_at": "2026-11-28",
+      "verification_level": "six_selected_products_published_with_source_units_categories_and_supports",
       "downloaded": true,
       "artifact_sha256": "1d6330694ff58b524c36b33f8d7554f2f9cc5f0aff21071f24c65c0c260de332",
       "terms_snapshot_sha256": null,
-      "release_ready": false
+      "release_ready": true
     },
     {
       "id": "ucdp",
@@ -575,20 +585,18 @@
       "coverage_start": "1886 CE globally; 1816 CE for Europe",
       "coverage_end": "2019 CE",
       "license": "CC-BY-NC-SA-4.0",
-      "license_status": "official_dataset_page_checked_noncommercial_sharealike_restriction_requires_product_review",
+      "license_status": "noncommercial_use_authorized_source_attribution_sharealike_retained",
       "urls": [
         "https://icr.ethz.ch/data/cshapes/",
         "https://icr.ethz.ch/data/cshapes/CShapes-2.0_Codebook.pdf"
       ],
       "blockers": [
-        "confirm_atlas_use_is_compatible_with_noncommercial_sharealike_terms_or_obtain_permission",
+        "official_geojson_and_shapefile_both_omit_status_ruledby_and_border_definition_fields",
         "repair_or_explicitly_exclude_11_invalid_geometries_with_recorded_provenance",
-        "audit_dates_names_and_undefined_borders_against_codebook_and_cited_sources",
-        "resolve_downloaded_geojson_omission_of_status_ruledby_border_definition_and_feature_ids",
         "compare_overlap_and_layer_precedence_with_cliopatria"
       ],
-      "notes": "Official CShapes 2.0 Gleditsch-Ward GeoJSON and codebook are pinned and profiled for comparison only: 710 dated geometry features, including 11 invalid geometries. CShapes maps independent states and dependent territories from 1886-2019, but is an international-system coding universe rather than a universal map of political belonging. The downloaded GeoJSON lacks several codebook fields needed for defensible dependency and undefined-border rendering, and its CC BY-NC-SA terms require a product-use decision before publication.",
-      "checked_at": "2026-09-22",
+      "notes": "Official GeoJSON, codebook and now the complete official shapefile ZIP are pinned. Both exports omit the dependency/status/undefined-border fields described in the codebook; switching file format does not resolve the semantic gap. The 710-feature GeoJSON also has 11 invalid geometries. Noncommercial project use is already authorized; no additional product-use approval is being requested. Need a source export containing the missing fields or a reviewed explicit limited rendering contract before publication.",
+      "checked_at": "2026-11-28",
       "verification_level": "artifacts_acquired_and_profiled_comparison_only",
       "downloaded": true,
       "artifact_sha256": "384b1ea90b9419f30a858d7ec237c85a22c60d1b35b5f85f215a1204f9989d42",
@@ -852,7 +860,32 @@
         "https://seshatdatabank.info/data"
       ],
       "blockers": [],
-      "notes": "Published selected measures in r19. Coverage and inference limits are per variable and source support; not a complete archive integration.",
+      "notes": "r19 publishes five selected institutional features. r20 restores four exact-ID ni_nok_2 rows as 900 BCE–approximate era-boundary polity-period summaries. Original source 0 CE is preserved, with possible endpoint 1 BCE–1 CE; no exact year-zero or continuous annual trait claim. All selected quarantined rows are resolved.",
+      "checked_at": "2026-11-28",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "world_bank_health_services",
+      "label": "World Bank WDI · health and basic services",
+      "dossier": "Integration closure r20",
+      "role": "mortality_and_service_coverage",
+      "candidate_release": "Pinned 2026-11-28 acquisition",
+      "coverage_start": null,
+      "coverage_end": null,
+      "license": "CC BY 4.0; underlying UN/WHO/UNICEF attribution retained",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://data.worldbank.org/indicator/SH.DYN.MORT",
+        "https://data.worldbank.org/indicator/SH.STA.MMRT",
+        "https://data.worldbank.org/indicator/SH.H2O.BASW.ZS",
+        "https://data.worldbank.org/indicator/SH.H2O.SMDW.ZS",
+        "https://data.worldbank.org/indicator/SH.STA.BASS.ZS",
+        "https://data.worldbank.org/indicator/SH.STA.SMSS.ZS"
+      ],
+      "blockers": [],
+      "notes": "Six complete API responses and indicator metadata are pinned. Published exact country-year source estimates preserve missingness and denominator definitions; source aggregates are excluded. Source-modeled annual values are not Atlas interpolations.",
       "checked_at": "2026-11-28",
       "verification_level": "acquired_hash_pinned_selected_variables_published",
       "downloaded": true,

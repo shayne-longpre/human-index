@@ -1,4 +1,4 @@
-import { validateConditionDataset, type ConditionDataset } from '@atlas/contracts';
+import { decodeConditionGrid, validateConditionDataset, type ConditionGrid, type ConditionDataset } from '@atlas/contracts';
 import { decodeConflictEventRow, validateAncientPlaceDataset, validateConflictEventYearDataset, validateConflictEvidenceDataset, validateEconomicEvidenceDataset, validateHistoricalCityCompanionDataset, validateInstitutionalEvidenceDataset, validateLaborYearDataset, validatePopulationSurfaceDataset } from '@atlas/contracts';
 import type {
   AncientPlaceDataset,
@@ -121,9 +121,9 @@ export interface ReconciliationDecisionArtifact {
   [key: string]: unknown;
 }
 
-const currentRelease = 'atlas-mvp-2026-11-28-r19';
+const currentRelease = 'atlas-mvp-2026-11-28-r20';
 const pinnedRelease = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('release');
-const availableReleases = new Set(['atlas-mvp-2026-11-27-r17', 'atlas-mvp-2026-11-28-r18', currentRelease]);
+const availableReleases = new Set(['atlas-mvp-2026-11-27-r17', 'atlas-mvp-2026-11-28-r18', 'atlas-mvp-2026-11-28-r19', currentRelease]);
 export const releaseRoot = `/atlas/releases/${pinnedRelease && availableReleases.has(pinnedRelease) ? pinnedRelease : currentRelease}`;
 export const manifestUrl = `${releaseRoot}/manifest.json`;
 
@@ -143,7 +143,8 @@ async function getJson<T>(url: string, expectedHash?: string): Promise<T> {
     const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
     if (expectedHash && hash !== expectedHash) throw new Error(`Artifact checksum mismatch: ${url}`);
     const text = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-    const result = JSON.parse(text) as T;
+    const parsed = JSON.parse(text);
+    const result = (parsed.kind === 'condition_grid' ? decodeConditionGrid(parsed as ConditionGrid) : parsed) as T;
     if (url.includes('/conditions/')) validateConditionDataset(result as ConditionDataset);
     return result;
   }
@@ -217,24 +218,30 @@ export function loadAncientPlaces(reference: AncientPlaceEvidenceReference): Pro
   return pending;
 }
 
-const metricCache = new Map<MvpMetricId, Promise<MetricDataset>>();
+const metricCache = new Map<string, Promise<MetricDataset>>();
 
 export function loadMetricData(
   metricId: MvpMetricId,
   manifest: AtlasReleaseManifest,
+  year?: number,
 ): Promise<MetricDataset> {
-  const existing = metricCache.get(metricId);
+  const reference=manifest.condition_evidence?.find(c=>c.metric_id===metricId);
+  const key=reference?.year_files ? `${metricId}@${year}` : metricId;
+  const existing = metricCache.get(key);
   if (existing) return existing;
   const metric = manifest.metrics.find((candidate) => candidate.id === metricId);
   if (!metric) return Promise.reject(new Error(`Release does not define ${metricId}`));
+  const file=(year!==undefined ? reference?.year_files?.[String(year)]?.data_file : undefined) ?? metric.data_file;
+  // At most one grid year per measure stays cached; rapid slider changes never retain the entire raster archive.
+  if(reference?.year_files) for(const k of metricCache.keys()) if(k.startsWith(`${metricId}@`) && k!==key) metricCache.delete(k);
   const pending = Promise.all([
-    getJson<MetricDataset>(`${releaseRoot}/${metric.data_file}`, manifest.artifacts[metric.data_file].sha256),
+    getJson<MetricDataset>(`${releaseRoot}/${file}`, manifest.artifacts[file].sha256),
     metric.estimates_file ? getJson<{ estimates: TemporalEstimate[] }>(`${releaseRoot}/${metric.estimates_file}`, manifest.artifacts[metric.estimates_file].sha256) : null,
-  ]).then(([dataset, estimates]) => ({ ...dataset, temporal_estimates: estimates?.estimates ?? [] })).catch((error: unknown) => {
-    metricCache.delete(metricId);
+  ]).then(([dataset, estimates]) => ({ ...dataset, artifact_file:file, temporal_estimates: estimates?.estimates ?? [] })).catch((error: unknown) => {
+    metricCache.delete(key);
     throw error;
   });
-  metricCache.set(metricId, pending);
+  metricCache.set(key, pending);
   return pending;
 }
 

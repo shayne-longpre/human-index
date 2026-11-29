@@ -92,6 +92,12 @@ def finish(data: dict, output: Path) -> dict:
     data['observations'].sort(key=lambda r: (r['start_year'], r['support_id'], r['id']))
     data['supports'] = sorted(supports.values(), key=lambda r: r['id'])
     known = [r for r in data['observations'] if r['status'] == 'known']
+    if not data.get('display_domain') and not data.get('category_labels'):
+        values = [r[k] for r in known for k in ('value','lower','upper') if r.get(k) is not None]
+        if values:
+            low, high = min(values), max(values)
+            data['display_domain'] = [min(0, low), high if high > min(0, low) else low + 1]
+            data['transform'].setdefault('parameters', {})['display_domain_rule'] = 'Fixed whole-product numeric extent, including source bounds and zero; display only, not normalization for an index.'
     years = sorted({r['start_year'] for r in known} | {r['end_year_exclusive'] - 1 for r in known})
     data['coverage'] = {'known_values': len(known), 'source_rows': len(data['observations']),
                         'support_count': len(supports), 'start_year': min(years), 'end_year': max(years),

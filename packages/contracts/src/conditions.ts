@@ -24,12 +24,42 @@ export interface ConditionDataset {
   supports: ConditionSupport[]; observations: ConditionObservation[]; coverage: ConditionCoverage;
   category_labels?: Record<string, string>; display_domain?: [number, number]; default_window?: number;
   transform: { id: string; version: string; parameters?: Record<string, unknown> };
+  artifact_file?: string;
 }
 export interface ConditionReference {
   metric_id: ConditionDataset['metric_id']; label: string; unit: string; domain: string; definition: string;
   sources: ConditionSource[]; coverage: ConditionCoverage; available_years: number[];
   category_labels?: Record<string, string>; display_domain?: [number, number]; default_window: number;
   data_file: string; download_file: string;
+  year_files?: Record<string, { data_file: string; download_file: string }>;
+}
+
+/** Compact, exact-year gridded source models are expanded only for the selected year. */
+export interface ConditionGrid extends Omit<ConditionDataset, 'kind'> {
+  kind: 'condition_grid'; year: number; source_date_label: string; grid_degrees: number;
+  cells: Array<[number,number,number]>;
+}
+export function decodeConditionGrid(grid: ConditionGrid): ConditionDataset {
+  if (grid.kind !== 'condition_grid' || grid.schema_version !== '1.0.0' || grid.grid_degrees !== 1 || !Number.isInteger(grid.year) || grid.sources.length !== 1) throw new Error('Invalid condition grid');
+  const band = grid.transform.parameters?.source_band;
+  const variable = grid.transform.parameters?.native_variable;
+  if (typeof band !== 'number' || !Number.isInteger(band) || band < 1 || typeof variable !== 'string' || !/^[a-z_]+$/.test(variable)) throw new Error('Invalid grid source locator');
+  const supports: ConditionSupport[]=[]; const observations: ConditionObservation[]=[];
+  const source=grid.sources[0]; const seen=new Set<string>();
+  for (const [column,row,value] of grid.cells) {
+    const id=`${grid.metric_id}:${grid.year}:${column}:${row}`;
+    if (!Number.isInteger(column)||!Number.isInteger(row)||column<0||column>=360||row<0||row>=180||!Number.isFinite(value)||value<0||seen.has(id)) throw new Error('Invalid or duplicate grid cell');
+    seen.add(id);
+    supports.push({id,label:`1° bin · ${-179.5+column}°, ${89.5-row}°`,kind:'modeled_grid_bin',point:[-179.5+column,89.5-row],placement_note:'Aligned one-degree bin centre; sums source model cells, not a city footprint or polity allocation.'});
+    const locator=`${variable}[time=${band-1}, north_up_rows=${12*row}:${12*row+11}, columns=${12*column}:${12*column+11}]`;
+    observations.push({id,support_id:id,start_year:grid.year,end_year_exclusive:grid.year+1,temporal_basis:'source_year',value,status:'known',evidence_kind:'source_model',source_id:source.id,original_record_locator:locator,
+      attributes:{bin_column:column,bin_row:row,date_label:grid.source_date_label,source_year_as_written:grid.transform.parameters?.source_year_as_written},
+      derivation:{id:grid.transform.id,version:grid.transform.version,input_ids:[`${source.id}::${locator}`],parameters:{source_sha256:source.artifact.sha256,bin_column:column,bin_row:row},rationale:'Sum native source-model counts in an aligned block; preserve zero and exclude NODATA. No temporal interpolation.'}});
+  }
+  const {cells:_cells,kind:_kind,...metadata}=grid;
+  const data:ConditionDataset={...metadata,kind:'condition_evidence',supports,observations};
+  if (data.coverage.known_values!==observations.length) throw new Error('Grid coverage count mismatch');
+  validateConditionDataset(data);return data;
 }
 export function validateConditionDataset(data: ConditionDataset): void {
   if (data.kind !== 'condition_evidence' || data.schema_version !== '1.0.0' || !data.metric_id.startsWith('condition:')) throw new Error('Invalid condition evidence');

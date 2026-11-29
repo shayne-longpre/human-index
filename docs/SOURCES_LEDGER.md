@@ -12,12 +12,14 @@ vocabulary, Atlas display boundaries, synthesis policy, gaps, source-specific
 roles, original data links, acquisition and release status. Search opens the
 matching path. All expanded source rows remain in the same table.
 
-`data/registry/research-hierarchy-v2.json` is the reviewable research plan.
-`conditions/hierarchy.py` creates it deterministically from the prior hierarchy,
+`data/registry/research-hierarchy-v3.json` is the current reviewable research plan.
+`conditions/closure_hierarchy.py` extends v2 with reviewed r20 products and
+specific unresolved issues. `conditions/hierarchy.py` originally built v2 from the prior hierarchy,
 explicit concept aliases, prior roadmap, reviewed product bindings and new
 condition catalog. The release contains that exact tree. Earlier release pins
-use the current research plan but calculate availability against their pinned
-manifest; no later evidence is silently added to an old release.
+with a v2/v3 tree use their own pinned plan; older releases use the current
+fallback tree but calculate availability against their pinned manifest. No
+later evidence is silently added to an old release.
 
 ## Progress means a product, not a publisher
 
@@ -39,6 +41,14 @@ in release, 9 partly released, and 29 with no released product**. These include
 broader research ambitions and earlier deferred candidates. They do not mean
 34 measures have universal geographic or historical coverage. Delivery checks
 and evidence completeness are intentionally different concepts.
+
+R20 keeps the same 72 measures: **45 complete, 9 partial, 18 without a released
+product**. The 27 outstanding measures include seven later-scope items.
+Each expanded source row now explains its concrete evidence, acquisition or
+terms gap. Shared concepts do not merge incompatible units, dates or geography.
+See [INTEGRATION_CLOSURE_REPORT.md](INTEGRATION_CLOSURE_REPORT.md) for the exact
+products and [HUMAN_PROGRESS_INDEX_READINESS.md](HUMAN_PROGRESS_INDEX_READINESS.md)
+for the separate requirements for a composite index.
 
 ## Synthesis remains inspectable
 

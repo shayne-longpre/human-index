@@ -27,9 +27,10 @@ for field, label, page, codes, meaning in [
                     'domain': 'government_institutions', 'kind': 'ordinal', 'unit': 'source category'}
 
 
-def vdem(output: Path) -> list[dict]:
+def vdem(output: Path, fields: dict | None = None) -> list[dict]:
+    selected = fields if fields is not None else EXTRA
     native = output / 'vdem-native'
-    derive_vdem(Path('data/registry/candidate-source-lock.json'), native, fields=EXTRA, transform_id='vdem-rights-r19-v1')
+    derive_vdem(Path('data/registry/candidate-source-lock.json'), native, fields=selected, transform_id='vdem-rights-r20-v1' if fields is not None else 'vdem-rights-r19-v1')
     lock = json.loads(Path('data/registry/candidate-source-lock.json').read_text())
     raw = next(x for x in lock['artifacts'] if x['id'] == 'vdem_v16_country_year_rdata')
     source_info = {'id': 'vdem_v16_country_year_rdata', 'registry_id': 'vdem', 'label': 'V-Dem v16',
@@ -39,8 +40,8 @@ def vdem(output: Path) -> list[dict]:
     countries = country_supports()
     excluded = set(json.loads(Path('data/decisions/core-signal-geography-v1.json').read_text())['vdem']['excluded_text_ids'])
     results = []
-    for field in [*EXTRA, *RIGHTS_FIELDS, 'v2clrelig_ord']:
-        origin = native if field in EXTRA else BASE / 'institutions'
+    for field in list(selected) if fields is not None else [*EXTRA, *RIGHTS_FIELDS, 'v2clrelig_ord']:
+        origin = native if field in selected else BASE / 'institutions'
         original = json.loads((origin / f'vdem16-{field}.json').read_text())
         data = dataset(field, original['label'], 'source category', 'rights', original['meaning'], [source_info],
                        category_labels=original['category_labels'], display_domain=[0, 4])

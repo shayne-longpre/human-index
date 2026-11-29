@@ -1,4 +1,4 @@
-import { conditionCategoryColors } from '../conditionColors';
+import { conditionCategoryColor } from '../conditionColors';
 import type { PublishedMetric } from '@atlas/contracts';
 import { metricView } from '../metricViews';
 
@@ -12,7 +12,7 @@ export function Legend({ metric, unavailable = false, surface = false }: LegendP
   const view = metricView(metric);
   if (metric.id.startsWith('condition:') && metric.category_labels && !metric.display_scale.fixed_domain) return (
     <div className="legend" aria-label="Source categories, no welfare ranking"><div className="legend-heading">{metric.label}</div>
-      <div className="condition-category-key">{Object.entries(conditionCategoryColors).filter(([code]) => metric.category_labels?.[code]).map(([code,color]) => <span key={code}><i style={{backgroundColor:`rgb(${color.slice(0,3).join(',')})`}} />{metric.category_labels?.[code]}</span>)}</div>
+      <div className="condition-category-key">{Object.entries(metric.category_labels).map(([code,label]) => <span key={code}><i style={{backgroundColor:`rgb(${conditionCategoryColor(code,metric.category_labels!).slice(0,3).join(',')})`}} />{label}</span>)}</div>
       <div className="legend-unknown">Gray: unknown, uncoded, uncertain, disputed or multiple records. Colors are source categories, not scores.</div>
     </div>
   );
@@ -38,7 +38,7 @@ export function Legend({ metric, unavailable = false, surface = false }: LegendP
     <div className="legend" aria-label={view.legendAria}>
       <div className="legend-heading">
         <span>{metric.label}</span>
-        <span>{metric.aggregation_kind === 'population_total' ? 'log scale' : metric.unit}</span>
+        <span>{metric.aggregation_kind === 'population_total' ? 'log scale' : metric.id === 'condition:hyde_urban' ? 'people / 1° bin · log' : metric.unit}</span>
       </div>
       <div className={`legend-ramp ${view.legendClass}`} aria-hidden="true" />
       <div className="legend-labels">
@@ -46,7 +46,7 @@ export function Legend({ metric, unavailable = false, surface = false }: LegendP
       </div>
       <div className="legend-unknown">
         <span className="unknown-swatch" aria-hidden="true" />
-        Unknown or unmapped
+        {metric.id === 'condition:hyde_urban' ? 'Gray: source-covered zero · blank: no coverage' : 'Unknown or unmapped'}
       </div>
     </div>
   );

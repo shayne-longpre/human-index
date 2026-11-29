@@ -1,13 +1,13 @@
 import { Fragment, useMemo, useState } from 'react';
 import { formatAstronomicalYear as date, type AtlasReleaseManifest } from '@atlas/contracts';
 import sourceRegistry from '../../../../data/registry/sources.json';
-import fallbackHierarchy from '../../../../data/registry/research-hierarchy-v2.json';
+import fallbackHierarchy from '../../../../data/registry/research-hierarchy-v3.json';
 import { releaseRoot } from '../data';
 import { ledgerProgress, productInRelease, type LedgerIndicator, type SourceProduct } from '../sourceLedger';
 
 const registry = new Map(sourceRegistry.sources.map(s => [s.id, s]));
 export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
-  const tree = manifest.research_hierarchy?.version === '2.0.0' ? manifest.research_hierarchy : fallbackHierarchy;
+  const tree = ['2.0.0','3.0.0'].includes(manifest.research_hierarchy?.version ?? '') ? manifest.research_hierarchy! : fallbackHierarchy;
   const [query, setQuery] = useState('');
   const [domain, setDomain] = useState('all');
   const [gapsOnly, setGapsOnly] = useState(false);
@@ -85,13 +85,13 @@ function Status({yes,partial=false}:{yes:boolean;partial?:boolean}) {return <spa
 function sourceLabel(id:string,manifest:AtlasReleaseManifest) {return registry.get(id)?.label ?? (manifest.condition_evidence ?? []).flatMap(c=>c.sources).find(s=>s.registry_id===id)?.label ?? id.replaceAll('_',' ');}
 function SourceRow({product:p,manifest}:{product:SourceProduct;manifest:AtlasReleaseManifest}) {
   const entry=registry.get(p.source_id);
-  const sources=[...new Map((manifest.condition_evidence ?? []).flatMap(c=>c.sources).filter(s=>s.registry_id===p.source_id).map(s=>[s.id,s])).values()];
+  const sources=[...new Map((manifest.condition_evidence ?? []).filter(c=>p.metric_ids.includes(c.metric_id)).flatMap(c=>c.sources).filter(s=>s.registry_id===p.source_id).map(s=>[s.id,s])).values()];
   const released=productInRelease(p,manifest);
   const acquired=p.acquired ?? (released || entry?.downloaded === true);
   const url=sources[0]?.url ?? entry?.urls[0];
   const files=[...manifest.metrics.filter(m=>p.metric_ids.includes(m.id)),...(manifest.economic_evidence?.datasets ?? []).filter(d=>p.dataset_ids.includes(d.id)),...(manifest.institutional_evidence?.datasets ?? []).filter(d=>p.dataset_ids.includes(d.id))];
   return <tr className="ledger-source"><th scope="row">{url?<a href={url} target="_blank" rel="noreferrer">{sourceLabel(p.source_id,manifest)} ↗</a>:sourceLabel(p.source_id,manifest)}<small>{sources[0]?.license ?? entry?.license ?? 'Terms review outstanding'}</small></th>
     <td><p>{p.role}</p>{sources.length > 1 ? sources.map(s=><a key={s.id} className="ledger-download" href={s.url} target="_blank" rel="noreferrer">{s.label} · citation ↗</a>) : null}{files.map(f=><a className="ledger-download" key={f.id} href={`${releaseRoot}/${f.download_file}`}>{f.label} · data ↓</a>)}</td>
-    <td><small>{released ? 'Specified product is published. Geographic, temporal and methodological limits remain explicit.' : !acquired ? 'Acquire and pin this specific data product.' : 'Acquired source; selected measure still needs a validated adapter and release product.'}</small>{!released && entry?.blockers.length ? <details><summary>Open issue</summary><p>{entry.blockers.map(b=>b.replaceAll('_',' ')).join('; ')}</p></details> : null}</td>
+    <td><small>{p.issue ?? (released ? 'Specified product is published. Geographic, temporal and methodological limits remain explicit.' : !acquired ? 'Acquire and pin this specific data product.' : 'Acquired source; selected measure still needs a validated adapter and release product.')}</small>{!released && !p.issue && entry?.blockers.length ? <details><summary>Open issue</summary><p>{entry.blockers.map(b=>b.replaceAll('_',' ')).join('; ')}</p></details> : null}</td>
     <td><Status yes={acquired}/></td><td><Status yes={released}/></td></tr>;
 }

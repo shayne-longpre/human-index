@@ -1,6 +1,6 @@
 import type { AtlasReleaseManifest, ResearchIndicator } from '@atlas/contracts';
 export interface SourceProduct {
-  source_id: string; metric_ids: string[]; dataset_ids: string[]; release_ids: string[]; role: string; acquired?: boolean;
+  source_id: string; metric_ids: string[]; dataset_ids: string[]; release_ids: string[]; role: string; acquired?: boolean; issue?: string;
 }
 export interface LedgerIndicator extends ResearchIndicator {
   products?: SourceProduct[]; synthesis?: string; gap_note?: string; mvp_priority?: 'later';

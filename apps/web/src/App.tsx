@@ -79,7 +79,7 @@ export function App() {
     return requested === 'sources' || requested === 'review' || requested === 'economics' || requested === 'institutions' || requested === 'conflict' || requested === 'events' || requested === 'labor' || requested === 'places' ? requested : 'atlas';
   });
   const [release, setRelease] = useState<ReleaseBase | null>(null);
-  const [metricDatasets, setMetricDatasets] = useState<Partial<Record<MvpMetricId, MetricDataset>>>({});
+  const [metricDatasets, setMetricDatasets] = useState<Record<string, MetricDataset | undefined>>({});
   const [metricId, setMetricId] = useState<MvpMetricId>('population_total');
   const [year, setYear] = useState(2024);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
@@ -216,19 +216,20 @@ export function App() {
     if (release && page === 'atlas') window.history.pushState(null, '', window.location.href);
   }, [page, release]);
 
+  const metricDataKey=release?.manifest.condition_evidence?.find(c=>c.metric_id===metricId)?.year_files ? `${metricId}@${year}` : metricId;
   useEffect(() => {
-    if (!release || metricDatasets[metricId]) return;
+    if (!release || metricDatasets[metricDataKey]) return;
     let active = true;
     setMetricError(null);
-    loadMetricData(metricId, release.manifest)
+    loadMetricData(metricId, release.manifest, year)
       .then((dataset) => {
-        if (active) setMetricDatasets((current) => ({ ...current, [metricId]: dataset }));
+        if (active) setMetricDatasets((current) => ({ ...Object.fromEntries(Object.entries(current).filter(([key])=>!key.startsWith(`${metricId}@`))), [metricDataKey]: dataset }));
       })
       .catch((cause: unknown) => {
         if (active) setMetricError(cause instanceof Error ? cause.message : `Could not load ${metricId}`);
       });
     return () => { active = false; };
-  }, [metricDatasets, metricId, release]);
+  }, [metricDatasets, metricId, metricDataKey, release, year]);
 
   const historicalReference = useMemo(
     () => release ? resolveHistoricalSnapshot(release.historicalContext, year) : null,
@@ -307,7 +308,7 @@ export function App() {
     [metricId, release],
   );
   const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(null);
-  const currentDataset = metricDatasets[metricId];
+  const currentDataset = metricDatasets[metricDataKey];
   const conditionData = currentDataset && 'kind' in currentDataset && currentDataset.kind === 'condition_evidence' ? currentDataset : null;
   const conditionRows = useMemo(() => conditionData ? selectConditions(conditionData, year) : [], [conditionData, year]);
   const conditionPoints = useMemo(() => conditionData ? evidencePoints(conditionData, conditionRows) : [], [conditionData, conditionRows]);
@@ -501,7 +502,7 @@ export function App() {
         selectedHistoricalCityId: selectedCityPoint?.city.id ?? null,
         reconciliationDecisions: decisions,
       });
-      if (conditionData) bundle.condition_evidence = { dataset_metric_id: conditionData.metric_id, viewing_window_years: conditionData.default_window ?? 0, observations: conditionRows, supports: conditionData.supports.filter(s => conditionRows.some(r => r.support_id === s.id)), sources: conditionData.sources, transform: conditionData.transform, artifact_sha256: release.manifest.artifacts[metric.data_file].sha256 };
+      if (conditionData) { const supportIds=new Set(conditionRows.map(r=>r.support_id)); bundle.condition_evidence = { dataset_metric_id: conditionData.metric_id, viewing_window_years: conditionData.default_window ?? 0, observations: conditionRows, supports: conditionData.supports.filter(s => supportIds.has(s.id)), sources: conditionData.sources, transform: conditionData.transform, artifact_file:conditionData.artifact_file ?? metric.data_file, artifact_sha256: release.manifest.artifacts[conditionData.artifact_file ?? metric.data_file].sha256 }; }
       validateAtlasViewBundle(bundle);
       const objectUrl = URL.createObjectURL(new Blob(
         [`${JSON.stringify(bundle, null, 2)}\n`],
@@ -630,7 +631,7 @@ export function App() {
                   pushViewHistory(); setPlaying(false); setMetricId(event.target.value as MvpMetricId);
                 }}>
                   <optgroup label="Core Atlas signals">{release.manifest.metrics.filter(c => !c.id.startsWith('condition:')).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</optgroup>
-                  {['health', 'economics', 'rights'].map(domain => <optgroup key={domain} label={`${domain === 'rights' ? 'Rights and institutions' : domain === 'health' ? 'Health and nutrition' : 'Food and resources'} · source evidence`}>{(release.manifest.condition_evidence ?? []).filter(c => c.domain === domain).map(c => <option key={c.metric_id} value={c.metric_id}>{c.label}</option>)}</optgroup>)}
+                  {Object.entries({health:'Health and nutrition',economics:'Food and resources',rights:'Rights and institutions',basic_services:'Basic services',population:'Population context',conflict:'Conflict',religious_context:'Religious context'}).map(([domain,label]) => <optgroup key={domain} label={`${label} · source evidence`}>{(release.manifest.condition_evidence ?? []).filter(c => c.domain === domain).map(c => <option key={c.metric_id} value={c.metric_id}>{c.label}</option>)}</optgroup>)}
                 </select>
               </label>
               <small>{formatAstronomicalYear(metric.available_years[0])}–{formatAstronomicalYear(metric.available_years.at(-1) ?? metric.available_years[0])} · source coverage varies by place</small>
