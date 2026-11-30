@@ -4,15 +4,21 @@ import {
   type AtlasReleaseManifest,
   type ResearchHierarchy,
 } from '@atlas/contracts';
-import sourceRegistry from '../../../../data/registry/sources.json';
 import { artifactUrl } from '../data';
-import { ledgerProgress, productInRelease, type LedgerIndicator, type SourceProduct } from '../sourceLedger';
+import {
+  productAcquired,
+  productInRelease,
+  sourceEntries,
+  type LedgerProgress,
+  type LedgerIndicator,
+  type SourceProduct,
+} from '../sourceLedger';
 import { points, type IndexEntry } from '../indexLedger';
 import { ScoredInput, ScoreScale } from './ScoreTaxonomy';
 
-const registry = new Map(sourceRegistry.sources.map((s) => [s.id, s]));
 export function LedgerSignal({
   indicator: i,
+  progress: p,
   manifest,
   entry,
   mapEntry,
@@ -22,6 +28,7 @@ export function LedgerSignal({
   note,
 }: {
   indicator: LedgerIndicator;
+  progress: LedgerProgress;
   manifest: AtlasReleaseManifest;
   entry?: IndexEntry;
   mapEntry?: IndexEntry;
@@ -30,16 +37,8 @@ export function LedgerSignal({
   vocab?: ResearchHierarchy['vocabularies'][number];
   note: string;
 }) {
-  const p = ledgerProgress(i, manifest);
   const index = manifest.pillar_index;
   const bce = historicalProducts(i, manifest);
-  const acquired =
-    p.total > 0 &&
-    p.products.every(
-      (product) =>
-        product.acquired ??
-        (productInRelease(product, manifest) || registry.get(product.source_id)?.downloaded === true),
-    );
   const conditions = (manifest.condition_evidence ?? []).filter((c) =>
     p.products.some((product) => product.metric_ids.includes(c.metric_id)),
   );
@@ -105,7 +104,7 @@ export function LedgerSignal({
           {shared && <small>Counts and dates exclude the shared study-sample dataset.</small>}
         </td>
         <td>
-          <Status yes={acquired} />
+          <Status yes={p.total > 0 && p.acquired === p.total} partial={p.acquired > 0} />
         </td>
         <td>
           <Status yes={p.complete} partial={p.released > 0} />
@@ -217,13 +216,13 @@ function Status({ yes, partial = false }: { yes: boolean; partial?: boolean }) {
 }
 export function sourceLabel(id: string, manifest: AtlasReleaseManifest) {
   return (
-    registry.get(id)?.label ??
+    sourceEntries.get(id)?.label ??
     (manifest.condition_evidence ?? []).flatMap((c) => c.sources).find((s) => s.registry_id === id)?.label ??
     id.replaceAll('_', ' ')
   );
 }
 function SourceRow({ product: p, manifest }: { product: SourceProduct; manifest: AtlasReleaseManifest }) {
-  const entry = registry.get(p.source_id);
+  const entry = sourceEntries.get(p.source_id);
   const sources = [
     ...new Map(
       (manifest.condition_evidence ?? [])
@@ -234,7 +233,7 @@ function SourceRow({ product: p, manifest }: { product: SourceProduct; manifest:
     ).values(),
   ];
   const released = productInRelease(p, manifest);
-  const acquired = p.acquired ?? (released || entry?.downloaded === true);
+  const acquired = productAcquired(p, released);
   const url = sources[0]?.url ?? entry?.urls[0];
   const files = [
     ...manifest.metrics.filter((m) => p.metric_ids.includes(m.id)),

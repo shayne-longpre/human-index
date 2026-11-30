@@ -7,6 +7,18 @@ import { indexLedger, points, type IndexEntry } from '../indexLedger';
 import { LedgerSignal, historicalProducts, sourceLabel, TreeButton } from './LedgerSignal';
 import { ScoreScale } from './ScoreTaxonomy';
 
+const deliveryFilters = {
+  all: 'All signals',
+  remaining: 'All remaining work',
+  selection: 'Needs source selection',
+  acquisition: 'Needs acquisition',
+  integration: 'Acquired, release incomplete',
+};
+type DeliveryFilter = keyof typeof deliveryFilters;
+function readDeliveryFilter(value: string | null): DeliveryFilter {
+  return value && Object.hasOwn(deliveryFilters, value) ? (value as DeliveryFilter) : 'all';
+}
+
 export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
   const tree = ['2.0.0', '3.0.0', '4.0.0', '5.0.0'].includes(manifest.research_hierarchy?.version ?? '')
     ? manifest.research_hierarchy!
@@ -17,16 +29,44 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
   const [bceOnly, setBceOnly] = useState(false);
   const scoring = useMemo(() => (index ? indexLedger(index) : null), [index]);
   const showIndex = Boolean(index?.display_bands && scoring);
-  const [gapsOnly, setGapsOnly] = useState(false);
+  const [delivery, setDelivery] = useState(() =>
+    readDeliveryFilter(new URLSearchParams(window.location.search).get('delivery')),
+  );
   const [expanded, setExpanded] = useState<Set<string>>(
-    () => new Set(showIndex && index ? [index.root] : []),
+    () =>
+      new Set(
+        showIndex && index
+          ? [
+              ...index.nodes.filter((node) => node.children.length).map((node) => node.metric_id),
+              'research-catalog',
+              ...tree.domains.flatMap((d) => [d.id, ...d.subdomains.map((s) => s.id)]),
+            ]
+          : [],
+      ),
   );
   const [closedMatches, setClosedMatches] = useState<Set<string>>(() => new Set());
   const search = query.trim().toLowerCase();
-  const filtering = Boolean(search || gapsOnly || bceOnly || (showIndex && domain !== 'all'));
-  const all = tree.domains.flatMap((d) => d.subdomains.flatMap((s) => s.indicators)) as LedgerIndicator[];
-  const complete = all.filter((i) => ledgerProgress(i, manifest).complete).length;
-  const some = all.filter((i) => ledgerProgress(i, manifest).released > 0).length;
+  const filtering = Boolean(search || delivery !== 'all' || bceOnly || (showIndex && domain !== 'all'));
+  const progress = useMemo(
+    () =>
+      new Map(
+        tree.domains.flatMap((d) =>
+          d.subdomains.flatMap((s) => s.indicators.map((i) => [i.id, ledgerProgress(i, manifest)] as const)),
+        ),
+      ),
+    [tree, manifest],
+  );
+  const totals = { all: progress.size, remaining: 0, selection: 0, acquisition: 0, integration: 0 };
+  let complete = 0,
+    partial = 0;
+  for (const p of progress.values()) {
+    if (p.complete) complete++;
+    else if (p.released > 0) partial++;
+    if (p.stage !== 'complete') {
+      totals.remaining++;
+      totals[p.stage]++;
+    }
+  }
   const historical = manifest.progress_pilot?.representation_summary;
   const toggle = (id: string) =>
     setExpanded((previous) => {
@@ -60,7 +100,10 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
                   `${d.label} ${s.label} ${i.label} ${sourceNames} ${signal?.path.join(' ') ?? ''} ${labels}`
                     .toLowerCase()
                     .includes(search) &&
-                  (!gapsOnly || !ledgerProgress(i, manifest).complete) &&
+                  (delivery === 'all' ||
+                    (delivery === 'remaining'
+                      ? progress.get(i.id)!.stage !== 'complete'
+                      : progress.get(i.id)!.stage === delivery)) &&
                   (!bceOnly || historicalProducts(i, manifest).length > 0)
                 );
               }),
@@ -68,7 +111,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
             .filter((s) => s.indicators.length),
         }))
         .filter((d) => d.subdomains.length),
-    [tree, domain, search, gapsOnly, bceOnly, manifest, scoring, showIndex],
+    [tree, domain, search, delivery, progress, bceOnly, manifest, scoring, showIndex],
   );
   const matches = new Map(
     visible.flatMap((d) => d.subdomains.flatMap((s) => s.indicators.map((i) => [i.id, i] as const))),
@@ -86,9 +129,12 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
   function hasMatch(entry: IndexEntry): boolean {
     return entry.node.indicator_id ? matches.has(entry.node.indicator_id) : entry.children.some(hasMatch);
   }
-  const groupIds = [
+  const researchGroupIds = [
     ...research.flatMap((d) => [d.id, ...d.subdomains.map((s) => s.id)]),
     ...(showIndex && research.length ? ['research-catalog'] : []),
+  ];
+  const groupIds = [
+    ...researchGroupIds,
     ...(showIndex
       ? [...scoring!.rows.values()]
           .filter((n) => n.children.length && hasMatch(n))
@@ -113,6 +159,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
       <LedgerSignal
         key={i.id}
         indicator={i}
+        progress={progress.get(i.id)!}
         manifest={manifest}
         entry={entry}
         mapEntry={scoring?.signals.get(i.id)}
@@ -173,19 +220,28 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
           <span className="eyebrow">The evidence behind the Atlas</span>
           <h1>From sources to understanding.</h1>
           <p>
-            {showIndex
-              ? 'Follow the index from its three pillars to the signals and sources behind each score.'
-              : 'Expand a measure to see its taxonomy, sources, coverage and synthesis.'}
+            {showIndex ? (
+              <>
+                The catalogue tracks {progress.size} signals. {scoring!.signals.size} contribute to the index.{' '}
+                {research.length > 0 && (
+                  <a href="#research-roadmap" onClick={() => setGroups(researchGroupIds, true)}>
+                    Browse supporting signals ↓
+                  </a>
+                )}
+              </>
+            ) : (
+              'Expand a measure to see its taxonomy, sources, coverage and synthesis.'
+            )}
           </p>
         </div>
         <div className="ledger-tally">
           <strong>
             {complete}
-            <span> / {all.length}</span>
+            <span> / {progress.size}</span>
           </strong>
           <span>measures with every selected source product in release</span>
           <small>
-            {some} have some evidence · {all.length - some} await integration or source selection
+            {partial} partially released · {progress.size - complete - partial} with no released product
           </small>
         </div>
       </header>
@@ -271,16 +327,26 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
             BCE condition evidence
           </label>
         )}
-        <label className="ledger-check">
-          <input
-            type="checkbox"
-            checked={gapsOnly}
+        <label>
+          Delivery status
+          <select
+            value={delivery}
             onChange={(e) => {
-              setGapsOnly(e.target.checked);
+              const value = readDeliveryFilter(e.target.value);
+              setDelivery(value);
               setClosedMatches(new Set());
+              const url = new URL(window.location.href);
+              if (value === 'all') url.searchParams.delete('delivery');
+              else url.searchParams.set('delivery', value);
+              window.history.replaceState(window.history.state, '', url);
             }}
-          />{' '}
-          Remaining work
+          >
+            {Object.entries(deliveryFilters).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label} ({totals[key as DeliveryFilter]})
+              </option>
+            ))}
+          </select>
         </label>
         <button disabled={!groupIds.length} onClick={() => setGroups(groupIds, !allOpen)}>
           {allOpen ? 'Collapse groups' : 'Expand groups'}
@@ -289,6 +355,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
       <div className="ledger-scroll" role="region" aria-label="Research evidence ledger" tabIndex={0}>
         <table className="ledger-table">
           <caption>
+            {matches.size} of {progress.size} signals match.{' '}
             {showIndex
               ? 'Index → pillar → signal → source product.'
               : 'Data vertical → research area → measure → source product.'}{' '}
@@ -313,7 +380,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
           <tbody>
             {showIndex && indexRows(scoring!.root, 0)}
             {showIndex && research.length > 0 && (
-              <tr className="ledger-domain ledger-catalog">
+              <tr className="ledger-domain ledger-catalog" id="research-roadmap">
                 <th scope="row">
                   <TreeButton
                     label="Supporting evidence & research roadmap"
@@ -329,7 +396,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
             {(!showIndex || open('research-catalog')) &&
               research.map((d) => {
                 const leaves = d.subdomains.flatMap((s) => s.indicators);
-                const ready = leaves.filter((i) => ledgerProgress(i, manifest).complete).length;
+                const ready = leaves.filter((i) => progress.get(i.id)!.complete).length;
                 const branch =
                   !showIndex && index?.nodes.find((n) => n.metric_id === 'condition:index_' + d.id);
                 return (

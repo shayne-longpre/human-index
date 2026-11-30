@@ -13,8 +13,8 @@ test('Sources follows the scored tree through subindices to signal scales and so
   await expect(row('rights')).toContainText('13 territorial levels');
   await expect(row('material')).toContainText('Economics & Material Resources');
   await expect(row('quality')).toContainText('Low · 0–<25');
-  await row('quality').getByRole('button').click();
-  await row('health').getByRole('button').click();
+  await expect(row('quality').getByRole('button')).toHaveAttribute('aria-expanded', 'true');
+  await expect(row('health').getByRole('button')).toHaveAttribute('aria-expanded', 'true');
   const stunting = table.locator('[data-indicator="stunting"]');
   await expect(stunting).toContainText('8.33% of index');
   await expect(stunting).toContainText('High · 15 or less');
@@ -26,6 +26,8 @@ test('Sources follows the scored tree through subindices to signal scales and so
   await expect(table.locator('.ledger-indicator')).toContainText('4 No state torture');
   await expect(row('rights')).toContainText('33.33%');
   await page.getByLabel('Find a measure or source').fill('');
+  await page.getByRole('button', { name: 'Collapse groups' }).click();
+  await expect(table.locator('[data-indicator]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Expand groups' }).click();
   const ids = await table
     .locator('[data-indicator]')
@@ -40,7 +42,43 @@ test('Sources follows the scored tree through subindices to signal scales and so
     'condition:index_material',
   );
   await page.goto(url);
-  await table.screenshot({ path: info.outputPath('sources-index-hierarchy.png') });
+  await expect(table.locator('[data-indicator]')).toHaveCount(75);
+  await page.screenshot({ path: info.outputPath('sources-index-hierarchy.png') });
+});
+
+test('the default ledger lists every signal and distinguishes acquisition from release work', async ({
+  page,
+}) => {
+  await page.goto(url);
+  const rows = page.locator('[data-indicator]');
+  const status = page.getByLabel('Delivery status');
+  await expect(rows).toHaveCount(75);
+  await page.getByRole('button', { name: 'Collapse groups' }).click();
+  await page.getByRole('link', { name: 'Browse supporting signals' }).click();
+  await expect(rows).toHaveCount(66);
+  await expect(page.locator('[data-indicator="famine_evidence"]')).toContainText('Source selection needed');
+  const inequality = page.locator('[data-indicator="inequality"]');
+  await expect(inequality.locator('.ledger-status')).toHaveText(['◐ Some', '◐ Some']);
+  await status.selectOption('remaining');
+  await expect(rows).toHaveCount(27);
+  await status.selectOption('acquisition');
+  await expect(rows).toHaveCount(7);
+  await expect(inequality).toBeVisible();
+  await page.reload();
+  await expect(status).toHaveValue('acquisition');
+  await status.selectOption('integration');
+  await expect(rows).toHaveCount(14);
+  await expect(page.locator('[data-indicator="access_to_justice"] .ledger-status')).toHaveText([
+    '✓ Yes',
+    '◐ Some',
+  ]);
+  await status.selectOption('selection');
+  await expect(rows).toHaveCount(6);
+  await page.getByLabel('Data vertical').selectOption('quality');
+  await expect(rows).toHaveCount(2);
+  await page.getByLabel('Find a measure or source').fill('disease');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Disease burden');
 });
 
 test('BCE evidence and unfinished research remain reachable in one ledger', async ({ page }) => {

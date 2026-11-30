@@ -2,7 +2,9 @@
 
 R24 uses one expandable table. Its first branch follows **Human Progress → pillar → component → individual signal**. It reads the ordered children from the published `pillar_index`, the same recipe used for the Atlas drilldown. Every parent explains the concept being measured, the child weights and the attainable scale. Each scored signal exposes its exact input files, units, source categories or continuous bands, and normalization anchors. The open-ended raw bands include values clipped at the score anchors.
 
-Expanding a signal reveals its wider source products, acquisition and release state, historical categories and dated coverage. The supporting evidence and research roadmap branch contains the other 66 research measures, grouped by domain and area. Each of the 75 measures appears once. Search and the BCE and remaining-work filters select branches without changing the published weights.
+All 75 signals appear once when the ledger opens. Nine contribute to the score and 66 appear under supporting evidence, grouped by domain and area. Expand a signal to see its source products, acquisition and release state, historical categories and dated coverage.
+
+In r24, 48 signals have all selected products in release, 13 have some and 14 have none. The delivery filter divides the 27 unfinished signals by their next step. Six need a source selected, seven have a selected product awaiting acquisition, and fourteen have all selected products acquired with release work outstanding. The filter can be combined with a vertical, search or BCE evidence and shared in the URL. Expanding or filtering the ledger preserves the published weights.
 
 R24 publishes the node metadata and display bands in `pillars/hierarchy.json` and in the release manifest. The writer reads thresholds from the numerical recipe, the exact input paths from the release panel and the ordinal labels from those input products. Older release links open their own ledger and provide a link to the current hierarchy. [Score scales and historical interpretation](THREE_PILLAR_INDEX.md)
 
