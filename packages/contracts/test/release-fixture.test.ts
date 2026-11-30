@@ -619,6 +619,16 @@ describe('genuine-data MVP release', () => {
     for (const domain of currentHierarchy.domains) for (const subdomain of domain.subdomains) for (const indicator of subdomain.indicators) {
       for (const id of indicator.source_ids) { expect(registryIds.has(id)).toBe(true); referencedRegistryIds.add(id); }
     }
+    // Later editions also register selected sources directly in the published hierarchy.
+    const currentId = JSON.parse(readFileSync(resolve('apps/web/releases.json'), 'utf8')).current;
+    const current: AtlasReleaseManifest = JSON.parse(readFileSync(resolve('apps/web/public/atlas/releases', currentId, 'manifest.json'), 'utf8'));
+    const publishedSources = new Set(current.condition_evidence?.flatMap(ref => ref.sources.map(s => s.registry_id)));
+    for (const domain of current.research_hierarchy!.domains) for (const area of domain.subdomains) for (const indicator of area.indicators) {
+      for (const id of indicator.source_ids) {
+        expect(registryIds.has(id) || publishedSources.has(id)).toBe(true);
+        if (registryIds.has(id)) referencedRegistryIds.add(id);
+      }
+    }
     expect(referencedRegistryIds).toEqual(registryIds);
     expect(referencedReleaseIds).toEqual(releaseIds);
     expect(indicatorIds.size).toBeGreaterThanOrEqual(40);

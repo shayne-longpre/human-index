@@ -639,7 +639,7 @@ export function AtlasPage() {
                   navigate(event.target.value as MvpMetricId);
                 }}>
                   <optgroup label="Core Atlas signals">{release.manifest.metrics.filter(c => !c.id.startsWith('condition:')).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</optgroup>
-                  {Object.entries({index:'Human Progress',health:'Health and nutrition',economics:'Food and resources',rights:'Rights and institutions',basic_services:'Basic services',population:'Population context',conflict:'Conflict',religious_context:'Religious context'}).map(([domain,label]) => <optgroup key={domain} label={`${label} · source evidence`}>{(release.manifest.condition_evidence ?? []).filter(c => c.domain === domain).map(c => <option key={c.metric_id} value={c.metric_id}>{c.label}</option>)}</optgroup>)}
+                  {Object.entries({index:'Human Progress',health:'Health and nutrition',education:'Education and learning',economics:'Food and resources',rights:'Rights and institutions',basic_services:'Basic services',population:'Population context',conflict:'Conflict',religious_context:'Religious context'}).map(([domain,label]) => <optgroup key={domain} label={`${label} · source evidence`}>{(release.manifest.condition_evidence ?? []).filter(c => c.domain === domain).map(c => <option key={c.metric_id} value={c.metric_id}>{c.label}</option>)}</optgroup>)}
                 </select>
               </label>
               <small>{historicBranch ? "Historical source evidence · " : ""}{node ? "Territorial scores " : ""}{formatAstronomicalYear(metric.available_years[0])}–{formatAstronomicalYear(metric.available_years.at(-1) ?? metric.available_years[0])} · source coverage varies by place</small>

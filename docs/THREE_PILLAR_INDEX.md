@@ -1,8 +1,30 @@
-# Human Progress in Atlas, release r24
+# Human Progress in Atlas, release r25
 
 Select **Three-pillar Human Progress Index** in Atlas. Choose a pillar or component to color the map at that level. A territory selection carries through the drilldown. **Change** compares the requested year with an earlier year on the same support. **Download this exact view** includes the values behind that map. The series download contains published levels and contextual evidence across dates.
 
-## The 2012–2023 calculation
+## Current recipe and coverage
+
+The three pillars each receive one third of the composite. Each child has equal weight among its siblings. Atlas displays a point only when all of that node’s inputs are available in the selected territory and year. A missing leaf keeps its weight in the possible score range.
+
+| Pillar | Equally weighted facets | Territories with complete levels in every year, 2012–2023 |
+| --- | --- | ---: |
+| Human rights & governance | Bodily freedom (torture and forced labor), expression & conscience (media censorship and religion), access to justice, class equality in civil liberties, legal voting eligibility | 163 |
+| Economics & Material Resources | Real GDP per person, depth of poverty at $3 per day, and basic services (drinking water and electricity) | 41 |
+| Quality of life | Health & nutrition (life expectancy and child stunting), physical safety (organized-violence deaths), adult educational attainment (mean years of schooling) | 140 |
+| Composite | All three pillars | 28 |
+
+**Rights.** V-Dem’s separate 0–4 justice codes for women and men have equal weight within the justice facet. Both must be present. The forced-labor signal uses the same rule. The map inspector and download preserve both underlying values. Class equality describes differences in civil liberties between wealthier and poorer groups. Groups can be equally restricted. Suffrage is the statutory share of adult citizens with voting rights. Political influence, informal exclusion and accountability need separate evidence. The joins use exact V-Dem coding units and years under the existing territorial exclusions. Dated historical assembly, servitude and legal records remain inspectable within relevant branches.
+
+**Poverty.** World Bank PIP measures each resident’s shortfall below $3/day at 2021 PPP as a fraction of that line, counting a zero shortfall for residents above the line. The surveyed population mean ranges from zero to one. Atlas reverses it into points as 100 × (1 − gap). It uses the source reporting year and retains survey year, welfare definition and row locator. A single national survey with a known gap is required. There are 43 panel territory-years with competing national surveys. For change, both endpoints must share a welfare type and a nonempty PIP comparability spell. The same check applies to the material pillar and composite. [World Bank Poverty and Inequality Platform](https://pip.worldbank.org/about)
+
+**Education.** Schooling uses UNDP’s published annual mean years completed by people aged 25 and older, capped at UNDP’s 15-year normalization anchor. The raw map publishes 6,081 estimates for 1990–2023, including the publisher’s reconstructions. The companion map shows 1,121 UNESCO UIS adult-literacy rates for ages 15 and older, dated 1970–2024. Literacy describes a measured skill and has much sparser reporting. Formal schooling years enter the score once. Source observations, missing values, checksums, attribution and license terms are recorded in the pinned release. [UNDP source edition](https://hdr.undp.org/data-center/documentation-and-downloads) · [UNDP technical notes](https://hdr.undp.org/sites/default/files/2025_HDR/HDR25_Technical_Notes.pdf) · [UNESCO UIS literacy via WDI](https://data.worldbank.org/indicator/SE.ADT.LITR.ZS)
+
+**What the map represents.** Of 2,604 territorial slots (217 territories × 12 years), rights has 1,956 scores, poverty depth has 897, and the composite has 631. In 2023 the revised composite covers 41 territories with 37.2% of reference residents, compared with 131 territories with a score under r24. The population-weighted 2023 mean on the same 41 territories is 80.28 under the old recipe and 78.81 under the new one. That difference reflects the recipe change. The map displays all available territorial levels. The regional trend uses the fixed set complete throughout 2012–2023 for each node. Its population share is shown separately. A change uses baseline resident weights and only comparable endpoints.
+
+Reproduce using the source locks and r22 inputs described below. Run `.venv/bin/python -m pipelines.atlas_etl.pillars.education` to acquire or verify the two education files. The PIP survey metadata uses the existing PIP lock. Run `.venv/bin/python -m pipelines.atlas_etl.pillars.release --edition r25 --output /tmp/atlas-rebuilt-r25` with a new output path and compare its manifest with the released copy.
+
+## Archived r24 recipe
+
 
 | Pillar | Inputs | Weight in the composite |
 | --- | --- | --- |
@@ -14,13 +36,13 @@ The baseline compares conditions surrounding residents. Equal weighting of the t
 
 Each missing input retains its weight. Allowing its normalized score to range from 0 to 100 gives a range for incomplete evidence. A point requires every child at the selected level. Different population denominators remain visible at the leaves. The source pilot and its alternative four-domain weights remain available under their original metric ID. [Input definitions, geographical reconciliation and sensitivity](HUMAN_PROGRESS_PILOT.md)
 
-## Reading the Sources hierarchy
+### Reading the r24 Sources hierarchy
 
 Sources uses the same parent-child relationships and normalized values as the map. At the territory level, the three rights inputs each have five V-Dem categories. They map to 0, 25, 50, 75 and 100 points. Their arithmetic mean has 13 attainable values in steps of 8⅓ points. A resident-weighted regional mean can fall between them.
 
 For continuous signals and scores, the ledger uses four display bands. Low covers [0, 25), lower-middle [25, 50), upper-middle [50, 75), and high [75, 100]. A signal row expresses these cuts in its original units by inverting its published transformation. For stunting, for example, a prevalence of 15% maps to 75 points and enters the high *index* band. Nonlinear raw cutoffs are rounded for reading. The underlying score and map use full precision. These labels describe position between the chosen anchors. Clinical and historical source categories retain their original definitions in the evidence details.
 
-## What the nine signals leave out
+### What the nine r24 signals leave out
 
 The r24 score is an exploratory measure of selected resident conditions in 2012–2023. The following are priorities for a subsequent edition.
 
@@ -36,7 +58,7 @@ Before adopting a revised score, compare both recipes on the same territories an
 
 **Coverage check on the existing cohort.** The 130 territories across 2012–2023 yield 1,560 possible territory-years. The five V-Dem series for access to justice by sex, freedom from forced labor by sex, and civil liberties across classes each cover all 1,560. The check matches a known annual value to the same V-Dem coding unit as the released torture input. Statutory suffrage also covers 1,560 on those source units. Its standalone map has matching outline placements for 1,464. For World Bank series, matching each known released value on the cohort territory code and year gives 658 territory-years for the $3-a-day poverty headcount, 867 for experienced food insecurity, and 1,553 for basic sanitation. These counts describe the fixed cohort. They do not establish population representativeness or overlap outside that cohort.
 
-## Reading change
+### Reading change in r24
 
 Atlas subtracts the earlier level from the later one for the same territory, node and release. A child contributes its change times its weight in the parent. These contributions add to the parent's change when all inputs are present. For Iraq the composite falls from 71.44 in 2012 to 64.22 in 2014 and reaches 71.07 in 2018. The physical safety branch exposes the effect of recorded violence. Attributing causes beyond the arithmetic requires separate historical evidence.
 
@@ -51,4 +73,4 @@ Before 2012 the overview also presents dated CE evidence, including historic sub
 - **Survival and nutrition.** A BCE life-table reconstruction enters a band if its point estimate or its entire reported range lies inside that band. The original value, range, demographic assumptions and study period remain inspectable. The Natufian study reconstructs 24.6 years at birth for a southern Levant sample spanning 10,500–8,300 BCE. This supports the 20–under-30 band at that place and period. Oral-health, dietary-isotope and stature records retain their own study units. None supplies an under-five stunting percentage by itself.
 - **Coverage.** The Sources checkbox filters measures with counted BCE condition records. Its counts describe records beginning in BCE, including source and Atlas inferences. Several records can describe the same people or period, and one product can serve multiple research questions. Missing records, disputed codes, documented absence and inapplicability remain distinct.
 
-The release builder verifies the entire parent manifest, reads the pinned Equinox workbook and factual annotations, and publishes a new directory. Unchanged files refer to the immutable r22 directory in the checkout. The normal production build materializes and hashes the referenced bytes. Reproduce from the repository root with the acquired workbook and source lock using `.venv/bin/python -m pipelines.atlas_etl.pillars.release --output apps/web/public/atlas/releases/rebuilt-r24`. Compare the generated manifest with the published r24 manifest. Use `--edition r23` to reproduce the previous edition.
+The release builder verifies the entire parent manifest, reads the pinned Equinox workbook and factual annotations, and publishes a new directory. Unchanged files refer to the immutable r22 directory in the checkout. The normal production build materializes and hashes the referenced bytes. Reproduce from the repository root with the acquired workbook and source lock using `.venv/bin/python -m pipelines.atlas_etl.pillars.release --edition r24 --output apps/web/public/atlas/releases/rebuilt-r24`. Compare the generated manifest with the published r24 manifest. Use `--edition r23` to reproduce the previous edition.

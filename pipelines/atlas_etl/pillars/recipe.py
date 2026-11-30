@@ -1,5 +1,7 @@
 """A fixed tree over the release's reviewed territorial panel."""
 
+from dataclasses import dataclass
+
 from ..progress.model import MEASURES
 
 VERSION = "resident-conditions-three-pillars-v1"
@@ -27,6 +29,11 @@ INDICATORS = {
     "violence": "organized_violence_country_year",
 }
 HISTORICAL = {
+    "justice": ["equinox_lawyers", "justice_setting"],
+    "servitude": ["manumission_tablet", "ea070"],
+    "integrity": ["manumission_tablet", "ea070"],
+    "equality": ["equinox_hereditary", "babylon_law"],
+    "suffrage": ["assembly_decree"],
     "rights": [
         "assembly_decree",
         "manumission_tablet",
@@ -60,38 +67,48 @@ def metric(key):
     return f"condition:index_{key}"
 
 
-def label(key, legacy=False):
-    if legacy and key == "material":
-        return "Material living standards & infrastructure"
-    return BRANCHES[key][0] if key in BRANCHES else MEASURES[key][0]
+@dataclass(frozen=True)
+class Recipe:
+    version: str
+    branches: dict
+    measures: dict
+    indicators: dict
+
+    def label(self, key, legacy=False):
+        if legacy and key == "material":
+            return "Material living standards & infrastructure"
+        if key in self.branches:
+            return self.branches[key][0]
+        return self.measures[key][0]
+
+    def nodes(self, legacy=False):
+        for key in [*self.branches, *self.measures]:
+            node = {
+                "metric_id": metric(key),
+                "label": self.label(key, legacy),
+                "children": [metric(k) for k in self.branches.get(key, ("", []))[1]],
+                "historical_metrics": [
+                    "condition:" + slug for slug in HISTORICAL.get(key, [])
+                ],
+            }
+            if key in self.indicators:
+                node["indicator_id"] = self.indicators[key]
+            yield key, node
 
 
-def nodes(legacy=False):
-    for key in [*BRANCHES, *MEASURES]:
-        children = BRANCHES[key][1] if key in BRANCHES else []
-        node = {
-            "metric_id": metric(key),
-            "label": label(key, legacy),
-            "children": [metric(k) for k in children],
-            "historical_metrics": [
-                "condition:" + slug for slug in HISTORICAL.get(key, [])
-            ],
-        }
-        if key in INDICATORS:
-            node["indicator_id"] = INDICATORS[key]
-        yield key, node
+ORIGINAL = Recipe(VERSION, BRANCHES, MEASURES, INDICATORS)
 
 
-def summarize(key, raw):
-    if key not in BRANCHES:
+def summarize(key, raw, branches=BRANCHES):
+    if key not in branches:
         value = raw.get(key, {}).get("normalized")
         return (value, value, value) if value is not None else (None, 0, 100)
-    parts = [summarize(child, raw) for child in BRANCHES[key][1]]
+    parts = [summarize(child, raw, branches) for child in branches[key][1]]
     lo, hi = (sum(v[i] for v in parts) / len(parts) for i in (1, 2))
     return lo if all(v[0] is not None for v in parts) else None, lo, hi
 
 
-def leaves(key):
-    if key not in BRANCHES:
+def leaves(key, branches=BRANCHES):
+    if key not in branches:
         return [key]
-    return [k for child in BRANCHES[key][1] for k in leaves(child)]
+    return [k for child in branches[key][1] for k in leaves(child, branches)]

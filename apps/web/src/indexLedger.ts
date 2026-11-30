@@ -12,8 +12,12 @@ export function indexLedger(index: PillarIndex) {
     const codes = t?.kind === 'signal' && t.categories ? Object.keys(t.categories).map(Number) : null;
     // A mean of discrete children can take only the attainable sums divided by the child count.
     let levels: number[] | null = null;
-    if (codes && t?.kind === 'signal') levels = codes.map((c) => (100 * (c - t.zero)) / (t.hundred - t.zero));
-    else if (children.length && children.every((c) => c.levels)) {
+    if (codes && t?.kind === 'signal') {
+      const values = t.paired_mean
+        ? [...new Set(codes.flatMap((a) => codes.map((b) => (a + b) / 2)))]
+        : codes;
+      levels = values.map((c) => (100 * (c - t.zero)) / (t.hundred - t.zero)).sort((a, b) => a - b);
+    } else if (children.length && children.every((c) => c.levels)) {
       let sums = [0];
       for (const c of children) sums = [...new Set(sums.flatMap((s) => c.levels!.map((v) => s + v)))];
       levels = sums.sort((a, b) => a - b).map((sum) => sum / children.length);

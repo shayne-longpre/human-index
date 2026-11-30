@@ -82,6 +82,9 @@ function EvidenceDetail({ data, row, year, support, onClose }: { data: Condition
     <button className="detail-close" onClick={onClose}>Close evidence</button>
     <h3>{support.label} · {conditionValue(data, row)}</h3>
     <p>{conditionDate(row)} · {row.evidence_kind.replaceAll('_', ' ')} · {row.status}</p>
+    {typeof row.attributes.comparison_issue === 'string' && <p>{row.attributes.comparison_issue}</p>}
+    {Array.isArray(row.attributes.missing_inputs) && row.attributes.missing_inputs.length > 0 &&
+      <p>Missing inputs in {row.start_year} · {row.attributes.missing_inputs.join(', ')}</p>}
     {typeof row.attributes.statement === 'string' && <p>{row.attributes.statement}</p>}
     {typeof row.attributes.method === 'string' && <p>{row.attributes.method}</p>}
     {typeof row.attributes.alternative === 'string' && <p>{row.attributes.alternative}</p>}
@@ -89,7 +92,7 @@ function EvidenceDetail({ data, row, year, support, onClose }: { data: Condition
     {typeof row.attributes.atlas_category === 'string' && <p>Atlas category · <strong>{row.attributes.atlas_category}</strong></p>}
     {native && <p><a href={'?'+native.toString()+'#condition-title'}>Inspect the original evidence record ↗</a></p>}
     <p>{support.placement_note}</p>
-    {citations.map(s => <div key={s.id}><p><a href={s.url} target="_blank" rel="noreferrer">{s.label} ↗</a> · {s.citation}</p><small>{s.license}</small></div>)}
+    {citations.map(s => <div key={s.id}><p><a href={s.url} target="_blank" rel="noreferrer">{s.label} ↗</a> · {s.citation}</p><small>{s.terms_url ? <a href={s.terms_url} target="_blank" rel="noreferrer">{s.license} ↗</a> : s.license}</small></div>)}
     <details><summary>Original fields and derivation</summary><pre>{JSON.stringify({ ...row, support, source, transformation: data.transform }, null, 2)}</pre></details>
   </aside>;
 }

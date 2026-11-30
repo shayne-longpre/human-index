@@ -8,6 +8,7 @@ from ..conditions.common import dataset, finish, observation
 from ..core import artifact_record
 from ..progress.life_bands import EDGES, band
 from ..progress.model import YEARS
+from .recipe import HISTORICAL
 
 FIELDS = {
     "elite status is hereditary": (
@@ -313,6 +314,8 @@ def attach_context(data, key, read):
         groups = {"quality": ["ancient_life_band", "life_band_inference"]}
     elif key == "water":
         groups = {"material": ["equinox_water"]}
+    elif key in ("justice", "servitude", "integrity", "equality", "suffrage"):
+        groups = {"rights": HISTORICAL[key]}
     else:
         return
     supports = {s["id"]: s for s in data["supports"]}

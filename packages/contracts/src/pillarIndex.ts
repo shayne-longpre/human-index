@@ -12,6 +12,7 @@ export type PillarTaxonomy =
       transform: 'linear' | 'log' | 'log1p';
       inputs: { label: string; file: string }[];
       categories?: Record<string, string>;
+      paired_mean?: boolean;
     };
 export interface ScoreBand {
   lower: number;
@@ -25,6 +26,7 @@ export interface PillarNode {
   historical_metrics: Metric[];
   indicator_id?: string;
   taxonomy?: PillarTaxonomy;
+  score_coverage?: { known: number; total: number; fixed_cohort: number };
 }
 export interface PillarIndex {
   version: string;
@@ -60,6 +62,14 @@ export function validatePillarIndex(manifest: AtlasReleaseManifest) {
     if (node.children.length === 0 && (!node.indicator_id || !indicators.has(node.indicator_id)))
       throw new Error('A scored component needs a registered research indicator');
     if (tree?.display_bands) {
+      const coverage = node.score_coverage;
+      if (
+        coverage &&
+        (!Object.values(coverage).every((v) => Number.isInteger(v) && v >= 0) ||
+          coverage.known > coverage.total ||
+          coverage.fixed_cohort > coverage.known)
+      )
+        throw new Error('Invalid scored territory-year coverage');
       const t = node.taxonomy;
       if (!t || (node.children.length > 0 ? t.kind !== 'mean' : t.kind !== 'signal'))
         throw new Error('Missing score taxonomy for ' + id);
@@ -77,6 +87,7 @@ export function validatePillarIndex(manifest: AtlasReleaseManifest) {
             (t.transform !== 'linear' ||
               Object.entries(t.categories).length === 0 ||
               Object.entries(t.categories).some(([k, v]) => !Number.isFinite(Number(k)) || !v))) ||
+          (t.paired_mean && (!t.categories || t.inputs.length !== 2)) ||
           !t.inputs.length ||
           t.inputs.some((input) => !input.label || !manifest.artifacts[input.file]))
       )
@@ -105,6 +116,11 @@ export function comparisonYear(years: number[], year: number, requested: number 
   return requested !== null && earlier.includes(requested) ? requested : earlier.at(-1)!;
 }
 
+function incompatiblePovertySurveys(a: unknown, b: unknown) {
+  if (a === undefined && b === undefined) return false;
+  return !Array.isArray(a) || !Array.isArray(b) || !a[0] || !a[1] || a[0] !== b[0] || a[1] !== b[1];
+}
+
 export function pairedChange(
   end: ConditionObservation,
   start: ConditionObservation | undefined,
@@ -114,7 +130,13 @@ export function pairedChange(
 ): ConditionObservation {
   const before = start?.value ?? null;
   const after = end.value;
-  const delta = before !== null && after !== null ? after - before : null;
+  const earlierBasis = start?.attributes.poverty_basis;
+  const laterBasis = end.attributes.poverty_basis;
+  const surveyBreak =
+    earlierBasis !== undefined &&
+    laterBasis !== undefined &&
+    incompatiblePovertySurveys(earlierBasis, laterBasis);
+  const delta = before !== null && after !== null && !surveyBreak ? after - before : null;
   const [a, b] = (start?.attributes.missing_weight_bounds as number[]) ?? [0, 100];
   const [c, d] = end.attributes.missing_weight_bounds as number[];
   const children = (end.attributes.child_levels ?? {}) as Record<string, number | null>;
@@ -122,7 +144,11 @@ export function pairedChange(
   const contributions = Object.fromEntries(
     Object.entries(children).map(([id, v]) => {
       const base = initial[id];
-      return [id, v == null || base == null ? null : (v - base) / Object.keys(children).length];
+      const comparable = !surveyBreak || id !== end.attributes.poverty_child;
+      return [
+        id,
+        v == null || base == null || !comparable ? null : (v - base) / Object.keys(children).length,
+      ];
     }),
   );
   return {
@@ -135,9 +161,14 @@ export function pairedChange(
       from_year: from,
       from_value: before,
       to_value: after,
+      ...(earlierBasis !== undefined ? { from_poverty_basis: earlierBasis } : {}),
+      ...(surveyBreak
+        ? { comparison_issue: 'PIP survey welfare types or comparability spells differ or are unspecified.' }
+        : {}),
+      ...(start?.attributes.missing_inputs ? { from_missing_inputs: start.attributes.missing_inputs } : {}),
       baseline_residents: start?.attributes.residents ?? null,
       child_contributions: contributions,
-      missing_weight_bounds: [c - b, d - a],
+      missing_weight_bounds: surveyBreak ? [-100, 100] : [c - b, d - a],
     },
     derivation: {
       id: 'same-territory-point-change',
@@ -177,7 +208,11 @@ export function validatePillarComparison(
   for (const r of data.observations) {
     const a = r.attributes.from_value,
       b = r.attributes.to_value;
-    const v = typeof a === 'number' && typeof b === 'number' ? b - a : null;
+    const comparable = !incompatiblePovertySurveys(
+      r.attributes.from_poverty_basis,
+      r.attributes.poverty_basis,
+    );
+    const v = comparable && typeof a === 'number' && typeof b === 'number' ? b - a : null;
     if (
       r.value !== v ||
       (r.status === 'known') !== (v !== null) ||

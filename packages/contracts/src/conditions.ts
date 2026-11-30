@@ -1,6 +1,7 @@
 /** Sparse source evidence. Intervals describe their declared temporal meaning, not automatic annual values. */
 export interface ConditionSource {
   id: string; registry_id: string; label: string; citation: string; license: string; url: string;
+  terms_url?: string;
   artifact: { bytes: number; sha256: string };
 }
 export interface ConditionSupport {

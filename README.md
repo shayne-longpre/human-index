@@ -11,7 +11,7 @@ summary. Sources, uncertainty, and missing evidence remain visible.
 
 ## Current release
 
-R24 maps **Human rights & governance**, **Economics & Material Resources**, and **Quality of life**. Drill from the composite to nine measures, compare territorial levels across 2012–2023, and inspect dated BCE evidence and its assumptions on the same map. The Sources table follows each index branch to its individual signals and sources, with the aggregation rule and scale visible at every level. [Three-pillar methods](docs/THREE_PILLAR_INDEX.md)
+R25 maps 15 signals across **Human rights & governance**, **Economics & Material Resources**, and **Quality of life** for 2012–2023. The revised score includes access to justice, forced labor, equality across classes, legal voting eligibility, survey poverty depth and mean years of schooling. Adult literacy is a separate education map. Sources shows how many territory-years can be scored alongside the delivery status of each source. [Three-pillar methods and coverage](docs/THREE_PILLAR_INDEX.md)
 
 The earlier four-domain pilot and its 6,658 historical population records remain available under **Historical case studies**. [Population coverage](docs/HISTORICAL_POPULATION_COVERAGE.md) · [Four-domain pilot](docs/HUMAN_PROGRESS_PILOT.md)
 

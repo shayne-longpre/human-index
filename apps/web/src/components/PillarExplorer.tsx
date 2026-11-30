@@ -41,19 +41,24 @@ export function PillarExplorer({
   const current = metric.available_years.includes(year);
   const summary = view?.summary;
   const row = view?.dataset.observations.find((r) => r.id === selected);
-  const levels = (row?.attributes[
-    from === null ? 'child_levels' : 'child_contributions'
-  ] ??
+  const levels = (row?.attributes[from === null ? 'child_levels' : 'child_contributions'] ??
     (row ? {} : summary?.children) ??
     {}) as Record<string, number | null>;
-  const raw = row?.attributes.source_measure as { value: number } | undefined;
+  const raw = row?.attributes.source_measure as
+    | {
+        value: number;
+        parts?: Record<string, { group?: string; value: number }>;
+        survey?: string;
+        survey_year?: string;
+        welfare_type?: string;
+      }
+    | undefined;
   return (
     <section className="pillar-explorer" aria-label="Explore the index">
       <nav aria-label="Index path">
         {parents.map((p) => (
           <span key={p.metric_id}>
-            <button onClick={() => navigate(p.metric_id)}>{p.label}</button>{' '}
-            ›{' '}
+            <button onClick={() => navigate(p.metric_id)}>{p.label}</button> ›{' '}
           </span>
         ))}
         <strong>{node.label}</strong>
@@ -66,13 +71,7 @@ export function PillarExplorer({
               <select
                 aria-label="Map display"
                 value={from === null ? 'level' : 'change'}
-                onChange={(e) =>
-                  setFrom(
-                    e.target.value === 'change'
-                      ? (from ?? earlier.at(-1)!)
-                      : null,
-                  )
-                }
+                onChange={(e) => setFrom(e.target.value === 'change' ? (from ?? earlier.at(-1)!) : null)}
               >
                 <option value="level">Level</option>
                 <option disabled={!earlier.length} value="change">
@@ -83,10 +82,7 @@ export function PillarExplorer({
             {from !== null && (
               <label>
                 Compare from
-                <select
-                  value={from}
-                  onChange={(e) => setFrom(Number(e.target.value))}
-                >
+                <select value={from} onChange={(e) => setFrom(Number(e.target.value))}>
                   {earlier.map((y) => (
                     <option key={y}>{y}</option>
                   ))}
@@ -96,10 +92,7 @@ export function PillarExplorer({
             {view && (
               <label>
                 Region
-                <select
-                  value={summary?.region ?? ''}
-                  onChange={(e) => setRegion(e.target.value)}
-                >
+                <select value={summary?.region ?? ''} onChange={(e) => setRegion(e.target.value)}>
                   <option value="">All regions</option>
                   {view.regions.map((r) => (
                     <option key={r}>{r}</option>
@@ -111,19 +104,14 @@ export function PillarExplorer({
         )}
         {summary && current && (
           <p>
-            <strong>
-              {summary.mean === null
-                ? 'Unknown'
-                : summary.mean.toFixed(1) + ' points'}
-            </strong>{' '}
-            · covered-resident mean {from !== null ? 'change' : 'level'}
+            <strong>{summary.mean === null ? 'Unknown' : summary.mean.toFixed(1) + ' points'}</strong> ·
+            covered-resident mean {from !== null ? 'change' : 'level'}
             <small>
-              {summary.cohort_territories} fixed-cohort territories ·{' '}
+              {summary.known} of {summary.records} territories have{' '}
+              {from === null ? 'a score' : 'comparable endpoints'} · {summary.cohort_territories} fixed-cohort
+              territories in the mean ·{' '}
               {summary.reference_residents
-                ? (
-                    (100 * summary.covered_residents) /
-                    summary.reference_residents
-                  ).toFixed(1) + '%'
+                ? ((100 * summary.covered_residents) / summary.reference_residents).toFixed(1) + '%'
                 : '0%'}{' '}
               of reference residents · {summary.weight_year} population weights
             </small>
@@ -132,21 +120,17 @@ export function PillarExplorer({
       </div>
       {row && current && (
         <p className="pillar-selected">
-          <strong>
-            {view?.dataset.supports.find((s) => s.id === row.support_id)?.label}
-          </strong>{' '}
-          ·{' '}
+          <strong>{view?.dataset.supports.find((s) => s.id === row.support_id)?.label}</strong> ·{' '}
           {row.value === null
-            ? 'Incomplete inputs · possible range ' +
-              (row.attributes.missing_weight_bounds as number[])
-                .map((v) => v.toFixed(1))
-                .join(' to ')
+            ? row.attributes.comparison_issue
+              ? String(row.attributes.comparison_issue)
+              : 'Incomplete inputs · possible range ' +
+                (row.attributes.missing_weight_bounds as number[]).map((v) => v.toFixed(1)).join(' to ')
             : row.value.toFixed(2) + ' index points'}
           {from !== null && (
             <span>
               {' '}
-              · {formatEndpoint(row.attributes.from_value)} →{' '}
-              {formatEndpoint(row.attributes.to_value)}
+              · {formatEndpoint(row.attributes.from_value)} → {formatEndpoint(row.attributes.to_value)}
             </span>
           )}
           {raw && (
@@ -155,6 +139,32 @@ export function PillarExplorer({
               · {raw.value} {String(row.attributes.raw_unit)} in {year}
             </span>
           )}
+          {raw?.parts && (
+            <small>
+              {Object.values(raw.parts)
+                .filter((p) => p.group)
+                .map((p) => p.group + ' · ' + p.value)
+                .join(' / ')}
+            </small>
+          )}
+          {raw?.survey && (
+            <small>
+              {raw.survey} · {raw.survey_year} survey · {raw.welfare_type} welfare
+            </small>
+          )}
+          {Array.isArray(row.attributes.missing_inputs) && row.attributes.missing_inputs.length > 0 && (
+            <small>
+              Missing in {year} · {row.attributes.missing_inputs.join(', ')}
+            </small>
+          )}
+          {from !== null &&
+            Array.isArray(row.attributes.from_missing_inputs) &&
+            row.attributes.from_missing_inputs.length > 0 && (
+              <small>
+                Missing in {from} · {row.attributes.from_missing_inputs.join(', ')}
+              </small>
+            )}
+          {typeof row.attributes.poverty_issue === 'string' && <small>{row.attributes.poverty_issue}</small>}
         </p>
       )}
       {node.children.length > 0 && (
@@ -187,9 +197,7 @@ export function PillarExplorer({
           <summary>Historical evidence for this branch</summary>
           <div className="pillar-links">
             {node.historical_metrics.map((id) => {
-              const ref = manifest.condition_evidence?.find(
-                (r) => r.metric_id === id,
-              );
+              const ref = manifest.condition_evidence?.find((r) => r.metric_id === id);
               return (
                 ref && (
                   <button
@@ -199,8 +207,7 @@ export function PillarExplorer({
                         id,
                         year < metric.available_years[0]
                           ? year
-                          : (tree.bce[id]?.example_year ??
-                              ref.available_years[0]),
+                          : (tree.bce[id]?.example_year ?? ref.available_years[0]),
                       )
                     }
                   >

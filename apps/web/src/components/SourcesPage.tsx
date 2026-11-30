@@ -268,6 +268,8 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
           Scores cover 2012–2023. Each parent needs every child. Low, lower-middle, upper-middle and high
           denote successive 25-point bands. For continuous signals the table shows their equivalents in source
           units. Historical evidence retains its source categories and dates.
+          {scoring?.root.node.score_coverage &&
+            ' Score coverage counts territory-years with all required values. Delivery status tracks the underlying source products.'}
         </p>
       )}
       <p className="ledger-explainer">

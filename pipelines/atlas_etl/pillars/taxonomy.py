@@ -1,8 +1,5 @@
 """Published interpretation of the fixed three-pillar scoring recipe."""
 
-from ..progress.model import MEASURES
-from .recipe import BRANCHES
-
 CONCEPTS = {
     "progress": "Averages three aspects of residents’ lives. Gains in one pillar can offset losses in another.",
     "rights": "The score rises with greater freedom from state torture, government censorship and restrictions on religious practice.",
@@ -34,15 +31,19 @@ BANDS = [
 ]
 
 
-def describe(nodes, files, references):
+def describe(
+    nodes, files, references, plan, second_inputs, counts, concepts, providers
+):
     refs = {r["data_file"]: r for r in references}
     for key, node in nodes:
-        if key in BRANCHES:
-            node["taxonomy"] = {"kind": "mean", "concept": CONCEPTS[key]}
+        if key in counts:
+            node["score_coverage"] = counts[key]
+        if key in plan.branches:
+            node["taxonomy"] = {"kind": "mean", "concept": concepts[key]}
             continue
-        _, unit, zero, hundred, transform = MEASURES[key]
+        _, unit, zero, hundred, transform = plan.measures[key]
         file = files[key]
-        inputs = [{"label": PROVIDERS[key], "file": file}]
+        inputs = [{"label": providers[key], "file": file}]
         if key == "violence":
             inputs.append(
                 {
@@ -59,6 +60,14 @@ def describe(nodes, files, references):
             "inputs": inputs,
         }
         codes = refs.get(file, {}).get("category_labels")
+        if key in second_inputs:
+            inputs.append(second_inputs[key])
+            if (
+                not codes
+                or codes != refs[second_inputs[key]["file"]]["category_labels"]
+            ):
+                raise ValueError("Incommensurate paired ordinal codes")
+            node["taxonomy"]["paired_mean"] = True
         if codes:
             node["taxonomy"]["categories"] = codes
     return [node for _, node in nodes]

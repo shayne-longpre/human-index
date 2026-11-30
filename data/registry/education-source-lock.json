@@ -1,0 +1,28 @@
+{
+  "schooling": {
+    "id": "undp_hdro",
+    "label": "UNDP Human Development Report Office",
+    "citation": "Human Development Report 2025, mean years of schooling (mys).",
+    "url": "https://hdr.undp.org/data-center/documentation-and-downloads",
+    "license": "CC BY 3.0 IGO",
+    "terms_url": "https://hdr.undp.org/terms-use",
+    "download_url": "https://hdr.undp.org/sites/default/files/2025_HDR/HDR25_Composite_indices_complete_time_series.csv",
+    "path": "data/raw/education/2026-11-29/hdr25.csv",
+    "retrieved_on": "2026-11-29",
+    "sha256": "61ed82e5b66c88dfca8ff9fac775c63981ecab6a254862af97acacc41c143117",
+    "bytes": 2001263
+  },
+  "literacy": {
+    "id": "unesco_uis_literacy",
+    "label": "UNESCO Institute for Statistics via World Bank WDI",
+    "citation": "Adult literacy rate, ages 15 and older (SE.ADT.LITR.ZS).",
+    "url": "https://data.worldbank.org/indicator/SE.ADT.LITR.ZS",
+    "license": "CC BY 4.0",
+    "terms_url": "https://data.worldbank.org/indicator/SE.ADT.LITR.ZS",
+    "download_url": "https://api.worldbank.org/v2/country/all/indicator/SE.ADT.LITR.ZS?format=json&per_page=30000&source=2",
+    "path": "data/raw/education/2026-11-29/literacy.json",
+    "retrieved_on": "2026-11-29",
+    "sha256": "d925d6e5cb7f237faf1faba4455b57d99929e6ef98d1e753c06f0490324e4076",
+    "bytes": 4274474
+  }
+}

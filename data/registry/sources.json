@@ -890,6 +890,47 @@
       "verification_level": "acquired_hash_pinned_selected_variables_published",
       "downloaded": true,
       "release_ready": true
+    },
+    {
+      "id": "undp_hdro",
+      "label": "UNDP Human Development Report Office",
+      "dossier": "Education sources r25",
+      "role": "educational_attainment",
+      "candidate_release": "HDR 2025",
+      "coverage_start": "1990 CE",
+      "coverage_end": "2023 CE",
+      "license": "CC BY 3.0 IGO",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://hdr.undp.org/data-center/documentation-and-downloads",
+        "https://hdr.undp.org/terms-use"
+      ],
+      "blockers": [],
+      "notes": "Human Development Report 2025, mean years of schooling (mys).",
+      "checked_at": "2026-11-29",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "unesco_uis_literacy",
+      "label": "UNESCO Institute for Statistics via World Bank WDI",
+      "dossier": "Education sources r25",
+      "role": "adult_literacy",
+      "candidate_release": "WDI 2026-11-11",
+      "coverage_start": "1970 CE",
+      "coverage_end": "2024 CE",
+      "license": "CC BY 4.0",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://data.worldbank.org/indicator/SE.ADT.LITR.ZS"
+      ],
+      "blockers": [],
+      "notes": "Adult literacy rate, ages 15 and older (SE.ADT.LITR.ZS).",
+      "checked_at": "2026-11-29",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
     }
   ],
   "verticals": [

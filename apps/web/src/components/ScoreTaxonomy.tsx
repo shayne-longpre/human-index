@@ -3,11 +3,32 @@ import { artifactUrl } from '../data';
 import { bandLabel, rawBand, points, type IndexEntry } from '../indexLedger';
 
 export function ScoreScale({ entry, bands }: { entry: IndexEntry; bands: ScoreBand[] }) {
+  const coverage = entry.node.score_coverage;
+  return (
+    <>
+      <Scale entry={entry} bands={bands} />
+      {coverage && (
+        <small>
+          {coverage.known.toLocaleString()} / {coverage.total.toLocaleString()} territory-years scored ·{' '}
+          {(coverage.total - coverage.known).toLocaleString()} missing
+        </small>
+      )}
+    </>
+  );
+}
+
+function Scale({ entry, bands }: { entry: IndexEntry; bands: ScoreBand[] }) {
   const t = entry.node.taxonomy!;
   if (t.kind === 'signal' && t.categories)
     return (
       <div className="score-scale">
         <strong>Ordinal · {Object.keys(t.categories).length} source categories</strong>
+        {t.paired_mean && (
+          <small>
+            Women’s and men’s codes each carry half the weight. Both are required. Their mean has{' '}
+            {entry.levels?.length} possible levels.
+          </small>
+        )}
         <ul>
           {Object.entries(t.categories).map(([code, label]) => (
             <li key={code}>

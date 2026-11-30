@@ -12,11 +12,11 @@ from ..catalog import validate_release_manifest
 from ..conditions import equinox
 from ..conditions.common import dataset, finish, observation
 from ..core import artifact_record, write_json
-from ..progress.model import MEASURES
-from . import historical, recipe, taxonomy
+from . import education, expanded, historical, recipe, taxonomy
 
 PARENT = Path("apps/web/public/atlas/releases/atlas-mvp-2026-11-28-r22")
-RID = "atlas-mvp-2026-11-29-r24"
+RID = "atlas-mvp-2026-11-29-r25"
+PREVIOUS_RID = "atlas-mvp-2026-11-29-r24"
 LEGACY_RID = "atlas-mvp-2026-11-29-r23"
 MAPPING = {
     "equinox_hereditary": ["group_legal_status"],
@@ -31,25 +31,44 @@ MAPPING = {
 }
 
 
-def score_layers(manifest, read, out, panel, legacy):
-    panel_file = manifest["progress_pilot"]["data_file"]
+def score_layers(manifest, read, out, panel, legacy, plan, panel_file, source, counts):
     base, _ = read("progress_pilot")
-    source = base["sources"][0]
     if source["artifact"] != manifest["artifacts"][panel_file]:
-        raise ValueError("Pilot panel identity mismatch")
-    for key, node in recipe.nodes(legacy):
-        children = recipe.BRANCHES.get(key, ("", []))[1]
+        raise ValueError("Score panel identity mismatch")
+    for key, node in plan.nodes(legacy):
+        children = plan.branches.get(key, ("", []))[1]
+        leaves = recipe.leaves(key, plan.branches)
+        modern = plan == expanded.V2
+        if modern:
+            cohort = {
+                code
+                for code in panel["entities"]
+                if all(
+                    all(k in year[code]["raw"] for k in leaves)
+                    and (year[code]["population"] or 0) > 0
+                    for year in panel["years"].values()
+                )
+            }
+            counts[key] = {"fixed_cohort": len(cohort), "known": 0, "total": 0}
+        else:
+            cohort = set(panel["cohort"])
         definition = (
             (
                 "Arithmetic mean of "
-                + ", ".join(recipe.label(c, legacy) for c in children)
+                + ", ".join(plan.label(c, legacy) for c in children)
                 + ". Each child retains equal weight. A point requires complete inputs."
             )
             if children
             else (
-                f"{MEASURES[key][0]} in {MEASURES[key][1]}. {MEASURES[key][4]} scale from {MEASURES[key][2]} (0 points) to {MEASURES[key][3]} (100 points), clipped at the anchors."
+                f"{plan.measures[key][0]} in {plan.measures[key][1]}. {plan.measures[key][4]} scale from {plan.measures[key][2]} (0 points) to {plan.measures[key][3]} (100 points), clipped at the anchors."
             )
         )
+        if modern and key in expanded.PAIRS:
+            definition += (
+                " Both sex-specific codes are required and contribute equally."
+            )
+        if modern and key == "poverty":
+            definition += " Uses a single national survey in its reporting year. Competing surveys remain unresolved."
         data = dataset(
             "index_" + key,
             node["label"],
@@ -61,41 +80,68 @@ def score_layers(manifest, read, out, panel, legacy):
         )
         data["supports"] = base["supports"]
         data["transform"] = {
-            "id": recipe.VERSION,
+            "id": plan.version,
             "version": "1.0",
             "parameters": {
                 "node": key,
                 "panel_file": panel_file,
                 "panel_sha256": source["artifact"]["sha256"],
                 "children": node["children"],
-                "normalization": {k: MEASURES[k] for k in recipe.leaves(key)},
+                "normalization": {k: plan.measures[k] for k in leaves},
             },
         }
         for year, entities in panel["years"].items():
             for code, entity in entities.items():
                 raw = entity["raw"]
-                value, lo, hi = recipe.summarize(key, raw)
+                value, lo, hi = recipe.summarize(key, raw, plan.branches)
                 locator = f"{panel_file}::years/{year}/{code}/raw"
                 attributes = {
                     "missing_weight_bounds": [lo, hi],
                     "region": panel["entities"][code]["region"],
                     "residents": entity["population"],
-                    "fixed_cohort": code in panel["cohort"],
+                    "fixed_cohort": code in cohort,
                 }
                 if children:
                     attributes["child_levels"] = {
-                        recipe.metric(c): recipe.summarize(c, raw)[0] for c in children
+                        recipe.metric(c): recipe.summarize(c, raw, plan.branches)[0]
+                        for c in children
                     }
                 else:
                     attributes.update(
-                        source_measure=raw.get(key), raw_unit=MEASURES[key][1]
+                        source_measure=raw.get(key), raw_unit=plan.measures[key][1]
                     )
                 input_ids = [
-                    f"{panel['files'][k]}::{raw[k]['locator']}"
-                    for k in recipe.leaves(key)
+                    input_id
+                    for k in leaves
                     if k in raw
+                    for input_id in raw[k].get(
+                        "input_ids", [f"{panel['files'][k]}::{raw[k]['locator']}"]
+                    )
                 ]
-                if "violence" in recipe.leaves(key) and "violence" in raw:
+                if modern:
+                    counts[key]["total"] += 1
+                    counts[key]["known"] += int(value is not None)
+                    attributes["missing_inputs"] = [
+                        plan.label(k) for k in leaves if k not in raw
+                    ]
+                    if "poverty" in leaves:
+                        attributes["poverty_child"] = next(
+                            (
+                                recipe.metric(c)
+                                for c in children
+                                if "poverty" in recipe.leaves(c, plan.branches)
+                            ),
+                            None,
+                        )
+                        if "poverty" in raw:
+                            survey = raw["poverty"]
+                            attributes["poverty_basis"] = [
+                                survey["welfare_type"],
+                                survey["comparable_spell"],
+                            ]
+                        elif entity.get("issues", {}).get("poverty"):
+                            attributes["poverty_issue"] = entity["issues"]["poverty"]
+                if "violence" in leaves and "violence" in raw:
                     input_ids.append(
                         "population.json::" + raw["violence"]["population_locator"]
                     )
@@ -110,7 +156,7 @@ def score_layers(manifest, read, out, panel, legacy):
                         attributes=attributes,
                         evidence_kind="atlas_inference",
                         derivation={
-                            "id": recipe.VERSION,
+                            "id": plan.version,
                             "version": "1.0",
                             "input_ids": input_ids or [locator],
                             "parameters": {
@@ -133,7 +179,7 @@ def group_hierarchy(tree, refs, legacy):
         ("rights", "Human rights & governance", ["rights"]),
         (
             "material",
-            recipe.label("material", legacy),
+            recipe.ORIGINAL.label("material", legacy),
             ["economics", "basic_services"],
         ),
         ("quality", "Quality of life", ["health", "conflict"]),
@@ -192,7 +238,8 @@ def group_hierarchy(tree, refs, legacy):
                 prod["metric_ids"].append(ref["metric_id"])
 
 
-def publish(target, legacy=False):
+def publish(target, legacy=False, extended=False):
+    plan = expanded.V2 if extended else recipe.ORIGINAL
     if target.exists():
         raise FileExistsError(target)
     manifest = json.loads((PARENT / "manifest.json").read_text())
@@ -211,6 +258,11 @@ def publish(target, legacy=False):
         out = scratch / "products"
         new = stage / "pillars"
         new.mkdir()
+
+        def read_file(file):
+            path = (stage if file.startswith("pillars/") else PARENT) / file
+            raw = path.read_bytes()
+            return json.loads(gzip.decompress(raw) if file.endswith(".gzip") else raw)
 
         def read(slug):
             r = refs["condition:" + slug]
@@ -239,6 +291,7 @@ def publish(target, legacy=False):
                 "health": "health_and_survival",
                 "rights": "government_institutions",
                 "economics": "material_conditions",
+                "education": "education_and_learning",
             }
             manifest["metrics"].append(
                 {
@@ -265,14 +318,16 @@ def publish(target, legacy=False):
                     if domain == "index"
                     else [family[domain]],
                     "temporal_policy": "exact_only"
-                    if domain == "index"
+                    if domain in ("index", "education")
                     else "valid_interval",
                     "support_type": "World Bank territory context"
                     if domain == "index"
+                    else "Published statistical territory"
+                    if domain == "education"
                     else "Source-specific study or polity",
                     "display_scale": dict(
                         transform="linear",
-                        scale_version=recipe.VERSION,
+                        scale_version=plan.version,
                         **(
                             {"fixed_domain": r["display_domain"]}
                             if r["display_domain"]
@@ -330,9 +385,56 @@ def publish(target, legacy=False):
                 (PARENT / manifest["progress_pilot"]["data_file"]).read_bytes()
             )
         )
-        for ref in score_layers(manifest, read, out, panel, legacy):
+        panel_file = manifest["progress_pilot"]["data_file"]
+        source = read("progress_pilot")[0]["sources"][0]
+        second_inputs = {}
+        counts = {}
+        if extended:
+            manifest["taxonomies"][0]["families"].append(
+                {"id": "education_and_learning", "label": "Education & learning"}
+            )
+            supports = {s["id"]: s for s in read("basic_water")[0]["supports"]}
+            for ref in education.publish(out, supports):
+                register(ref)
+            panel = {k: panel[k] for k in ("years", "entities", "files")}
+            second_inputs = expanded.extend_panel(
+                panel, refs, read, read_file, manifest
+            )
+            panel["inputs"] = {
+                f: manifest["artifacts"][f]
+                for f in sorted(
+                    set(panel["files"].values())
+                    | {p["file"] for p in second_inputs.values()}
+                    | {"population.json", panel_file}
+                )
+            }
+            panel["recipe"] = plan.version
+            panel["paired_inputs"] = second_inputs
+            panel["survey_metadata"] = json.loads(
+                Path("data/registry/pip-source-lock.json").read_text()
+            )["sha256"]
+            panel_file = "pillars/score-inputs.json.gzip"
+            write_json(out / "score-inputs.json", panel)
+            (stage / panel_file).write_bytes(
+                gzip.compress((out / "score-inputs.json").read_bytes(), mtime=0)
+            )
+            manifest["artifacts"][panel_file] = artifact_record(stage / panel_file)
+            source = {
+                **source,
+                "id": plan.version,
+                "registry_id": "atlas_three_pillars_v2",
+                "label": "Atlas resident conditions, expanded inputs",
+                "citation": "Atlas r25. See the pinned score input panel for all source observations and transformations.",
+                "url": "?metric=condition:index_progress&year=2023&release=" + RID,
+                "artifact": manifest["artifacts"][panel_file],
+            }
+        for ref in score_layers(
+            manifest, read, out, panel, legacy, plan, panel_file, source, counts
+        ):
             register(ref)
         group_hierarchy(manifest["research_hierarchy"], refs, legacy)
+        if extended:
+            expanded.update_ledger(manifest["research_hierarchy"], refs)
         bce = {}
         for mid, r in refs.items():
             if r["coverage"]["start_year"] > 0 or r.get("year_files"):
@@ -356,15 +458,22 @@ def publish(target, legacy=False):
                 else min(v["start_year"] for v in rows),
             }
         manifest["pillar_index"] = {
-            "version": recipe.VERSION,
+            "version": plan.version,
             "root": recipe.metric(recipe.ROOT),
-            "nodes": [n for _, n in recipe.nodes(legacy)],
+            "nodes": [n for _, n in plan.nodes(legacy)],
             "bce": bce,
         }
         if not legacy:
             index = manifest["pillar_index"]
             index["nodes"] = taxonomy.describe(
-                list(recipe.nodes()), panel["files"], refs.values()
+                list(plan.nodes()),
+                panel["files"],
+                refs.values(),
+                plan,
+                second_inputs,
+                counts,
+                expanded.CONCEPTS if extended else taxonomy.CONCEPTS,
+                expanded.PROVIDERS if extended else taxonomy.PROVIDERS,
             )
             index["display_bands"] = taxonomy.BANDS
         write_json(
@@ -380,11 +489,25 @@ def publish(target, legacy=False):
         manifest["artifacts"].update(added)
         manifest["transformations"].append(
             {
-                "id": recipe.VERSION,
+                "id": plan.version,
                 "version": "1.0",
-                "input_artifact_ids": ["seshat_equinox_v1_archive"],
+                "input_artifact_ids": ["seshat_equinox_v1_archive"]
+                + (
+                    ["undp_hdro", "unesco_uis_literacy", "pip_20260922_surveys_3usd"]
+                    if extended
+                    else []
+                ),
                 "parameters": {
                     "parent_manifest": artifact_record(PARENT / "manifest.json"),
+                    **(
+                        {
+                            "score_panel": manifest["artifacts"][panel_file],
+                            "education_locks": json.loads(education.LOCK.read_text()),
+                            "source_inputs": panel["inputs"],
+                        }
+                        if extended
+                        else {}
+                    ),
                     "panel": manifest["artifacts"][
                         manifest["progress_pilot"]["data_file"]
                     ],
@@ -396,7 +519,8 @@ def publish(target, legacy=False):
             }
         )
         manifest.update(
-            release_id=LEGACY_RID if legacy else RID, published_on="2026-11-29"
+            release_id=RID if extended else LEGACY_RID if legacy else PREVIOUS_RID,
+            published_on="2026-11-29",
         )
         validate_release_manifest(
             manifest,
@@ -408,8 +532,9 @@ def publish(target, legacy=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--edition", choices=("r23", "r24"), default="r24")
+    parser.add_argument("--edition", choices=("r23", "r24", "r25"), default="r25")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     legacy = args.edition == "r23"
-    publish(args.output or PARENT.parent / (LEGACY_RID if legacy else RID), legacy)
+    edition_id = {"r23": LEGACY_RID, "r24": PREVIOUS_RID, "r25": RID}[args.edition]
+    publish(args.output or PARENT.parent / edition_id, legacy, args.edition == "r25")
