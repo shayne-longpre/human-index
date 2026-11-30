@@ -11,9 +11,9 @@ summary. Sources, uncertainty, and missing evidence remain visible.
 
 ## Current release
 
-R22 adds **6,658 historical population records**. Choose **Historical case studies** in Atlas to see how many people a study examined, how many a census counted, or how many lived in a documented setting. The explorer links 3,518 of its 7,023 earlier evidence records to a population estimate or study count for at least part of the source period. Each record exposes its group, dates and assumptions. [Historical population coverage](docs/HISTORICAL_POPULATION_COVERAGE.md)
+R23 maps **Human rights & governance**, **Material living standards & infrastructure**, and **Quality of life**. Drill from the composite to nine measures, compare territorial levels across 2012–2023, and inspect dated BCE evidence and its assumptions on the same map. The Sources table shows the scored inputs and the broader evidence programme. [Three-pillar methods](docs/THREE_PILLAR_INDEX.md)
 
-The **Human Progress pilot** combines nine measures in four domains for 2012–2023. A fixed cohort of 130 territories supports regional and resident-weighted trends. The Sources ledger tracks 75 measures. All selected products are in release for 48, 11 have partial delivery and 16 await their first product. [Pilot methods](docs/HUMAN_PROGRESS_PILOT.md) · [Historical taxonomy](docs/HISTORICAL_TAXONOMY.md)
+The earlier four-domain pilot and its 6,658 historical population records remain available under **Historical case studies**. [Population coverage](docs/HISTORICAL_POPULATION_COVERAGE.md) · [Four-domain pilot](docs/HUMAN_PROGRESS_PILOT.md)
 
 ### Earlier scaffold (r7–r8)
 

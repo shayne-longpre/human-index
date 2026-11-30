@@ -1,0 +1,137 @@
+import {
+  pairedChange,
+  type ConditionDataset,
+  type ConditionObservation,
+} from '@atlas/contracts';
+
+export function pillarView(
+  data: ConditionDataset,
+  selected: ConditionObservation[],
+  year: number,
+  from: number | null,
+  requestedRegion: string,
+  file: string,
+  sha: string,
+  firstScoreYear: number,
+) {
+  const historical = year < firstScoreYear;
+  const frame = selected.filter(
+    (r) => Boolean(r.attributes.historical_pillar) === historical,
+  );
+  const regions = historical
+    ? []
+    : [...new Set(frame.map((r) => String(r.attributes.region).trim()))].sort();
+  const region = regions.includes(requestedRegion) ? requestedRegion : '';
+  const rows = region
+    ? frame.filter((r) => String(r.attributes.region).trim() === region)
+    : frame;
+  const baseline =
+    from === null
+      ? []
+      : data.observations.filter(
+          (r) => r.start_year === from && !r.attributes.historical_pillar,
+        );
+  const first = new Map(baseline.map((r) => [r.support_id, r]));
+  const observations =
+    from === null
+      ? rows
+      : rows.map((r) =>
+          pairedChange(r, first.get(r.support_id), from, file, sha),
+        );
+  const transform = historical
+    ? {
+        id: 'released-context-categories',
+        version: '1.0',
+        parameters: {
+          node: data.metric_id,
+          artifact_file: file,
+          artifact_sha256: sha,
+          year,
+        },
+      }
+    : from === null
+      ? data.transform
+      : {
+          id: 'same-territory-point-change',
+          version: '1.0',
+          parameters: {
+            from,
+            to: year,
+            region,
+            artifact_file: file,
+            artifact_sha256: sha,
+          },
+        };
+  const definition = historical
+    ? 'Dated historical evidence for this branch. Select a marker or table row for the underlying category, study population and source assumptions.'
+    : from !== null
+      ? `Change in ${data.label} from ${from} to ${year}, in index points. Each territory needs a comparable level at both dates.`
+      : data.definition;
+  let covered = 0,
+    weighted = 0,
+    residents = 0,
+    reference = 0;
+  const weightedChildren: Record<string, number> = {};
+  for (const r of observations) {
+    const weight =
+      from === null ? r.attributes.residents : r.attributes.baseline_residents;
+    if (typeof weight !== 'number' || weight <= 0) continue;
+    reference += weight;
+    if (r.value == null || !r.attributes.fixed_cohort) continue;
+    covered++;
+    residents += weight;
+    weighted += r.value * weight;
+    const children = (
+      from === null
+        ? r.attributes.child_levels
+        : r.attributes.child_contributions
+    ) as Record<string, number> | undefined;
+    for (const [id, v] of Object.entries(children ?? {}))
+      weightedChildren[id] = (weightedChildren[id] ?? 0) + v * weight;
+  }
+  const summary = {
+    node: data.metric_id,
+    year,
+    from,
+    region,
+    mode: historical
+      ? 'historical categories'
+      : from === null
+        ? 'level'
+        : 'change',
+    color_scale: historical
+      ? { kind: 'pillar categories', unknown: 'gray' }
+      : from === null
+        ? { kind: 'level', domain: [0, 100], transform: 'linear' }
+        : {
+            kind: 'change',
+            domain: [-100, 100],
+            transform: 'signed log1p',
+            unit: 'index points',
+          },
+    records: observations.length,
+    known: observations.filter((r) => r.status === 'known').length,
+    children: Object.fromEntries(
+      Object.entries(weightedChildren).map(([id, sum]) => [
+        id,
+        sum / residents,
+      ]),
+    ),
+    cohort_territories: covered,
+    covered_residents: residents,
+    reference_residents: reference,
+    mean: residents ? weighted / residents : null,
+    weight_year: from ?? year,
+  };
+  return {
+    dataset: {
+      ...data,
+      observations,
+      definition,
+      transform,
+      unit: from === null ? data.unit : 'index points of change',
+    },
+    summary,
+    regions,
+  };
+}

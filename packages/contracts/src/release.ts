@@ -1,3 +1,4 @@
+import { validatePillarIndex } from './pillarIndex';
 import type { AggregationKind, ValueStatus } from './types';
 import { validateResearchHierarchy } from './researchHierarchy';
 
@@ -634,6 +635,7 @@ export function validatePopulationSurfaceDataset(
 
 export interface AtlasReleaseManifest {
   condition_evidence?: import('./conditions').ConditionReference[];
+  pillar_index?: import('./pillarIndex').PillarIndex;
   progress_pilot?: { data_file: string; history_file: string; representation_file?: string; representation_summary?: {records:number;historical_with_frame:number;historical_total:number}; version: string };
   research_hierarchy?: import('./researchHierarchy').ResearchHierarchy;
   schema_version: string;
@@ -1053,6 +1055,7 @@ export function validatePublishedMetrics(metrics: readonly PublishedMetric[]): v
 
 export function validateAtlasReleaseManifest(manifest: AtlasReleaseManifest): void {
   validatePublishedMetrics(manifest.metrics);
+  validatePillarIndex(manifest);
   if (manifest.research_hierarchy) validateResearchHierarchy(manifest.research_hierarchy);
 
   const pilot = manifest.progress_pilot;

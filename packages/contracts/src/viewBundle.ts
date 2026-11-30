@@ -1,3 +1,4 @@
+import { validatePillarComparison } from './pillarIndex';
 import { conditionInView } from './conditions';
 import type {
   AtlasEntity,
@@ -254,6 +255,8 @@ export function validateAtlasViewBundle(bundle: AtlasViewBundle): void {
     const ref = bundle.provenance.release_manifest.condition_evidence?.find(c => c.metric_id === bundle.view.metric_id);
     const file = ref?.year_files?.[String(bundle.view.requested_year)]?.data_file ?? bundle.metric_definition.data_file;
     if (!evidence || evidence.dataset_metric_id !== bundle.view.metric_id || (evidence.artifact_file ?? bundle.metric_definition.data_file) !== file || evidence.artifact_sha256 !== bundle.provenance.release_manifest.artifacts[file]?.sha256) throw new Error('Condition view requires verified evidence and lineage');
+    if (bundle.provenance.release_manifest.pillar_index?.nodes.some(n => n.metric_id === evidence.dataset_metric_id))
+      validatePillarComparison(evidence,pinned,bundle.view.requested_year,bundle.metric_definition.available_years);
     const scenario = pinned.get('weights') ?? 'equal';
     const projection = evidence.transform.id === 'pilot-scenario-selection';
     if (projection || (bundle.view.metric_id === 'condition:progress_pilot' && scenario !== 'equal')) {

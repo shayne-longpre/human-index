@@ -351,7 +351,7 @@ export function MapView({
     const markers=(evidencePoints ?? []).filter(p=>!p.gridDegrees);
     if (markers.length) layers.push(new ScatterplotLayer<EvidencePoint>({
       id: `condition-evidence-${year}`, data: markers, pickable: true, autoHighlight: true,
-      getPosition: p => p.point, getRadius: markers.length < 25 ? 7 : 5, radiusUnits: 'pixels', stroked: true,
+      getPosition: p => p.point, getRadius: p => p.radius ?? (markers.length < 25 ? 7 : 5), radiusUnits: 'pixels', stroked: true,
       getFillColor: p => p.color ?? metricColor(metricId, p.value, metricDomain), getLineColor: [231, 221, 192, 240],
       getLineWidth: 1, lineWidthUnits: 'pixels', onClick: ({ object }) => { if (object) onEvidenceSelect?.(object.id); },
     }));

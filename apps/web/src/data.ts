@@ -167,7 +167,7 @@ async function getJson<T>(url: string, expectedHash?: string, compressedTranspor
     : new TextDecoder().decode(bytes);
   const parsed = JSON.parse(text);
   if (parsed.kind === 'condition_grid') return decodeConditionGrid(parsed as ConditionGrid) as T;
-  if (url.includes('/conditions/')) validateConditionDataset(parsed as ConditionDataset);
+  if (parsed.kind === 'condition_evidence' || url.includes('/conditions/')) validateConditionDataset(parsed as ConditionDataset);
   return parsed as T;
 }
 

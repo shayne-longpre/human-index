@@ -3,7 +3,7 @@ import type { Rgba } from '../format';
 import { useMemo, useState } from 'react';
 import { formatAstronomicalYear, type ConditionDataset, type ConditionObservation, type ConditionSupport } from '@atlas/contracts';
 
-export interface EvidencePoint { id: string; point: [number, number]; label: string; value: number | null; color?: Rgba; boundsOnly?: boolean; gridDegrees?: 1; text: string }
+export interface EvidencePoint { id: string; point: [number, number]; label: string; value: number | null; color?: Rgba; boundsOnly?: boolean; radius?: number; gridDegrees?: 1; text: string }
 export function conditionValue(data: ConditionDataset, row: ConditionObservation): string {
   if (row.category != null) return data.category_labels?.[row.category] ?? row.category;
   if (row.value != null) return data.category_labels?.[String(row.value)] ?? `${row.value.toLocaleString(undefined, { maximumFractionDigits: data.metric_id === 'condition:progress_pilot' ? 1 : 3 })} ${data.unit}`;
@@ -13,6 +13,8 @@ export function conditionValue(data: ConditionDataset, row: ConditionObservation
   return row.status.replaceAll('_', ' ');
 }
 export function conditionDate(row: ConditionObservation): string {
+  if (row.derivation?.id === 'same-territory-point-change' && typeof row.attributes.from_year === 'number')
+    return formatAstronomicalYear(row.attributes.from_year) + ' → ' + formatAstronomicalYear(row.start_year);
   if (typeof row.attributes.date_label === 'string') return `${row.temporal_basis === 'period_summary' ? 'Period summary · ' : ''}${row.attributes.date_label}`;
   const first = formatAstronomicalYear(row.start_year);
   const period = row.end_year_exclusive > row.start_year + 1 ? `${first}–${formatAstronomicalYear(row.end_year_exclusive - 1)}` : first;
@@ -53,7 +55,7 @@ export function ConditionEvidence({ data, rows, year, selectedId, onSelect }: {
     <p>{data.definition}</p>
     <p className="scope-note">{data.default_window ? `Samples within ±${data.default_window} years are shown at their own dates. This viewing window is not an uncertainty interval or an estimate at the selected year. ` : ''}
       Period summaries describe a sampled period; they do not assert a value in every year. Unknown, uncoded, disputed and uncertain records stay distinct. Markers do not assign values to political borders.</p>
-    {selected ? <EvidenceDetail data={data} row={selected} support={supports.get(selected.support_id)!} onClose={() => onSelect(null)} /> : null}
+    {selected ? <EvidenceDetail data={data} year={year} row={selected} support={supports.get(selected.support_id)!} onClose={() => onSelect(null)} /> : null}
     <label className="evidence-search">Find a place or evidence state <input type="search" value={query} onChange={e => { setQuery(e.target.value); setLimit(30); }} placeholder="Search this date’s evidence" /></label>
     <div className="table-scroll"><table className="condition-table">
       <caption>Source evidence · {filtered.length.toLocaleString()} records, {rows.length - known} without an undisputed known value</caption>
@@ -68,10 +70,14 @@ export function ConditionEvidence({ data, rows, year, selectedId, onSelect }: {
     {filtered.length > limit ? <button onClick={() => setLimit(limit + 100)}>Show 100 more records</button> : null}
   </section>;
 }
-function EvidenceDetail({ data, row, support, onClose }: { data: ConditionDataset; row: ConditionObservation; support: ConditionSupport; onClose: () => void }) {
+function EvidenceDetail({ data, row, year, support, onClose }: { data: ConditionDataset; year:number; row: ConditionObservation; support: ConditionSupport; onClose: () => void }) {
   const source = data.sources.find(s => s.id === row.source_id)!;
   const otherIds = Array.isArray(row.attributes.supporting_source_ids) ? row.attributes.supporting_source_ids : [];
   const citations = [source, ...data.sources.filter(s => s.id !== source.id && otherIds.includes(s.id))];
+  const native = typeof row.attributes.native_metric==='string' && typeof row.attributes.native_id==='string'
+    ? new URLSearchParams({metric:row.attributes.native_metric,evidence:row.attributes.native_id,year:String(year)}) : null;
+  const release=new URLSearchParams(window.location.search).get('release');
+  if(native && release) native.set('release',release);
   return <aside className="evidence-detail" aria-label="Selected evidence">
     <button className="detail-close" onClick={onClose}>Close evidence</button>
     <h3>{support.label} · {conditionValue(data, row)}</h3>
@@ -81,6 +87,7 @@ function EvidenceDetail({ data, row, support, onClose }: { data: ConditionDatase
     {typeof row.attributes.alternative === 'string' && <p>{row.attributes.alternative}</p>}
     {row.lower != null || row.upper != null ? <p>{data.metric_id==='condition:excavated_caries_people'?'Possible cases across the excavated sample ·':'Source/reporting bounds:'} {row.lower ?? 'not supplied'} to {row.upper ?? 'not supplied'}. See the interval meaning below.</p> : null}
     {typeof row.attributes.atlas_category === 'string' && <p>Atlas category · <strong>{row.attributes.atlas_category}</strong></p>}
+    {native && <p><a href={'?'+native.toString()+'#condition-title'}>Inspect the original evidence record ↗</a></p>}
     <p>{support.placement_note}</p>
     {citations.map(s => <div key={s.id}><p><a href={s.url} target="_blank" rel="noreferrer">{s.label} ↗</a> · {s.citation}</p><small>{s.license}</small></div>)}
     <details><summary>Original fields and derivation</summary><pre>{JSON.stringify({ ...row, support, source, transformation: data.transform }, null, 2)}</pre></details>

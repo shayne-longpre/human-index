@@ -5,14 +5,14 @@ catalog tables. Its tree is:
 
 **Data vertical → research area → measure → source product.**
 
-The top level groups possible future domain indices and descriptive context.
+R23 groups the three scored pillars and a fourth branch for map and population context. Pillar links open their maps. The nine scored components show their effective weights. The BCE filter opens measures with counted historical condition evidence.
 The second groups related research questions. Measures show progress and
 actual source coverage. Expanding a measure reveals its units or categorical
 vocabulary, Atlas display boundaries, synthesis policy, gaps, source-specific
 roles, original data links, acquisition and release status. Search opens the
 matching path. All expanded source rows remain in the same table.
 
-`data/registry/research-hierarchy-v3.json` is the current reviewable research plan.
+The current research and score trees ship together in r23’s `pillars/hierarchy.json`. The builder retains every r22 research measure under a single primary parent. `data/registry/research-hierarchy-v3.json` supplies the earlier reviewable plan.
 `conditions/closure_hierarchy.py` extends v2 with reviewed r20 products and
 specific unresolved issues. `conditions/hierarchy.py` originally built v2 from the prior hierarchy,
 explicit concept aliases, prior roadmap, reviewed product bindings and new

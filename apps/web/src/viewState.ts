@@ -1,3 +1,4 @@
+import { comparisonYear } from '@atlas/contracts';
 import type { AtlasReleaseManifest, MvpMetricId } from '@atlas/contracts';
 
 export interface AtlasMapCamera {
@@ -14,6 +15,7 @@ export interface AtlasUrlViewState {
   selectedCode: string | null;
   evidenceId?: string | null;
   region?: string;
+  comparisonFrom?: number;
   scenario?: 'survival_priority' | 'equal';
   tile?: string;
   evidenceType?: string;
@@ -88,7 +90,9 @@ export function parseAtlasViewState(
   const coverage = metric.id === 'condition:progress_pilot' && manifest.progress_pilot?.representation_file;
   const isPilot = metric.id === 'condition:progress_pilot';
   const tile = isPilot && parameters.get('tile');
-  const region = isPilot && parameters.get('region')?.trim();
+  const pillar = manifest.pillar_index?.nodes.some(n => n.metric_id === metric.id);
+  const comparison = pillar && parameters.get('mode') === 'change' ? comparisonYear(metric.available_years, year, Number(parameters.get('from'))) : null;
+  const region = (isPilot || (pillar && metric.available_years.includes(year))) && parameters.get('region')?.trim();
   const evidenceType = coverage && parameters.get('evidenceType');
   const evidencePlace = coverage && parameters.get('find');
   const surfaceSourceId = requestedSurface === 'off'
@@ -100,6 +104,7 @@ export function parseAtlasViewState(
     metricId: metric.id,
     year,
     selectedCode,
+    ...(comparison !== null ? {comparisonFrom:comparison} : {}),
     ...(region ? {region} : {}),
     ...(isPilot && parameters.get('weights') === 'survival_priority' ? {scenario: 'survival_priority' as const} : {}),
     ...(evidenceId ? { evidenceId } : {}),
@@ -129,6 +134,7 @@ export function atlasViewSearch(manifest: AtlasReleaseManifest, state: AtlasUrlV
   parameters.set('year', String(state.year));
   if (state.selectedCode) parameters.set('place', state.selectedCode);
   if (state.evidenceId) parameters.set('evidence', state.evidenceId);
+  if (state.comparisonFrom != null) { parameters.set('mode','change'); parameters.set('from',String(state.comparisonFrom)); }
   if (state.region) parameters.set('region', state.region);
   if (state.scenario === 'survival_priority') parameters.set('weights', state.scenario);
   if (state.tile) parameters.set('tile', state.tile);

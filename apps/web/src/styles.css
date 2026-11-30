@@ -840,3 +840,16 @@ footer { min-height: 90px; display: flex; align-items: center; justify-content: 
 .atlas-entry-links {display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin-top:.6rem}
 .atlas-entry-links a {color:#e6ce91}
 .coverage-marker {display:inline-block;width:9px;height:9px;border-radius:50%;background:#6ebeb0;border:1px solid #ddd5b4}
+
+.pillar-explorer { padding: .85rem 1.25rem; background: var(--panel, #122a23); border-block: 1px solid #385348; }
+.pillar-explorer nav { font-size: 1rem; margin-bottom: .55rem; }
+.pillar-explorer button { color: inherit; cursor: pointer; }
+.pillar-explorer nav button, .pillar-links button { background: none; border: 0; padding: .2rem; text-decoration: underline; text-underline-offset: .2em; }
+.pillar-tools, .pillar-children, .pillar-links { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+.pillar-tools label { display: grid; gap:.15rem; font-size:.75rem; }
+.pillar-tools select { padding:.32rem; max-width: min(100%, 19rem); }
+.pillar-explorer p { margin:.4rem 0; }.pillar-explorer small { display:block; font-size:.76rem; }
+.pillar-children { margin:.5rem 0; }.pillar-children button { background: #193a30; border:1px solid #566d5c; padding:.42rem .7rem; border-radius:4px; text-align:left; }
+.pillar-explorer details { margin-top:.5rem; }.pillar-explorer summary { cursor:pointer; }
+.pillar-key { display:flex; flex-wrap:wrap;gap:.6rem; }.pillar-key span::before {content:'●'; margin-right:.2em;color:#bf9be7}.pillar-key span:nth-child(2)::before {color:#e1b960}.pillar-key span:nth-child(3)::before {color:#6ccbc1}
+.legend-ramp-change { background:linear-gradient(to right,#ab4a2e,#dedfce 50%,#18795e); }

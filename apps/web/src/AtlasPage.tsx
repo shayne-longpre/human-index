@@ -1,9 +1,13 @@
+import { historicalPillarMarkers } from './pillarMarkers';
+import { PillarExplorer } from './components/PillarExplorer';
+import { pillarView } from './pillarView';
 import { useCityPoints } from './useCityPoints';
 import { projectPilotScenario, scenarioLabels, useProgressView, type Scenario } from './progress';
 import { usePopulationCoverage } from './representation';
 import { ConditionEvidence, evidencePoints } from './components/ConditionEvidence';
 import {
   selectConditions,
+  comparisonYear,
   aggregatePrevalence,
   atlasViewBundleFilename,
   buildEvidenceTimelineYears,
@@ -72,6 +76,7 @@ export function AtlasPage() {
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(null);
   const [region, setRegion] = useState('');
+  const [compareFrom, setCompareFrom] = useState<number | null>(null);
   const [scenario, setScenario] = useState<Scenario>('equal');
   const [coverageTile, setCoverageTile] = useState('');
   const [coverageKind, setCoverageKind] = useState('');
@@ -129,6 +134,7 @@ export function AtlasPage() {
     setEstimatesEnabled(view.estimatesEnabled !== false);
     setCamera(view.camera);
     setRegion(view.region ?? '');
+    setCompareFrom(view.comparisonFrom ?? null);
     setScenario(view.scenario ?? 'equal');
   }, []);
 
@@ -291,9 +297,26 @@ export function AtlasPage() {
     return projectPilotScenario(publishedCondition, publishedRows, progress.pilot, release.manifest,
       year, scenario, progress.modern.summary.region);
   }, [modernPilotYear, publishedCondition, publishedRows, release, progress.pilot, progress.modern, year, scenario]);
-  const conditionData = projection ?? publishedCondition;
-  const conditionRows = modernPilotYear ? projection?.observations ?? [] : publishedRows;
-  const conditionPoints = useMemo(() => conditionData ? evidencePoints(conditionData, conditionRows) : [], [conditionData, conditionRows]);
+  const node = release?.manifest.pillar_index?.nodes.find(n => n.metric_id === metricId);
+  const historicBranch = Boolean(node && metric && year < metric.available_years[0]);
+  const from = node && metric && compareFrom !== null ? comparisonYear(metric.available_years,year,compareFrom) : null;
+  const pillar = useMemo(() => node && metric && release && publishedCondition
+    ? pillarView(publishedCondition,publishedRows,year,from,region,metric.data_file,release.manifest.artifacts[metric.data_file].sha256,metric.available_years[0])
+    : null,[node,metric,release,publishedCondition,publishedRows,year,from,region]);
+  const conditionData = pillar?.dataset ?? projection ?? publishedCondition;
+  const conditionRows = modernPilotYear ? projection?.observations ?? [] : pillar?.dataset.observations ?? publishedRows;
+  // Keep the selected territorial support when the user scrubs time or changes mode.
+  useEffect(() => {
+    if (!node || !pillar || !selectedEvidenceId || !metric?.available_years.includes(year)) return;
+    const match = /^(?:change:\d+:)?index:[a-z_]+:([A-Z0-9]{3}):\d+$/.exec(selectedEvidenceId);
+    if (!match) return;
+    const row = pillar.dataset.observations.find(r => r.support_id === match[1]);
+    if (row?.id !== selectedEvidenceId) setSelectedEvidenceId(row?.id ?? null);
+  }, [node, pillar, selectedEvidenceId, metric, year]);
+  const conditionPoints = useMemo(() => {
+    if (!conditionData) return [];
+    return historicBranch ? historicalPillarMarkers(conditionData,conditionRows) : evidencePoints(conditionData,conditionRows);
+  }, [conditionData, conditionRows, historicBranch]);
   const supported = conditionData ? conditionRows.some(r => r.status === 'known') : metric?.available_years.includes(year) ?? false;
   const rows = useMemo(
     () => release && metric ? buildViewRows(release, metric, currentDataset, year, estimatesEnabled) : [],
@@ -319,6 +342,14 @@ export function AtlasPage() {
       metric ? `${formatMetricValue(metric, row.metricValue)} · ${row.metricInterpolation ? 'Atlas interpolation' : 'source value'}` : '',
     ])), [metric, rows],
   );
+  const mappedPillar = useMemo(() => {
+    if (!pillar || !release || !metric?.available_years.includes(year)) return null;
+    const placed = new Set(release.entities.filter(e => e.map_status === 'placed').map(e => e.code));
+    return new Map(pillar.dataset.observations.filter(r => placed.has(r.support_id)).map(r => [r.support_id,r]));
+  },[pillar,release,metric,year]);
+  const mapValues = useMemo(() => mappedPillar ? new Map([...mappedPillar].map(([code,r])=>[code,r.value])) : valueByCode,[mappedPillar,valueByCode]);
+  const mapLabels = useMemo(() => mappedPillar ? new Map([...mappedPillar].map(([code,r])=>[code,
+    r.value === null ? 'Incomplete inputs' : r.value.toFixed(2)+' index points · '+(from === null ? year : from+' → '+year)])) : valueLabelByCode,[mappedPillar,from,year,valueLabelByCode]);
   const selectedRow = useMemo(
     () => rows.find((row) => row.entity.code === selectedCode) ?? null,
     [rows, selectedCode],
@@ -366,6 +397,7 @@ export function AtlasPage() {
         temporal_interpolation: populationSurface.interpolation ?? null,
         separate_world_bank_territorial_reference: populationSummary,
     };
+    if (pillar) return pillar.summary;
     if (isPilot) return progress.summary;
     if (conditionData) return { known_records: conditionRows.filter(r => r.status === 'known').length, source_records: conditionRows.length, viewing_window_years: conditionData.default_window ?? 0, aggregation: 'none; source-specific records and period summaries' };
     if (!supported) return null;
@@ -386,7 +418,7 @@ export function AtlasPage() {
       ? { prevalence: prevalenceSummary, population_accounting: populationSummary }
       : null;
   }, [
-    conditionData, conditionRows, isPilot, progress.summary,
+    pillar, conditionData, conditionRows, isPilot, progress.summary,
     historicalPopulationObservation,
     gdpPerCapitaSummary,
     lifeExpectancySummary,
@@ -431,7 +463,8 @@ export function AtlasPage() {
       ? (progress.modern.summary.code ? `pilot:${progress.modern.summary.code}:${year}` : null)
       : metricId.startsWith('condition:') ? selectedEvidenceId : null,
     tile: isPilot && !metric?.available_years.includes(year) ? coverageTile : '',
-    region: isPilot && metric?.available_years.includes(year) ? progress.modern?.summary.region ?? region : '',
+    comparisonFrom: from ?? undefined,
+    region: node && metric?.available_years.includes(year) ? pillar?.summary.region ?? region : isPilot && metric?.available_years.includes(year) ? progress.modern?.summary.region ?? region : '',
     scenario: isPilot && metric?.available_years.includes(year) ? scenario : 'equal',
     evidenceType: historicalPilot ? (coverage.data ? coverage.kind : coverageKind) : '',
     evidencePlace: historicalPilot ? coveragePlace : '',
@@ -493,7 +526,7 @@ export function AtlasPage() {
         reconciliationDecisions: decisions,
       });
       if (conditionData) { const supportIds=new Set(conditionRows.map(r=>r.support_id)); bundle.condition_evidence = { dataset_metric_id: conditionData.metric_id, viewing_window_years: conditionData.default_window ?? 0, observations: conditionRows, supports: conditionData.supports.filter(s => supportIds.has(s.id)), sources: conditionData.sources, transform: conditionData.transform, artifact_file:conditionData.artifact_file ?? metric.data_file, artifact_sha256: release.manifest.artifacts[conditionData.artifact_file ?? metric.data_file].sha256 }; }
-      if (projection) bundle.interpretation.safe_summary = projection.definition;
+      if (projection || pillar) bundle.interpretation.safe_summary = conditionData!.definition;
       if (historicalPilot) {
         if (!coverage.data) throw new Error('Historical population records are still loading');
         const file = release.manifest.progress_pilot!.representation_file!;
@@ -509,7 +542,7 @@ export function AtlasPage() {
       setBundleStatus('error');
     }
   }, [
-    awaitingEvidence, projection, conditionData, conditionRows, historicalPilot, coverage.data, coverage.cases, coverage.kind, coverage.place, coverageTile,
+    awaitingEvidence, projection, pillar, conditionData, conditionRows, historicalPilot, coverage.data, coverage.cases, coverage.kind, coverage.place, coverageTile,
     camera,
     citiesEnabled,
     cityPoints,
@@ -556,7 +589,19 @@ export function AtlasPage() {
 
   if (error || !release || !metric) return <ReleaseStatus error={error}/>;
 
-  const view = metricView(metric);
+  const presentation = from === null ? metric : {...metric, unit:'index-point change', display_scale:{...metric.display_scale,fixed_domain:[-100,100] as [number,number]}};
+  const view = metricView(presentation);
+  function navigate(id:MvpMetricId, targetYear?:number) {
+    pushViewHistory(); setPlaying(false); setMetricId(id);
+    const support = pillar?.dataset.observations.find(r=>r.id===selectedEvidenceId)?.support_id;
+    const target=release?.manifest.pillar_index?.nodes.find(n=>n.metric_id===id);
+    if(target && support && metric?.available_years.includes(year) && targetYear===undefined){
+      const base='index:'+id.slice('condition:index_'.length)+':'+support+':'+year;
+      setSelectedEvidenceId(from===null?base:'change:'+from+':'+base);
+    } else setSelectedEvidenceId(null);
+    if(!target) { setCompareFrom(null); setRegion(''); }
+    if(targetYear!==undefined) setYear(targetYear);
+  }
   const nearestYear = metric.available_years.reduce((nearest, candidate) =>
     Math.abs(candidate - year) < Math.abs(nearest - year) ? candidate : nearest,
   );
@@ -577,24 +622,27 @@ export function AtlasPage() {
             <span className="eyebrow">A measured view of our shared world</span>
             <h1>Where people lived.<br />What the evidence can tell us.</h1>
           </div>
-          {release.manifest.progress_pilot?.representation_file ? <p>Explore where people lived and what we can measure about their lives. <span className="atlas-entry-links"><a href={`?metric=condition:progress_pilot&year=2023&release=${release.manifest.release_id}`}>Human Progress pilot ↗</a><a href={`?metric=condition:progress_pilot&year=-4999&release=${release.manifest.release_id}#index-breakdown`}>Historical case studies ↗</a></span></p> : <p>
+          {release.manifest.progress_pilot?.representation_file ? <p>Explore where people lived and what we can measure about their lives. <span className="atlas-entry-links"><a href={`?metric=${release.manifest.pillar_index?.root ?? "condition:progress_pilot"}&year=2023&release=${release.manifest.release_id}`}>{release.manifest.pillar_index ? "Three-pillar Human Progress Index" : "Human Progress pilot"} ↗</a><a href={`?metric=condition:progress_pilot&year=-4999&release=${release.manifest.release_id}#index-breakdown`}>Historical case studies ↗</a></span></p> : <p>
             Explore population through deep time, changing political maps, economic conditions, health,
             voting eligibility and religion policy. Source evidence and Atlas estimates stay visibly distinct.
           </p>}
         </section>
 
+          {node && <PillarExplorer manifest={release.manifest} node={node} year={year} from={from} view={pillar} selected={selectedEvidenceId} navigate={navigate}
+            setFrom={v=>{pushViewHistory(); setCompareFrom(v);}}
+            setRegion={v=>{pushViewHistory();setRegion(v);setSelectedEvidenceId(null);}}/>}
         <section className="atlas-stage" aria-label="Interactive atlas">
           <div className="stage-toolbar">
             <div className="metric-picker" aria-label="Metric">
               <label><span className="control-label">Measure</span>
                 <select aria-label="Measure" value={metric.id} onChange={(event) => {
-                  pushViewHistory(); setPlaying(false); setSelectedEvidenceId(null); setMetricId(event.target.value as MvpMetricId);
+                  navigate(event.target.value as MvpMetricId);
                 }}>
                   <optgroup label="Core Atlas signals">{release.manifest.metrics.filter(c => !c.id.startsWith('condition:')).map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</optgroup>
                   {Object.entries({index:'Human Progress',health:'Health and nutrition',economics:'Food and resources',rights:'Rights and institutions',basic_services:'Basic services',population:'Population context',conflict:'Conflict',religious_context:'Religious context'}).map(([domain,label]) => <optgroup key={domain} label={`${label} · source evidence`}>{(release.manifest.condition_evidence ?? []).filter(c => c.domain === domain).map(c => <option key={c.metric_id} value={c.metric_id}>{c.label}</option>)}</optgroup>)}
                 </select>
               </label>
-              <small>{formatAstronomicalYear(metric.available_years[0])}–{formatAstronomicalYear(metric.available_years.at(-1) ?? metric.available_years[0])} · source coverage varies by place</small>
+              <small>{historicBranch ? "Historical source evidence · " : ""}{node ? "Territorial scores " : ""}{formatAstronomicalYear(metric.available_years[0])}–{formatAstronomicalYear(metric.available_years.at(-1) ?? metric.available_years[0])} · source coverage varies by place</small>
             </div>
             <div className="context-controls">
               <button
@@ -637,10 +685,10 @@ export function AtlasPage() {
               geometry={release.geometry}
               metricId={metric.id}
               metricLabel={metric.label}
-              metricDomain={metric.display_scale.fixed_domain}
+              metricDomain={presentation.display_scale.fixed_domain}
               year={year}
-              valueByCode={valueByCode}
-              valueLabelByCode={valueLabelByCode}
+              valueByCode={mapValues}
+              valueLabelByCode={mapLabels}
               loading={!currentDataset || (modernPilotYear && !projection && !progress.error)}
               historicalSnapshot={historicalSnapshot}
               historicalLoading={historicalLoading}
@@ -653,10 +701,10 @@ export function AtlasPage() {
               populationSurfaceLabel={populationSurfaceName(surfaceSourceId)}
               selectedSurfaceCell={selectedSurfaceCell}
               onSurfaceSelect={(cell) => setSelectedSurfaceCell(cell)}
-              caption={populationSurface ? populationSurface.interpolation ? 'Atlas interpolation between HYDE model snapshots' : 'Source-native modeled population grid' : deepTimePopulation ? 'Global population estimate only' : modernPilotYear ? `Territory scores · ${scenarioLabels[scenario]}` : view.mapCaption}
-              caution={populationSurface ? 'Columns mark 1° bins; no population is assigned to political borders.' : deepTimePopulation ? 'No historical population is assigned to these polities.' : modernPilotYear ? 'Color shows the selected score on a fixed 0–100 scale. Gray indicates incomplete evidence.' : view.mapCaution}
+              caption={populationSurface ? populationSurface.interpolation ? 'Atlas interpolation between HYDE model snapshots' : 'Source-native modeled population grid' : deepTimePopulation ? 'Global population estimate only' : modernPilotYear ? `Territory scores · ${scenarioLabels[scenario]}` : historicBranch ? 'Historical evidence · study or polity location' : node ? (from === null ? 'Territorial index level' : 'Territorial change · '+from+' → '+year) : view.mapCaption}
+              caution={populationSurface ? 'Columns mark 1° bins; no population is assigned to political borders.' : deepTimePopulation ? 'No historical population is assigned to these polities.' : modernPilotYear ? 'Color shows the selected score on a fixed 0–100 scale. Gray indicates incomplete evidence.' : node ? historicBranch ? 'Each marker retains the date and scope of the original evidence.' : 'Gray territories have incomplete or unmatched evidence.' : view.mapCaution}
               selectedCode={selectedRow?.displayCode ?? selectedCode}
-              onSelect={(code) => select(rows.find((row) => (row.displayCode ?? row.entity.code) === code)?.entity.code ?? code)}
+              onSelect={(code) => mappedPillar ? setSelectedEvidenceId(mappedPillar.get(code)?.id ?? null) : select(rows.find((row) => (row.displayCode ?? row.entity.code) === code)?.entity.code ?? code)}
               onHistoricalSelect={selectHistorical}
               onCitySelect={selectCity}
               camera={camera}
@@ -664,7 +712,7 @@ export function AtlasPage() {
               onCameraChange={(nextCamera) => setCamera(normalizeAtlasMapCamera(nextCamera))}
             />
           </Suspense>
-          {historicalPilot ? <div className="legend" aria-label="Historical evidence locations"><div className="legend-heading">Historical evidence</div><div className="legend-unknown"><i className="coverage-marker"/> Dated reference location · select to inspect</div></div> : <Legend metric={metric} hasBounds={conditionPoints.some(point => point.boundsOnly)} unavailable={deepTimePopulation} surface={populationSurface !== null} />}
+          {historicBranch ? <div className="legend" aria-label="Historical evidence by pillar"><div className="legend-heading">Historical evidence by pillar</div><div className="pillar-key"><span>Rights</span><span>Material conditions</span><span>Quality of life</span></div><small>Rings share a location · gray means unresolved</small></div> : historicalPilot ? <div className="legend" aria-label="Historical evidence locations"><div className="legend-heading">Historical evidence</div><div className="legend-unknown"><i className="coverage-marker"/> Dated reference location · select to inspect</div></div> : <Legend metric={presentation} hasBounds={conditionPoints.some(point => point.boundsOnly)} unavailable={deepTimePopulation} surface={populationSurface !== null} />}
 
           <div className="date-display" aria-label={`Requested date ${formatAstronomicalYear(year)}`}>
             <span>Requested date</span>
@@ -872,7 +920,7 @@ export function AtlasPage() {
             <span className="eyebrow">What this view means</span>
             <h2 id="method-title">{populationSurface
               ? `${populationSurfaceName(surfaceSourceId)} ${formatAstronomicalYear(year)} ${populationSurface.interpolation ? 'interpolated' : 'modeled'} population is displayed in one-degree bins.`
-              : projection?.definition ?? metric.safe_summary}</h2>
+              : pillar?.dataset.definition ?? projection?.definition ?? metric.safe_summary}</h2>
           </div>
           <p>
             {populationSurface
@@ -890,7 +938,7 @@ export function AtlasPage() {
           </p>
           <div className="method-actions">
             <a className="primary-action" href={download} download>
-              Download {yearFiles && !yearFiles[String(year)] ? 'grid coverage audit' : surfaceReference ? 'selected grid bins' : deepTimePopulation ? 'historical world estimates' : modernPilotYear ? 'published equal-weight series' : 'source series'} · {download.endsWith('.json') ? 'JSON' : /\.(gz|gzip)$/.test(download) ? 'CSV.gz' : 'CSV'}
+              Download {yearFiles && !yearFiles[String(year)] ? 'grid coverage audit' : surfaceReference ? 'selected grid bins' : deepTimePopulation ? 'historical world estimates' : node ? 'published levels and evidence' : modernPilotYear ? 'published equal-weight series' : 'source series'} · {download.endsWith('.json') ? 'JSON' : /\.(gz|gzip)$/.test(download) ? 'CSV.gz' : 'CSV'}
             </a>
             {metric.estimates_file ? <a className="secondary-link" href={artifactUrl(metric.estimates_file)} download>
               Download all Atlas estimates and endpoint lineage · JSON
