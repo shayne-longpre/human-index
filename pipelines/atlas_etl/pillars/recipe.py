@@ -8,7 +8,7 @@ BRANCHES = {
     ROOT: ("Human Progress", ["rights", "material", "quality"]),
     "rights": ("Human rights & governance", ["torture", "press", "conscience"]),
     "material": (
-        "Material living standards & infrastructure",
+        "Economics & Material Resources",
         ["gdp", "water", "electricity"],
     ),
     "quality": ("Quality of life", ["health", "safety"]),
@@ -60,12 +60,18 @@ def metric(key):
     return f"condition:index_{key}"
 
 
-def nodes():
+def label(key, legacy=False):
+    if legacy and key == "material":
+        return "Material living standards & infrastructure"
+    return BRANCHES[key][0] if key in BRANCHES else MEASURES[key][0]
+
+
+def nodes(legacy=False):
     for key in [*BRANCHES, *MEASURES]:
         children = BRANCHES[key][1] if key in BRANCHES else []
         node = {
             "metric_id": metric(key),
-            "label": BRANCHES[key][0] if children else MEASURES[key][0],
+            "label": label(key, legacy),
             "children": [metric(k) for k in children],
             "historical_metrics": [
                 "condition:" + slug for slug in HISTORICAL.get(key, [])

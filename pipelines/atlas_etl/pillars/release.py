@@ -13,10 +13,11 @@ from ..conditions import equinox
 from ..conditions.common import dataset, finish, observation
 from ..core import artifact_record, write_json
 from ..progress.model import MEASURES
-from . import historical, recipe
+from . import historical, recipe, taxonomy
 
 PARENT = Path("apps/web/public/atlas/releases/atlas-mvp-2026-11-28-r22")
-RID = "atlas-mvp-2026-11-29-r23"
+RID = "atlas-mvp-2026-11-29-r24"
+LEGACY_RID = "atlas-mvp-2026-11-29-r23"
 MAPPING = {
     "equinox_hereditary": ["group_legal_status"],
     "equinox_lawyers": ["formal_justice_institutions"],
@@ -30,22 +31,18 @@ MAPPING = {
 }
 
 
-def score_layers(manifest, read, out):
+def score_layers(manifest, read, out, panel, legacy):
     panel_file = manifest["progress_pilot"]["data_file"]
-    panel = json.loads(gzip.decompress((PARENT / panel_file).read_bytes()))
     base, _ = read("progress_pilot")
     source = base["sources"][0]
     if source["artifact"] != manifest["artifacts"][panel_file]:
         raise ValueError("Pilot panel identity mismatch")
-    for key, node in recipe.nodes():
+    for key, node in recipe.nodes(legacy):
         children = recipe.BRANCHES.get(key, ("", []))[1]
         definition = (
             (
                 "Arithmetic mean of "
-                + ", ".join(
-                    (recipe.BRANCHES[c][0] if c in recipe.BRANCHES else MEASURES[c][0])
-                    for c in children
-                )
+                + ", ".join(recipe.label(c, legacy) for c in children)
                 + ". Each child retains equal weight. A point requires complete inputs."
             )
             if children
@@ -130,13 +127,13 @@ def score_layers(manifest, read, out):
         yield ref
 
 
-def group_hierarchy(tree, refs):
+def group_hierarchy(tree, refs, legacy):
     old = {d["id"]: d for d in tree["domains"]}
     groups = [
         ("rights", "Human rights & governance", ["rights"]),
         (
             "material",
-            "Material living standards & infrastructure",
+            recipe.label("material", legacy),
             ["economics", "basic_services"],
         ),
         ("quality", "Quality of life", ["health", "conflict"]),
@@ -195,7 +192,7 @@ def group_hierarchy(tree, refs):
                 prod["metric_ids"].append(ref["metric_id"])
 
 
-def publish(target):
+def publish(target, legacy=False):
     if target.exists():
         raise FileExistsError(target)
     manifest = json.loads((PARENT / "manifest.json").read_text())
@@ -225,7 +222,6 @@ def publish(target):
             ][r["data_file"]]["sha256"]
 
         def register(r):
-            r["metric_id"].split(":")[1]
             for field in ("data_file", "download_file"):
                 name = Path(r[field]).name
                 shutil.copyfile(out / name, new / name)
@@ -329,9 +325,14 @@ def publish(target):
                 ["irrigation", "food storage"],
             )
         )
-        for ref in score_layers(manifest, read, out):
+        panel = json.loads(
+            gzip.decompress(
+                (PARENT / manifest["progress_pilot"]["data_file"]).read_bytes()
+            )
+        )
+        for ref in score_layers(manifest, read, out, panel, legacy):
             register(ref)
-        group_hierarchy(manifest["research_hierarchy"], refs)
+        group_hierarchy(manifest["research_hierarchy"], refs, legacy)
         bce = {}
         for mid, r in refs.items():
             if r["coverage"]["start_year"] > 0 or r.get("year_files"):
@@ -357,9 +358,15 @@ def publish(target):
         manifest["pillar_index"] = {
             "version": recipe.VERSION,
             "root": recipe.metric(recipe.ROOT),
-            "nodes": [n for _, n in recipe.nodes()],
+            "nodes": [n for _, n in recipe.nodes(legacy)],
             "bce": bce,
         }
+        if not legacy:
+            index = manifest["pillar_index"]
+            index["nodes"] = taxonomy.describe(
+                list(recipe.nodes()), panel["files"], refs.values()
+            )
+            index["display_bands"] = taxonomy.BANDS
         write_json(
             new / "hierarchy.json",
             {
@@ -388,7 +395,9 @@ def publish(target):
                 "output_artifacts": added,
             }
         )
-        manifest.update(release_id=RID, published_on="2026-11-29")
+        manifest.update(
+            release_id=LEGACY_RID if legacy else RID, published_on="2026-11-29"
+        )
         validate_release_manifest(
             manifest,
             {k for t in manifest["transformations"] for k in t["input_artifact_ids"]},
@@ -399,5 +408,8 @@ def publish(target):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=PARENT.parent / RID)
-    publish(parser.parse_args().output)
+    parser.add_argument("--edition", choices=("r23", "r24"), default="r24")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    legacy = args.edition == "r23"
+    publish(args.output or PARENT.parent / (LEGACY_RID if legacy else RID), legacy)

@@ -1,4 +1,4 @@
-# Human Progress in Atlas, release r23
+# Human Progress in Atlas, release r24
 
 Select **Three-pillar Human Progress Index** in Atlas. Choose a pillar or component to color the map at that level. A territory selection carries through the drilldown. **Change** compares the requested year with an earlier year on the same support. **Download this exact view** includes the values behind that map. The series download contains published levels and contextual evidence across dates.
 
@@ -7,12 +7,18 @@ Select **Three-pillar Human Progress Index** in Atlas. Choose a pillar or compon
 | Pillar | Inputs | Weight in the composite |
 | --- | --- | --- |
 | Human rights & governance | V-Dem freedom from torture, media censorship effort and religious freedom | ⅓ in total, ⅑ per measure |
-| Material living standards & infrastructure | WDI GDP per person at constant 2021 PPP, basic drinking-water access and electricity access | ⅓ in total, ⅑ per measure |
+| Economics & Material Resources | WDI GDP per person at constant 2021 PPP, basic drinking-water access and electricity access | ⅓ in total, ⅑ per measure |
 | Quality of life | Health combines WDI life expectancy and JME under-five stunting. Physical safety uses UCDP recorded organized-violence deaths per 100,000 WDI residents. | ⅙ for safety, ¹⁄₁₂ each for life expectancy and stunting |
 
 The baseline compares conditions surrounding residents. Equal weighting of the three pillars is an explicit value judgment. Each branch divides its weight equally among its children. GDP uses logarithmic anchors of 100 and 75,000 international dollars. Violence uses log(1 + rate) between 100 and zero deaths per 100,000. Life expectancy spans 20 to 85 years, stunting 60% to zero, and water and electricity zero to 100%. V-Dem uses its source-authored ordinal coding from 0 to 4, with evenly spaced steps in this calculation. All mappings are clipped to 0–100. The explicit component definition and underlying value are available in the drilldown. Population, borders, settlements and religious affiliation provide geographic, demographic and historical context.
 
 Each missing input retains its weight. Allowing its normalized score to range from 0 to 100 gives a range for incomplete evidence. A point requires every child at the selected level. Different population denominators remain visible at the leaves. The source pilot and its alternative four-domain weights remain available under their original metric ID. [Input definitions, geographical reconciliation and sensitivity](HUMAN_PROGRESS_PILOT.md)
+
+## Reading the Sources hierarchy
+
+Sources uses the same parent-child relationships and normalized values as the map. At the territory level, the three rights inputs each have five V-Dem categories. They map to 0, 25, 50, 75 and 100 points. Their arithmetic mean has 13 attainable values in steps of 8⅓ points. A resident-weighted regional mean can fall between them.
+
+For continuous signals and scores, the ledger uses four display bands. Low covers [0, 25), lower-middle [25, 50), upper-middle [50, 75), and high [75, 100]. A signal row expresses these cuts in its original units by inverting its published transformation. For stunting, for example, a prevalence of 15% maps to 75 points and enters the high *index* band. Nonlinear raw cutoffs are rounded for reading. The underlying score and map use full precision. These labels describe position between the chosen anchors. Clinical and historical source categories retain their original definitions in the evidence details.
 
 ## Reading change
 
@@ -29,4 +35,4 @@ Before 2012 the overview also presents dated CE evidence, including historic sub
 - **Survival and nutrition.** A BCE life-table reconstruction enters a band if its point estimate or its entire reported range lies inside that band. The original value, range, demographic assumptions and study period remain inspectable. The Natufian study reconstructs 24.6 years at birth for a southern Levant sample spanning 10,500–8,300 BCE. This supports the 20–under-30 band at that place and period. Oral-health, dietary-isotope and stature records retain their own study units. None supplies an under-five stunting percentage by itself.
 - **Coverage.** The Sources checkbox filters measures with counted BCE condition records. Its counts describe records beginning in BCE, including source and Atlas inferences. Several records can describe the same people or period, and one product can serve multiple research questions. Missing records, disputed codes, documented absence and inapplicability remain distinct.
 
-The release builder verifies the entire parent manifest, reads the pinned Equinox workbook and factual annotations, and publishes a new directory. Unchanged files refer to the immutable r22 directory in the checkout. The normal production build materializes and hashes the referenced bytes. Reproduce from the repository root with the acquired workbook and source lock using `.venv/bin/python -m pipelines.atlas_etl.pillars.release --output apps/web/public/atlas/releases/rebuilt-r23`. Compare the generated manifest with the published r23 manifest.
+The release builder verifies the entire parent manifest, reads the pinned Equinox workbook and factual annotations, and publishes a new directory. Unchanged files refer to the immutable r22 directory in the checkout. The normal production build materializes and hashes the referenced bytes. Reproduce from the repository root with the acquired workbook and source lock using `.venv/bin/python -m pipelines.atlas_etl.pillars.release --output apps/web/public/atlas/releases/rebuilt-r24`. Compare the generated manifest with the published r24 manifest. Use `--edition r23` to reproduce the previous edition.

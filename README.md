@@ -11,7 +11,7 @@ summary. Sources, uncertainty, and missing evidence remain visible.
 
 ## Current release
 
-R23 maps **Human rights & governance**, **Material living standards & infrastructure**, and **Quality of life**. Drill from the composite to nine measures, compare territorial levels across 2012–2023, and inspect dated BCE evidence and its assumptions on the same map. The Sources table shows the scored inputs and the broader evidence programme. [Three-pillar methods](docs/THREE_PILLAR_INDEX.md)
+R24 maps **Human rights & governance**, **Economics & Material Resources**, and **Quality of life**. Drill from the composite to nine measures, compare territorial levels across 2012–2023, and inspect dated BCE evidence and its assumptions on the same map. The Sources table follows each index branch to its individual signals and sources, with the aggregation rule and scale visible at every level. [Three-pillar methods](docs/THREE_PILLAR_INDEX.md)
 
 The earlier four-domain pilot and its 6,658 historical population records remain available under **Historical case studies**. [Population coverage](docs/HISTORICAL_POPULATION_COVERAGE.md) · [Four-domain pilot](docs/HUMAN_PROGRESS_PILOT.md)
 

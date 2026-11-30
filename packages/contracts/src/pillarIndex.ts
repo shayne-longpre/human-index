@@ -2,16 +2,34 @@ import type { ConditionDataset, ConditionObservation } from './conditions';
 import type { AtlasReleaseManifest } from './release';
 
 type Metric = ConditionDataset['metric_id'];
+export type PillarTaxonomy =
+  | { kind: 'mean'; concept: string }
+  | {
+      kind: 'signal';
+      unit: string;
+      zero: number;
+      hundred: number;
+      transform: 'linear' | 'log' | 'log1p';
+      inputs: { label: string; file: string }[];
+      categories?: Record<string, string>;
+    };
+export interface ScoreBand {
+  lower: number;
+  label: string;
+}
+
 export interface PillarNode {
   metric_id: Metric;
   label: string;
   children: Metric[];
   historical_metrics: Metric[];
   indicator_id?: string;
+  taxonomy?: PillarTaxonomy;
 }
 export interface PillarIndex {
   version: string;
   root: Metric;
+  display_bands?: ScoreBand[];
   nodes: PillarNode[];
   bce: Record<
     string,
@@ -36,43 +54,55 @@ export function validatePillarIndex(manifest: AtlasReleaseManifest) {
   const seen = new Set<Metric>();
   function visit(id: Metric) {
     const node = nodes.get(id);
-    if (
-      !node ||
-      seen.has(id) ||
-      !metrics.has(id) ||
-      node.historical_metrics.some((m) => !metrics.has(m))
-    ) {
+    if (!node || seen.has(id) || !metrics.has(id) || node.historical_metrics.some((m) => !metrics.has(m))) {
       throw new Error('Invalid pillar hierarchy or evidence reference');
     }
-    if (
-      node.children.length === 0 &&
-      (!node.indicator_id || !indicators.has(node.indicator_id))
-    )
-      throw new Error(
-        'A scored component needs a registered research indicator',
-      );
+    if (node.children.length === 0 && (!node.indicator_id || !indicators.has(node.indicator_id)))
+      throw new Error('A scored component needs a registered research indicator');
+    if (tree?.display_bands) {
+      const t = node.taxonomy;
+      if (!t || (node.children.length > 0 ? t.kind !== 'mean' : t.kind !== 'signal'))
+        throw new Error('Missing score taxonomy for ' + id);
+      if (t.kind === 'mean' && !t.concept.trim()) throw new Error('Missing parent interpretation');
+      if (
+        t.kind === 'signal' &&
+        (!t.unit ||
+          !Number.isFinite(t.zero) ||
+          !Number.isFinite(t.hundred) ||
+          t.zero === t.hundred ||
+          !['linear', 'log', 'log1p'].includes(t.transform) ||
+          (t.transform === 'log' && Math.min(t.zero, t.hundred) <= 0) ||
+          (t.transform === 'log1p' && Math.min(t.zero, t.hundred) < 0) ||
+          (t.categories &&
+            (t.transform !== 'linear' ||
+              Object.entries(t.categories).length === 0 ||
+              Object.entries(t.categories).some(([k, v]) => !Number.isFinite(Number(k)) || !v))) ||
+          !t.inputs.length ||
+          t.inputs.some((input) => !input.label || !manifest.artifacts[input.file]))
+      )
+        throw new Error('Invalid signal anchors or input artifacts for ' + id);
+    }
     seen.add(id);
     node.children.forEach(visit);
   }
-  visit(tree.root);
   if (
-    !tree.version ||
-    seen.size !== tree.nodes.length ||
-    nodes.get(tree.root)?.children.length !== 3
+    tree.display_bands &&
+    (tree.display_bands[0]?.lower !== 0 ||
+      tree.display_bands.some(
+        (b, i, a) =>
+          !b.label || !Number.isFinite(b.lower) || b.lower >= 100 || (i > 0 && b.lower <= a[i - 1].lower),
+      ))
   )
+    throw new Error('Invalid index display bands');
+  visit(tree.root);
+  if (!tree.version || seen.size !== tree.nodes.length || nodes.get(tree.root)?.children.length !== 3)
     throw new Error('Incomplete three-pillar hierarchy');
 }
 
-export function comparisonYear(
-  years: number[],
-  year: number,
-  requested: number | null,
-): number | null {
+export function comparisonYear(years: number[], year: number, requested: number | null): number | null {
   const earlier = years.filter((y) => y < year);
   if (!years.includes(year) || !earlier.length) return null;
-  return requested !== null && earlier.includes(requested)
-    ? requested
-    : earlier.at(-1)!;
+  return requested !== null && earlier.includes(requested) ? requested : earlier.at(-1)!;
 }
 
 export function pairedChange(
@@ -85,27 +115,14 @@ export function pairedChange(
   const before = start?.value ?? null;
   const after = end.value;
   const delta = before !== null && after !== null ? after - before : null;
-  const [a, b] = (start?.attributes.missing_weight_bounds as number[]) ?? [
-    0, 100,
-  ];
+  const [a, b] = (start?.attributes.missing_weight_bounds as number[]) ?? [0, 100];
   const [c, d] = end.attributes.missing_weight_bounds as number[];
-  const children = (end.attributes.child_levels ?? {}) as Record<
-    string,
-    number | null
-  >;
-  const initial = (start?.attributes.child_levels ?? {}) as Record<
-    string,
-    number | null
-  >;
+  const children = (end.attributes.child_levels ?? {}) as Record<string, number | null>;
+  const initial = (start?.attributes.child_levels ?? {}) as Record<string, number | null>;
   const contributions = Object.fromEntries(
     Object.entries(children).map(([id, v]) => {
       const base = initial[id];
-      return [
-        id,
-        v == null || base == null
-          ? null
-          : (v - base) / Object.keys(children).length,
-      ];
+      return [id, v == null || base == null ? null : (v - base) / Object.keys(children).length];
     }),
   );
   return {
@@ -134,22 +151,16 @@ export function pairedChange(
 }
 
 export function validatePillarComparison(
-  data: NonNullable<
-    import('./viewBundle').AtlasViewBundle['condition_evidence']
-  >,
+  data: NonNullable<import('./viewBundle').AtlasViewBundle['condition_evidence']>,
   pinned: URLSearchParams,
   year: number,
   available: number[],
 ) {
   const comparing = pinned.get('mode') === 'change';
   const changed = data.transform.id === 'same-territory-point-change';
-  if (comparing !== changed)
-    throw new Error('Pillar display mode differs from the exported values');
+  if (comparing !== changed) throw new Error('Pillar display mode differs from the exported values');
   const region = pinned.get('region') ?? '';
-  if (
-    region &&
-    data.observations.some((r) => String(r.attributes.region).trim() !== region)
-  )
+  if (region && data.observations.some((r) => String(r.attributes.region).trim() !== region))
     throw new Error('Exported territories differ from the selected region');
   if (!comparing) return;
   const from = Number(pinned.get('from'));

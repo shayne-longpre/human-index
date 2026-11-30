@@ -1,0 +1,27 @@
+{
+  "id": "athens-ig-i3-104",
+  "url": "https://www.atticinscriptions.com/inscription/IGI3/104",
+  "edition": "IG I³ 104 (OR 183A), decree prescript, lines 1–9. Attic Inscriptions Online, Stephen Lambert and P. J. Rhodes, updated 7 January 2024.",
+  "locator": "AIO_306::decree-prescript::lines-1-9",
+  "date_label": "archon year 409/408 BCE",
+  "start_year": -408,
+  "end_year_exclusive": -406,
+  "place": "Athens · Athenian Agora",
+  "point": [
+    23.723,
+    37.975
+  ],
+  "statement": "The Council and the People authorized the republication of a homicide law. This act documents an assembly sharing decision-making power over a public decree.",
+  "method": "The date belongs to the republication decree. The two Gregorian year labels locate one archon year. The stele does not identify attendance, the eligible share of residents, or how power operated in intervening years.",
+  "placement": "Approximate Agora reference point from the edition's original-location field (Royal Stoa).",
+  "terms": "Atlas factual annotation and bibliographic reference. The edition's translation and images stay with the publisher.",
+  "slug": "assembly_decree",
+  "observation": "decree:IG-I3-104",
+  "support": "athenian-agora",
+  "registry_id": "attic_inscriptions",
+  "publisher": "Attic Inscriptions Online",
+  "label": "Assembly decision-making · Athens",
+  "unit": "documented power",
+  "category": "Assembly shares a documented decision",
+  "basis": "period_summary"
+}

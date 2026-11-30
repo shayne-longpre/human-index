@@ -1,25 +1,10 @@
 # One Sources ledger
 
-Sources now renders one table, not separate completion, taxonomy and source
-catalog tables. Its tree is:
+R24 uses one expandable table. Its first branch follows **Human Progress → pillar → component → individual signal**. It reads the ordered children from the published `pillar_index`, the same recipe used for the Atlas drilldown. Every parent explains the concept being measured, the child weights and the attainable scale. Each scored signal exposes its exact input files, units, source categories or continuous bands, and normalization anchors. The open-ended raw bands include values clipped at the score anchors.
 
-**Data vertical → research area → measure → source product.**
+Expanding a signal reveals its wider source products, acquisition and release state, historical categories and dated coverage. The supporting evidence and research roadmap branch contains the other 66 research measures, grouped by domain and area. Each of the 75 measures appears once. Search and the BCE and remaining-work filters select branches without changing the published weights.
 
-R23 groups the three scored pillars and a fourth branch for map and population context. Pillar links open their maps. The nine scored components show their effective weights. The BCE filter opens measures with counted historical condition evidence.
-The second groups related research questions. Measures show progress and
-actual source coverage. Expanding a measure reveals its units or categorical
-vocabulary, Atlas display boundaries, synthesis policy, gaps, source-specific
-roles, original data links, acquisition and release status. Search opens the
-matching path. All expanded source rows remain in the same table.
-
-The current research and score trees ship together in r23’s `pillars/hierarchy.json`. The builder retains every r22 research measure under a single primary parent. `data/registry/research-hierarchy-v3.json` supplies the earlier reviewable plan.
-`conditions/closure_hierarchy.py` extends v2 with reviewed r20 products and
-specific unresolved issues. `conditions/hierarchy.py` originally built v2 from the prior hierarchy,
-explicit concept aliases, prior roadmap, reviewed product bindings and new
-condition catalog. The release contains that exact tree. Earlier release pins
-with a v2/v3 tree use their own pinned plan; older releases use the current
-fallback tree but calculate availability against their pinned manifest. No
-later evidence is silently added to an old release.
+R24 publishes the node metadata and display bands in `pillars/hierarchy.json` and in the release manifest. The writer reads thresholds from the numerical recipe, the exact input paths from the release panel and the ordinal labels from those input products. Older release links open their own ledger and provide a link to the current hierarchy. [Score scales and historical interpretation](THREE_PILLAR_INDEX.md)
 
 ## Progress means a product, not a publisher
 
@@ -59,7 +44,6 @@ is separate from realized rights. Skeletal growth/diet proxies are separate
 from malnutrition prevalence. Religious affiliation and population are context,
 not higher-is-better values.
 
-No domain index is calculated. A later index needs a versioned normalization,
-direction, input scope, weights, applicability and missingness thresholds,
-plus sensitivity and uncertainty reporting. The hierarchy alone cannot define
-weights or license filling unsupported cells.
+The three scored pillars use the normalization, fixed weights and missing-input
+rules in the release recipe. Supporting research groups describe relationships
+among measures and carry no aggregate score.

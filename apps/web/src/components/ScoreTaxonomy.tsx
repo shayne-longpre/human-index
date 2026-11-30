@@ -1,0 +1,78 @@
+import type { ScoreBand } from '@atlas/contracts';
+import { artifactUrl } from '../data';
+import { bandLabel, rawBand, points, type IndexEntry } from '../indexLedger';
+
+export function ScoreScale({ entry, bands }: { entry: IndexEntry; bands: ScoreBand[] }) {
+  const t = entry.node.taxonomy!;
+  if (t.kind === 'signal' && t.categories)
+    return (
+      <div className="score-scale">
+        <strong>Ordinal · {Object.keys(t.categories).length} source categories</strong>
+        <ul>
+          {Object.entries(t.categories).map(([code, label]) => (
+            <li key={code}>
+              <b>{code}</b> {label}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  if (entry.levels)
+    return (
+      <div className="score-scale">
+        <strong>Discrete · {entry.levels.length} territorial levels</strong>
+        <small>{entry.levels.map(points).join(' · ')} points. Regional means can fall between levels.</small>
+      </div>
+    );
+  if (t.kind === 'signal')
+    return (
+      <div className="score-scale">
+        <strong>Continuous · {t.unit}</strong>
+        <ul>
+          {bands.map((b, i) => (
+            <li key={b.lower}>
+              {b.label} · {rawBand(t, bands, i)}
+            </li>
+          ))}
+        </ul>
+        {t.transform !== 'linear' && <small>Raw thresholds rounded for display.</small>}
+      </div>
+    );
+  return (
+    <div className="score-scale">
+      <strong>Continuous · 0–100 points</strong>
+      <div className="score-bands">
+        {bands.map((b, i) => (
+          <span key={b.lower}>{bandLabel(bands, i)}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ScoredInput({ entry }: { entry: IndexEntry }) {
+  const t = entry.node.taxonomy!;
+  if (t.kind !== 'signal') return null;
+  const mapping = t.categories
+    ? Object.keys(t.categories)
+        .map((c) => c + ' → ' + points((100 * (Number(c) - t.zero)) / (t.hundred - t.zero)))
+        .join(' · ')
+    : points(t.zero) + ' → 0 points · ' + points(t.hundred) + ' → 100 points';
+  return (
+    <div className="scored-input">
+      {t.inputs.map((i) => (
+        <a key={i.file} href={artifactUrl(i.file)} download>
+          {i.label} ↓
+        </a>
+      ))}
+      <small>
+        {t.unit} ·{' '}
+        {t.transform === 'log' ? 'logarithmic' : t.transform === 'log1p' ? 'log(1 + rate)' : 'linear'}
+      </small>
+      <small>
+        {t.categories ? 'Source code → points · ' : ''}
+        {mapping}
+      </small>
+    </div>
+  );
+}
