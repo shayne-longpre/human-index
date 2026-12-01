@@ -352,8 +352,8 @@ export function MapView({
     if (markers.length) layers.push(new ScatterplotLayer<EvidencePoint>({
       id: `condition-evidence-${year}`, data: markers, pickable: true, autoHighlight: true,
       getPosition: p => p.point, getRadius: p => p.radius ?? (markers.length < 25 ? 7 : 5), radiusUnits: 'pixels', stroked: true,
-      getFillColor: p => p.color ?? metricColor(metricId, p.value, metricDomain), getLineColor: [231, 221, 192, 240],
-      getLineWidth: 1, lineWidthUnits: 'pixels', onClick: ({ object }) => { if (object) onEvidenceSelect?.(object.id); },
+      getFillColor: p => p.color ?? metricColor(metricId, p.value, metricDomain), getLineColor: p => p.inferredPoverty ? [255, 187, 66, 255] : [231, 221, 192, 240],
+      getLineWidth: p => p.inferredPoverty ? 3 : 1, lineWidthUnits: 'pixels', onClick: ({ object }) => { if (object) onEvidenceSelect?.(object.id); },
     }));
     overlay.setProps({
       layers,

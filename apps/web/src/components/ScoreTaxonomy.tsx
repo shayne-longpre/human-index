@@ -7,6 +7,18 @@ export function ScoreScale({ entry, bands }: { entry: IndexEntry; bands: ScoreBa
   return (
     <>
       <Scale entry={entry} bands={bands} />
+      {coverage?.latest_year !== undefined && (
+        <small>
+          <strong>{coverage.latest_year}</strong> · {coverage.latest_survey} survey-based ·{' '}
+          {coverage.latest_interpolated} interpolated
+        </small>
+      )}
+      {coverage?.survey !== undefined && (
+        <small>
+          All scored years, poverty depth · {coverage.survey.toLocaleString()} survey-based ·{' '}
+          {coverage.interpolated!.toLocaleString()} with Atlas interpolation
+        </small>
+      )}
       {coverage && (
         <small>
           {coverage.known.toLocaleString()} / {coverage.total.toLocaleString()} territory-years scored ·{' '}

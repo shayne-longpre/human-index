@@ -26,7 +26,16 @@ export interface PillarNode {
   historical_metrics: Metric[];
   indicator_id?: string;
   taxonomy?: PillarTaxonomy;
-  score_coverage?: { known: number; total: number; fixed_cohort: number };
+  score_coverage?: {
+    known: number;
+    total: number;
+    fixed_cohort: number;
+    survey?: number;
+    interpolated?: number;
+    latest_year?: number;
+    latest_survey?: number;
+    latest_interpolated?: number;
+  };
 }
 export interface PillarIndex {
   version: string;
@@ -66,6 +75,8 @@ export function validatePillarIndex(manifest: AtlasReleaseManifest) {
       if (
         coverage &&
         (!Object.values(coverage).every((v) => Number.isInteger(v) && v >= 0) ||
+          ((coverage.survey !== undefined || coverage.interpolated !== undefined) &&
+            (coverage.survey ?? NaN) + (coverage.interpolated ?? NaN) !== coverage.known) ||
           coverage.known > coverage.total ||
           coverage.fixed_cohort > coverage.known)
       )
@@ -161,6 +172,13 @@ export function pairedChange(
       from_year: from,
       from_value: before,
       to_value: after,
+      ...(start?.attributes.poverty_method
+        ? {
+            from_poverty_method: start.attributes.poverty_method,
+            from_poverty_years: start.attributes.poverty_years,
+            from_poverty_wdi_match: start.attributes.poverty_wdi_match,
+          }
+        : {}),
       ...(earlierBasis !== undefined ? { from_poverty_basis: earlierBasis } : {}),
       ...(surveyBreak
         ? { comparison_issue: 'PIP survey welfare types or comparability spells differ or are unspecified.' }
@@ -193,6 +211,8 @@ export function validatePillarComparison(
   const region = pinned.get('region') ?? '';
   if (region && data.observations.some((r) => String(r.attributes.region).trim() !== region))
     throw new Error('Exported territories differ from the selected region');
+  if (pinned.get('estimates') === '0' && data.observations.some(usesInterpolatedPoverty))
+    throw new Error('Survey-only view contains interpolated poverty evidence');
   if (!comparing) return;
   const from = Number(pinned.get('from'));
   if (
@@ -230,4 +250,42 @@ export function validatePillarComparison(
     )
       throw new Error('Exported change lacks matching endpoint evidence');
   }
+}
+
+export function usesInterpolatedPoverty(row: ConditionObservation) {
+  return (
+    row.attributes.poverty_method === 'interpolated' || row.attributes.from_poverty_method === 'interpolated'
+  );
+}
+
+/** Keep every territorial denominator and the other observed children when an estimate is disabled. */
+export function surveyOnlyLevel(row: ConditionObservation): ConditionObservation {
+  if (row.attributes.survey_only_cohort === undefined) return row;
+  const attributes = { ...row.attributes, fixed_cohort: row.attributes.survey_only_cohort };
+  if (row.attributes.poverty_method !== 'interpolated') return { ...row, attributes };
+  const masked: Record<string, unknown> = { ...attributes };
+  for (const k of ['poverty_method', 'poverty_years', 'poverty_basis', 'source_measure']) delete masked[k];
+  if (typeof masked.poverty_child === 'string') {
+    masked.child_levels = {
+      ...(masked.child_levels as Record<string, number | null>),
+      [masked.poverty_child]: null,
+    };
+  }
+  masked.missing_weight_bounds = masked.survey_only_bounds;
+  masked.missing_inputs = [...(masked.missing_inputs as string[]), 'Poverty depth at $3 a day'];
+  masked.poverty_issue = 'No survey in this reporting year. Atlas interpolation is switched off.';
+  return {
+    ...row,
+    status: 'unknown',
+    value: null,
+    attributes: masked,
+    derivation: {
+      id: 'survey-only-poverty-view',
+      version: '1',
+      input_ids: [row.original_record_locator],
+      parameters: { ...row.derivation?.parameters, estimates: false },
+      rationale:
+        'Withhold the interpolated poverty input and retain the observed contributions and territorial denominator.',
+    },
+  };
 }

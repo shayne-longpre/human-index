@@ -1,5 +1,6 @@
 import { historicalPillarMarkers } from './pillarMarkers';
 import { PillarExplorer } from './components/PillarExplorer';
+import { povertyLabel } from './povertyEvidence';
 import { pillarView } from './pillarView';
 import { useCityPoints } from './useCityPoints';
 import { projectPilotScenario, scenarioLabels, useProgressView, type Scenario } from './progress';
@@ -301,8 +302,8 @@ export function AtlasPage() {
   const historicBranch = Boolean(node && metric && year < metric.available_years[0]);
   const from = node && metric && compareFrom !== null ? comparisonYear(metric.available_years,year,compareFrom) : null;
   const pillar = useMemo(() => node && metric && release && publishedCondition
-    ? pillarView(publishedCondition,publishedRows,year,from,region,metric.data_file,release.manifest.artifacts[metric.data_file].sha256,metric.available_years[0])
-    : null,[node,metric,release,publishedCondition,publishedRows,year,from,region]);
+    ? pillarView(publishedCondition,publishedRows,year,from,region,metric.data_file,release.manifest.artifacts[metric.data_file].sha256,metric.available_years[0],estimatesEnabled)
+    : null,[node,metric,release,publishedCondition,publishedRows,year,from,region,estimatesEnabled]);
   const conditionData = pillar?.dataset ?? projection ?? publishedCondition;
   const conditionRows = modernPilotYear ? projection?.observations ?? [] : pillar?.dataset.observations ?? publishedRows;
   // Keep the selected territorial support when the user scrubs time or changes mode.
@@ -349,7 +350,7 @@ export function AtlasPage() {
   },[pillar,release,metric,year]);
   const mapValues = useMemo(() => mappedPillar ? new Map([...mappedPillar].map(([code,r])=>[code,r.value])) : valueByCode,[mappedPillar,valueByCode]);
   const mapLabels = useMemo(() => mappedPillar ? new Map([...mappedPillar].map(([code,r])=>[code,
-    r.value === null ? 'Incomplete inputs' : r.value.toFixed(2)+' index points · '+(from === null ? year : from+' → '+year)])) : valueLabelByCode,[mappedPillar,from,year,valueLabelByCode]);
+    r.value === null ? 'Incomplete inputs' : r.value.toFixed(2)+' index points · '+(from === null ? year : from+' → '+year)+(povertyLabel(r) ? '\n'+povertyLabel(r) : '')])) : valueLabelByCode,[mappedPillar,from,year,valueLabelByCode]);
   const selectedRow = useMemo(
     () => rows.find((row) => row.entity.code === selectedCode) ?? null,
     [rows, selectedCode],
@@ -673,7 +674,7 @@ export function AtlasPage() {
               </button>
               <div className="release-badge">
                 <span className="release-dot" aria-hidden="true" />
-                Genuine source data
+                {pillar?.summary.poverty_inputs ? (pillar.summary.poverty_inputs.interpolated ? 'Poverty · surveys + estimates' : 'Poverty · survey years') : 'Genuine source data'}
               </div>
             </div>
           </div>
@@ -817,10 +818,10 @@ export function AtlasPage() {
             Political context uses the latest published snapshot within Cliopatria coverage.
           </p>
           <label className="estimate-toggle">
-            <input type="checkbox" checked={estimatesEnabled} onChange={(event) => { pushViewHistory(); setEstimatesEnabled(event.target.checked); }} />
+            <input id="atlas-estimates" type="checkbox" checked={estimatesEnabled} onChange={(event) => { pushViewHistory(); setEstimatesEnabled(event.target.checked); }} />
             Include bounded Atlas estimates between source dates
           </label>
-          <p className="scope-note">{(historicalPilot || metric.id === 'condition:clio_life_population' || metric.id === 'condition:life_band_inference') ? 'Disabling estimates hides records that use temporal interpolation for residents or a lifespan band. Study-period summaries retain their original dating.' : metric.interpolation_policy?.note ?? 'Poverty, inequality and institutional values remain source-only. HYDE count interpolation preserves totals and does not reconstruct intervening events.'}</p>
+          <p className="scope-note">{(historicalPilot || metric.id === 'condition:clio_life_population' || metric.id === 'condition:life_band_inference') ? 'Disabling estimates hides records that use temporal interpolation for residents or a lifespan band. Study-period summaries retain their original dating.' : node?.score_coverage?.survey !== undefined ? 'Disabling estimates requires survey-year poverty depth for each score and both dates of a change.' : metric.interpolation_policy?.note ?? 'Survey-based poverty and inequality series retain their source dates. HYDE count interpolation preserves totals and does not reconstruct intervening events.'}</p>
           <div className={metric.id === 'population_total' ? 'layer-date-grid layer-date-grid-four' : 'layer-date-grid'} aria-label="Effective evidence dates">
             <article className={supported || (historicalPilot && coverage.cases.length) ? 'layer-date-available' : 'layer-date-unavailable'}>
               <span>{historicalPilot ? 'Historical population evidence' : 'Selected measure'}</span>

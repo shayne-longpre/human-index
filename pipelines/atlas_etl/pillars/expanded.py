@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ..core import artifact_record
 from ..progress.pilot import HOLD
-from . import recipe, taxonomy
+from . import poverty, recipe, taxonomy
 
 PAIRS = {
     "justice": ["v2clacjstw_ord", "v2clacjstm_ord"],
@@ -103,8 +103,8 @@ PROVIDERS = {
 }
 
 
-def extend_panel(panel, refs, read, read_file, manifest):
-    """Augment the reviewed WB territory frame. All additional scores require an exact source year."""
+def extend_panel(panel, refs, read, read_file, manifest, wdi=None):
+    """Augment the reviewed WB territory frame. The edition selects its poverty evidence policy."""
     files, years = panel["files"], panel["years"]
     for entities in years.values():
         for entity in entities.values():
@@ -127,7 +127,7 @@ def extend_panel(panel, refs, read, read_file, manifest):
         )
 
     second_inputs = add_rights(panel, refs, read, read_file, manifest, add)
-    add_poverty(panel, read_file, manifest, add)
+    add_poverty(panel, read_file, manifest, add, wdi)
     files["schooling"] = refs["condition:schooling_years"]["data_file"]
     for r in read("schooling_years")[0]["observations"]:
         if r["status"] == "known":
@@ -194,24 +194,27 @@ def add_rights(panel, refs, read, read_file, manifest, add):
     return second_inputs
 
 
-def add_poverty(panel, read_file, manifest, add):
+def add_poverty(panel, read_file, manifest, add, wdi=None):
     files, years = panel["files"], panel["years"]
     files["poverty"] = next(
         d["data_file"]
         for d in manifest["economic_evidence"]["datasets"]
         if d["id"] == "pip-poverty-gap-2021-ppp"
     )
-    poverty = read_file(files["poverty"])
+    product = read_file(files["poverty"])
     lock = json.loads(Path("data/registry/pip-source-lock.json").read_bytes())
     path = Path(lock["path"])
-    if artifact_record(path)["sha256"] != poverty["source_artifact_sha256"]:
+    if artifact_record(path)["sha256"] != product["source_artifact_sha256"]:
         raise ValueError("PIP survey metadata checksum mismatch")
     with path.open(newline="") as stream:
         native = {i: r for i, r in enumerate(csv.DictReader(stream), 2)}
+    if wdi is not None:
+        panel["poverty_validation"] = poverty.apply(panel, add, native, product, wdi)
+        return
     surveys = defaultdict(list)
-    for s in poverty["source_supports"]:
+    for s in product["source_supports"]:
         surveys[s["country_code"], s["reporting_year"]].append(s["code"])
-    values = {r[0]: r for r in poverty["observations"]}
+    values = {r[0]: r for r in product["observations"]}
     for (code, year), ids in surveys.items():
         entity = years.get(str(year), {}).get(code)
         if entity is None:

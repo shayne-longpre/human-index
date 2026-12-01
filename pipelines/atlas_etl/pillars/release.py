@@ -6,16 +6,18 @@ import json
 import os
 import shutil
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 
 from ..catalog import validate_release_manifest
 from ..conditions import equinox
 from ..conditions.common import dataset, finish, observation
 from ..core import artifact_record, write_json
-from . import education, expanded, historical, recipe, taxonomy
+from . import education, expanded, historical, poverty, poverty_review, recipe, taxonomy
 
 PARENT = Path("apps/web/public/atlas/releases/atlas-mvp-2026-11-28-r22")
 RID = "atlas-mvp-2026-11-29-r25"
+POVERTY_RID = "atlas-mvp-2026-11-30-r26"
 PREVIOUS_RID = "atlas-mvp-2026-11-29-r24"
 LEGACY_RID = "atlas-mvp-2026-11-29-r23"
 MAPPING = {
@@ -38,7 +40,7 @@ def score_layers(manifest, read, out, panel, legacy, plan, panel_file, source, c
     for key, node in plan.nodes(legacy):
         children = plan.branches.get(key, ("", []))[1]
         leaves = recipe.leaves(key, plan.branches)
-        modern = plan == expanded.V2
+        modern = "poverty" in plan.measures
         if modern:
             cohort = {
                 code
@@ -67,7 +69,27 @@ def score_layers(manifest, read, out, panel, legacy, plan, panel_file, source, c
             definition += (
                 " Both sex-specific codes are required and contribute equally."
             )
-        if modern and key == "poverty":
+        poverty_node = "poverty_policy" in panel and "poverty" in leaves
+        if poverty_node:
+            survey_cohort = {
+                c
+                for c in cohort
+                if all(
+                    y[c]["raw"]["poverty"]["basis"] == "survey"
+                    for y in panel["years"].values()
+                )
+            }
+            latest = max(map(int, panel["years"]))
+            counts[key].update(
+                survey=0,
+                interpolated=0,
+                latest_year=latest,
+                latest_survey=0,
+                latest_interpolated=0,
+            )
+            if key == "poverty":
+                definition += " " + poverty.DEFINITION
+        elif modern and key == "poverty":
             definition += " Uses a single national survey in its reporting year. Competing surveys remain unresolved."
         data = dataset(
             "index_" + key,
@@ -141,6 +163,25 @@ def score_layers(manifest, read, out, panel, legacy, plan, panel_file, source, c
                             ]
                         elif entity.get("issues", {}).get("poverty"):
                             attributes["poverty_issue"] = entity["issues"]["poverty"]
+                if poverty_node:
+                    attributes["survey_only_cohort"] = code in survey_cohort
+                    if survey_input := raw.get("poverty"):
+                        basis = survey_input["basis"]
+                        attributes["poverty_method"] = basis
+                        if value is not None:
+                            counts[key][basis] += 1
+                            if int(year) == latest:
+                                counts[key]["latest_" + basis] += 1
+                        if basis == "interpolated":
+                            attributes["poverty_years"] = [
+                                r["year"] for r in survey_input["endpoints"]
+                            ]
+                            observed = {k: v for k, v in raw.items() if k != "poverty"}
+                            attributes["survey_only_bounds"] = list(
+                                recipe.summarize(key, observed, plan.branches)[1:]
+                            )
+                        elif "wdi_match" in survey_input:
+                            attributes["poverty_wdi_match"] = True
                 if "violence" in leaves and "violence" in raw:
                     input_ids.append(
                         "population.json::" + raw["violence"]["population_locator"]
@@ -238,8 +279,10 @@ def group_hierarchy(tree, refs, legacy):
                 prod["metric_ids"].append(ref["metric_id"])
 
 
-def publish(target, legacy=False, extended=False):
+def publish(target, legacy=False, extended=False, survey_bridges=False):
     plan = expanded.V2 if extended else recipe.ORIGINAL
+    if survey_bridges:
+        plan = replace(plan, version="resident-conditions-three-pillars-v3")
     if target.exists():
         raise FileExistsError(target)
     manifest = json.loads((PARENT / "manifest.json").read_text())
@@ -317,7 +360,11 @@ def publish(target, legacy=False, extended=False):
                     "taxonomy_ids": template["taxonomy_ids"]
                     if domain == "index"
                     else [family[domain]],
-                    "temporal_policy": "exact_only"
+                    "temporal_policy": "explicit_model"
+                    if survey_bridges
+                    and mid
+                    in {recipe.metric(k) for k in ("progress", "material", "poverty")}
+                    else "exact_only"
                     if domain in ("index", "education")
                     else "valid_interval",
                     "support_type": "World Bank territory context"
@@ -345,7 +392,9 @@ def publish(target, legacy=False, extended=False):
                             "id": s["registry_id"],
                             "publisher": s["label"],
                             "license": s["license"],
-                            "retrieved_on": "2026-11-29",
+                            "retrieved_on": "2026-11-30"
+                            if s["registry_id"] == "atlas_three_pillars_v3"
+                            else "2026-11-29",
                         }
                     )
                 if s["url"] not in {a["url"] for a in manifest["citations"]}:
@@ -397,8 +446,41 @@ def publish(target, legacy=False, extended=False):
             for ref in education.publish(out, supports):
                 register(ref)
             panel = {k: panel[k] for k in ("years", "entities", "files")}
+            wdi = None
+            if survey_bridges:
+                wdi, lock = poverty.wdi_extract(
+                    panel["entities"], stage / poverty.WDI_FILE
+                )
+                manifest["artifacts"][poverty.WDI_FILE] = artifact_record(
+                    stage / poverty.WDI_FILE
+                )
+                manifest["source_releases"].append(
+                    {
+                        k: lock[k]
+                        for k in (
+                            "id",
+                            "publisher",
+                            "license",
+                            "retrieved_on",
+                            "source_update",
+                        )
+                    }
+                )
+                manifest["citations"].append(
+                    {
+                        "label": "WDI · national poverty gap at $3/day (2021 PPP)",
+                        "url": lock["url"],
+                        "license": lock["license"],
+                    }
+                )
+                panel["poverty_policy"] = {
+                    "id": poverty.METHOD,
+                    "max_span_years": poverty.MAX_SPAN,
+                    "wdi": lock,
+                    "wdi_extract": manifest["artifacts"][poverty.WDI_FILE],
+                }
             second_inputs = expanded.extend_panel(
-                panel, refs, read, read_file, manifest
+                panel, refs, read, read_file, manifest, wdi
             )
             panel["inputs"] = {
                 f: manifest["artifacts"][f]
@@ -428,6 +510,13 @@ def publish(target, legacy=False, extended=False):
                 "url": "?metric=condition:index_progress&year=2023&release=" + RID,
                 "artifact": manifest["artifacts"][panel_file],
             }
+            if survey_bridges:
+                source.update(
+                    registry_id="atlas_three_pillars_v3",
+                    citation="Atlas r26. Survey observations and interpolated poverty gaps are identified in the pinned score panel.",
+                    url="?metric=condition:index_progress&year=2023&release="
+                    + POVERTY_RID,
+                )
         for ref in score_layers(
             manifest, read, out, panel, legacy, plan, panel_file, source, counts
         ):
@@ -476,6 +565,12 @@ def publish(target, legacy=False, extended=False):
                 expanded.PROVIDERS if extended else taxonomy.PROVIDERS,
             )
             index["display_bands"] = taxonomy.BANDS
+            if survey_bridges:
+                review = poverty_review.profile(panel)
+                write_json(new / "poverty-source-review.json", review)
+                poverty.update_ledger(
+                    index, manifest["research_hierarchy"], lock, review
+                )
         write_json(
             new / "hierarchy.json",
             {
@@ -492,6 +587,7 @@ def publish(target, legacy=False, extended=False):
                 "id": plan.version,
                 "version": "1.0",
                 "input_artifact_ids": ["seshat_equinox_v1_archive"]
+                + ([lock["id"]] if survey_bridges else [])
                 + (
                     ["undp_hdro", "unesco_uis_literacy", "pip_20260922_surveys_3usd"]
                     if extended
@@ -499,6 +595,14 @@ def publish(target, legacy=False, extended=False):
                 ),
                 "parameters": {
                     "parent_manifest": artifact_record(PARENT / "manifest.json"),
+                    **(
+                        {
+                            "poverty_policy": panel["poverty_policy"],
+                            "holdout_validation": panel["poverty_validation"],
+                        }
+                        if survey_bridges
+                        else {}
+                    ),
                     **(
                         {
                             "score_panel": manifest["artifacts"][panel_file],
@@ -519,8 +623,14 @@ def publish(target, legacy=False, extended=False):
             }
         )
         manifest.update(
-            release_id=RID if extended else LEGACY_RID if legacy else PREVIOUS_RID,
-            published_on="2026-11-29",
+            release_id=POVERTY_RID
+            if survey_bridges
+            else RID
+            if extended
+            else LEGACY_RID
+            if legacy
+            else PREVIOUS_RID,
+            published_on="2026-11-30" if survey_bridges else "2026-11-29",
         )
         validate_release_manifest(
             manifest,
@@ -532,9 +642,21 @@ def publish(target, legacy=False, extended=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--edition", choices=("r23", "r24", "r25"), default="r25")
+    parser.add_argument(
+        "--edition", choices=("r23", "r24", "r25", "r26"), default="r26"
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     legacy = args.edition == "r23"
-    edition_id = {"r23": LEGACY_RID, "r24": PREVIOUS_RID, "r25": RID}[args.edition]
-    publish(args.output or PARENT.parent / edition_id, legacy, args.edition == "r25")
+    edition_id = {
+        "r23": LEGACY_RID,
+        "r24": PREVIOUS_RID,
+        "r25": RID,
+        "r26": POVERTY_RID,
+    }[args.edition]
+    publish(
+        args.output or PARENT.parent / edition_id,
+        legacy,
+        args.edition in ("r25", "r26"),
+        args.edition == "r26",
+    )

@@ -1,0 +1,13 @@
+{
+  "id": "wdi_poverty_gap_20261111",
+  "indicator": "SI.POV.GAPS",
+  "path": "data/raw/world_bank/2026-11-30/wdi-poverty-gap.json",
+  "download_url": "https://api.worldbank.org/v2/country/all/indicator/SI.POV.GAPS?format=json&per_page=30000&source=2",
+  "url": "https://data.worldbank.org/indicator/SI.POV.GAPS",
+  "retrieved_on": "2026-11-30",
+  "source_update": "2026-11-11",
+  "license": "CC BY 4.0",
+  "publisher": "World Bank, World Development Indicators",
+  "bytes": 3887915,
+  "sha256": "7706127c26a6b78e3a0876c36a60284f2a2d8462675849d761e54027a13ee06c"
+}

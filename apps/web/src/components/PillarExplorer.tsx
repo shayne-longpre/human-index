@@ -1,3 +1,4 @@
+import { povertyLabel } from '../povertyEvidence';
 import {
   formatAstronomicalYear,
   type AtlasReleaseManifest,
@@ -108,13 +109,26 @@ export function PillarExplorer({
             covered-resident mean {from !== null ? 'change' : 'level'}
             <small>
               {summary.known} of {summary.records} territories have{' '}
-              {from === null ? 'a score' : 'comparable endpoints'} · {summary.cohort_territories} fixed-cohort
-              territories in the mean ·{' '}
+              {from === null ? 'a score' : 'comparable endpoints'}
+              {summary.reference_residents > 0 &&
+                ' (' +
+                  ((100 * summary.scored_residents) / summary.reference_residents).toFixed(1) +
+                  '% of reference residents)'}
+              . {summary.cohort_territories} fixed-cohort territories in the mean ·{' '}
               {summary.reference_residents
                 ? ((100 * summary.covered_residents) / summary.reference_residents).toFixed(1) + '%'
                 : '0%'}{' '}
               of reference residents · {summary.weight_year} population weights
             </small>
+            {summary.poverty_inputs && (
+              <small>
+                Poverty depth in these scores · {summary.poverty_inputs.survey} survey-based ·{' '}
+                {summary.poverty_inputs.interpolated} with Atlas interpolation
+                {from !== null ? ' at one or both dates' : ''}.{' '}
+                {summary.poverty_inputs.interpolated > 0 && 'A gold ring marks interpolated scores. '}
+                <a href="#atlas-estimates">Estimate setting ↓</a>
+              </small>
+            )}
           </p>
         )}
       </div>
@@ -136,9 +150,15 @@ export function PillarExplorer({
           {raw && (
             <span>
               {' '}
-              · {raw.value} {String(row.attributes.raw_unit)} in {year}
+              ·{' '}
+              {node.indicator_id === 'poverty_depth'
+                ? (100 * raw.value).toLocaleString(undefined, { maximumFractionDigits: 3 }) +
+                  '% average shortfall from the poverty line'
+                : raw.value + ' ' + String(row.attributes.raw_unit)}{' '}
+              in {year}
             </span>
           )}
+          {povertyLabel(row) && <small>{povertyLabel(row)}</small>}
           {raw?.parts && (
             <small>
               {Object.values(raw.parts)

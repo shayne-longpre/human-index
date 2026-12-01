@@ -1,5 +1,7 @@
 import {
   pairedChange,
+  surveyOnlyLevel,
+  usesInterpolatedPoverty,
   type ConditionDataset,
   type ConditionObservation,
 } from '@atlas/contracts';
@@ -13,6 +15,7 @@ export function pillarView(
   file: string,
   sha: string,
   firstScoreYear: number,
+  estimates = true,
 ) {
   const historical = year < firstScoreYear;
   const frame = selected.filter(
@@ -31,12 +34,13 @@ export function pillarView(
       : data.observations.filter(
           (r) => r.start_year === from && !r.attributes.historical_pillar,
         );
-  const first = new Map(baseline.map((r) => [r.support_id, r]));
+  const level = (r: ConditionObservation) => estimates ? r : surveyOnlyLevel(r);
+  const first = new Map(baseline.map((r) => [r.support_id, level(r)]));
   const observations =
     from === null
-      ? rows
+      ? rows.map(level)
       : rows.map((r) =>
-          pairedChange(r, first.get(r.support_id), from, file, sha),
+          pairedChange(level(r), first.get(r.support_id), from, file, sha),
         );
   const transform = historical
     ? {
@@ -70,6 +74,7 @@ export function pillarView(
   let covered = 0,
     weighted = 0,
     residents = 0,
+    scoredResidents = 0,
     reference = 0;
   const weightedChildren: Record<string, number> = {};
   for (const r of observations) {
@@ -77,7 +82,9 @@ export function pillarView(
       from === null ? r.attributes.residents : r.attributes.baseline_residents;
     if (typeof weight !== 'number' || weight <= 0) continue;
     reference += weight;
-    if (r.value == null || !r.attributes.fixed_cohort) continue;
+    if (r.value == null) continue;
+    scoredResidents += weight;
+    if (!r.attributes.fixed_cohort) continue;
     covered++;
     residents += weight;
     weighted += r.value * weight;
@@ -111,6 +118,12 @@ export function pillarView(
           },
     records: observations.length,
     known: observations.filter((r) => r.status === 'known').length,
+    ...(rows.some(r => r.attributes.survey_only_cohort !== undefined) ? {
+      poverty_inputs: {
+        survey: observations.filter(r => r.value !== null && !usesInterpolatedPoverty(r)).length,
+        interpolated: observations.filter(r => r.value !== null && usesInterpolatedPoverty(r)).length,
+      },
+    } : {}),
     children: Object.fromEntries(
       Object.entries(weightedChildren).map(([id, sum]) => [
         id,
@@ -119,6 +132,7 @@ export function pillarView(
     ),
     cohort_territories: covered,
     covered_residents: residents,
+    scored_residents: scoredResidents,
     reference_residents: reference,
     mean: residents ? weighted / residents : null,
     weight_year: from ?? year,
