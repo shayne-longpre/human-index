@@ -1,3 +1,4 @@
+import { rangeColor, rangeLabel, sensitivityLabel, sensitivityOf } from './scoreMap';
 import { historicalPillarMarkers } from './pillarMarkers';
 import { PillarExplorer } from './components/PillarExplorer';
 import { povertyLabel } from './povertyEvidence';
@@ -349,8 +350,15 @@ export function AtlasPage() {
     return new Map(pillar.dataset.observations.filter(r => placed.has(r.support_id)).map(r => [r.support_id,r]));
   },[pillar,release,metric,year]);
   const mapValues = useMemo(() => mappedPillar ? new Map([...mappedPillar].map(([code,r])=>[code,r.value])) : valueByCode,[mappedPillar,valueByCode]);
-  const mapLabels = useMemo(() => mappedPillar ? new Map([...mappedPillar].map(([code,r])=>[code,
-    r.value === null ? 'Incomplete inputs' : r.value.toFixed(2)+' index points · '+(from === null ? year : from+' → '+year)+(povertyLabel(r) ? '\n'+povertyLabel(r) : '')])) : valueLabelByCode,[mappedPillar,from,year,valueLabelByCode]);
+  const pillarStyles = useMemo(() => mappedPillar && new Map([...mappedPillar].map(([code, r]) => [
+    code, { partial: rangeColor(r), flip: Boolean(sensitivityOf(r)?.flips) }
+  ])), [mappedPillar]);
+  const mapLabels = useMemo(() => mappedPillar ? new Map([...mappedPillar].map(([code, r]) => {
+    const range = rangeLabel(r);
+    const label = r.value === null ? range ? 'Possible range · '+range+' points' : String(r.attributes.comparison_issue ?? 'Insufficient evidence')
+      : r.value.toFixed(2)+' index points';
+    return [code, [label+' · '+(from === null ? year : from+' → '+year), povertyLabel(r), sensitivityLabel(r)].filter(Boolean).join('\n')];
+  })) : valueLabelByCode, [mappedPillar,from,year,valueLabelByCode]);
   const selectedRow = useMemo(
     () => rows.find((row) => row.entity.code === selectedCode) ?? null,
     [rows, selectedCode],
@@ -690,6 +698,7 @@ export function AtlasPage() {
               year={year}
               valueByCode={mapValues}
               valueLabelByCode={mapLabels}
+              pillarStyles={pillarStyles}
               loading={!currentDataset || (modernPilotYear && !projection && !progress.error)}
               historicalSnapshot={historicalSnapshot}
               historicalLoading={historicalLoading}
@@ -703,7 +712,7 @@ export function AtlasPage() {
               selectedSurfaceCell={selectedSurfaceCell}
               onSurfaceSelect={(cell) => setSelectedSurfaceCell(cell)}
               caption={populationSurface ? populationSurface.interpolation ? 'Atlas interpolation between HYDE model snapshots' : 'Source-native modeled population grid' : deepTimePopulation ? 'Global population estimate only' : modernPilotYear ? `Territory scores · ${scenarioLabels[scenario]}` : historicBranch ? 'Historical evidence · study or polity location' : node ? (from === null ? 'Territorial index level' : 'Territorial change · '+from+' → '+year) : view.mapCaption}
-              caution={populationSurface ? 'Columns mark 1° bins; no population is assigned to political borders.' : deepTimePopulation ? 'No historical population is assigned to these polities.' : modernPilotYear ? 'Color shows the selected score on a fixed 0–100 scale. Gray indicates incomplete evidence.' : node ? historicBranch ? 'Each marker retains the date and scope of the original evidence.' : 'Gray territories have incomplete or unmatched evidence.' : view.mapCaution}
+              caution={populationSurface ? 'Columns mark 1° bins; no population is assigned to political borders.' : deepTimePopulation ? 'No historical population is assigned to these polities.' : modernPilotYear ? 'Color shows the selected score on a fixed 0–100 scale. Gray indicates incomplete evidence.' : node ? historicBranch ? 'Each marker retains the date and scope of the original evidence.' : 'Blue territories have partial evidence. Select one for the possible range.' : view.mapCaution}
               selectedCode={selectedRow?.displayCode ?? selectedCode}
               onSelect={(code) => mappedPillar ? setSelectedEvidenceId(mappedPillar.get(code)?.id ?? null) : select(rows.find((row) => (row.displayCode ?? row.entity.code) === code)?.entity.code ?? code)}
               onHistoricalSelect={selectHistorical}
@@ -713,7 +722,7 @@ export function AtlasPage() {
               onCameraChange={(nextCamera) => setCamera(normalizeAtlasMapCamera(nextCamera))}
             />
           </Suspense>
-          {historicBranch ? <div className="legend" aria-label="Historical evidence by pillar"><div className="legend-heading">Historical evidence by pillar</div><div className="pillar-key"><span>Rights</span><span>Material conditions</span><span>Quality of life</span></div><small>Rings share a location · gray means unresolved</small></div> : historicalPilot ? <div className="legend" aria-label="Historical evidence locations"><div className="legend-heading">Historical evidence</div><div className="legend-unknown"><i className="coverage-marker"/> Dated reference location · select to inspect</div></div> : <Legend metric={presentation} hasBounds={conditionPoints.some(point => point.boundsOnly)} unavailable={deepTimePopulation} surface={populationSurface !== null} />}
+          {historicBranch ? <div className="legend" aria-label="Historical evidence by pillar"><div className="legend-heading">Historical evidence by pillar</div><div className="pillar-key"><span>Rights</span><span>Material conditions</span><span>Quality of life</span></div><small>Rings share a location · gray means unresolved</small></div> : historicalPilot ? <div className="legend" aria-label="Historical evidence locations"><div className="legend-heading">Historical evidence</div><div className="legend-unknown"><i className="coverage-marker"/> Dated reference location · select to inspect</div></div> : <Legend metric={presentation} partial={Boolean(pillar?.summary.partial && !historicBranch)} flips={Boolean(pillar?.summary.flips)} hasBounds={conditionPoints.some(point => point.boundsOnly)} unavailable={deepTimePopulation} surface={populationSurface !== null} />}
 
           <div className="date-display" aria-label={`Requested date ${formatAstronomicalYear(year)}`}>
             <span>Requested date</span>

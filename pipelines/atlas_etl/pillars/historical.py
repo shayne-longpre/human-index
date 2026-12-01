@@ -303,11 +303,11 @@ OVERVIEW = {
 }
 
 
-def attach_context(data, key, read):
+def attach_context(data, key, read, overview=OVERVIEW, participation_context=False):
     if key == "progress":
-        groups = OVERVIEW
-    elif key in OVERVIEW:
-        groups = {key: OVERVIEW[key]}
+        groups = overview
+    elif key in overview:
+        groups = {key: overview[key]}
     elif key == "health":
         groups = {"quality": OVERVIEW["quality"]}
     elif key == "life":
@@ -316,6 +316,12 @@ def attach_context(data, key, read):
         groups = {"material": ["equinox_water"]}
     elif key in ("justice", "servitude", "integrity", "equality", "suffrage"):
         groups = {"rights": HISTORICAL[key]}
+    elif participation_context and key in ("effective_voice", "participation"):
+        groups = {
+            "rights": ["assembly_decree", "ea072"]
+            if key == "participation"
+            else ["assembly_decree"]
+        }
     else:
         return
     supports = {s["id"]: s for s in data["supports"]}
@@ -337,6 +343,13 @@ def attach_context(data, key, read):
                 )
                 if category is None and r["value"] is not None:
                     category = f"{r['value']:g} {native['unit']}"
+                if (
+                    participation_context
+                    and category is None
+                    and r.get("lower") is not None
+                    and r.get("upper") is not None
+                ):
+                    category = f"{r['lower']:g}–{r['upper']:g} {native['unit']}"
                 readable = f"{native['label']} · {category or r['status']}"
                 data["observations"].append(
                     {

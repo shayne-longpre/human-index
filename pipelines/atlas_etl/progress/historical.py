@@ -50,7 +50,17 @@ def csv_rows(path):
         return list(csv.DictReader(stream))
 
 
-def ethnography(out):
+def ethnography(out, *, settlement_only=False):
+    if settlement_only:
+        locked = json.loads(
+            Path("data/registry/progress-source-lock.json").read_bytes()
+        )
+        for item in locked["artifacts"]:
+            if item["path"].startswith(str(EA) + "/") and artifact_record(
+                Path(item["path"])
+            ) != {k: item[k] for k in ("bytes", "sha256")}:
+                raise ValueError(f"Changed ethnographic source {item['path']}")
+
     folder = EA / "cldf"
     societies = {r["ID"]: r for r in csv_rows(folder / "societies.csv")}
     codes = csv_rows(folder / "codes.csv")
@@ -76,19 +86,25 @@ def ethnography(out):
         )
         for sid, s in societies.items()
     }
-    products = [subsistence.derive(rows, placements, source, out)]
-    for key, label in [
-        ("EA070", "Slavery and heritability"),
-        ("EA066", "Class differentiation"),
-        ("EA072", "Selection of local leaders"),
-        ("EA074", "Inheritance of land"),
-    ]:
+    products = (
+        [] if settlement_only else [subsistence.derive(rows, placements, source, out)]
+    )
+    for key, label in (
+        [("EA030", "Settlement and mobility patterns")]
+        if settlement_only
+        else [
+            ("EA070", "Slavery and heritability"),
+            ("EA066", "Class differentiation"),
+            ("EA072", "Selection of local leaders"),
+            ("EA074", "Inheritance of land"),
+        ]
+    ):
         labels = {r["ID"]: r["Name"] for r in codes if r["Var_ID"] == key}
         data = dataset(
             key.lower(),
             label,
             "source category",
-            "rights",
+            "population" if settlement_only else "rights",
             variables[key]["Description"]
             + " Each record applies to the named subcase at the source focal date.",
             [source],
@@ -118,7 +134,9 @@ def ethnography(out):
             )
             if key == "EA070" and category != "EA070-NA":
                 attrs["atlas_category"] = (
-                    "Explicitly coded absent" if category == "EA070-1" else "Slavery documented"
+                    "Explicitly coded absent"
+                    if category == "EA070-1"
+                    else "Slavery documented"
                 )
                 attrs["category_rule"] = (
                     "ea070-presence-v1; code 1 → absent, codes 2–4 → documented. Heritability stays in the raw code."
@@ -142,7 +160,9 @@ def ethnography(out):
             undated_source_ids=undated,
             variable=key,
             interpolation="none",
-            category_rule="ea070-presence-v1" if key == "EA070" else "Source code retained",
+            category_rule="ea070-presence-v1"
+            if key == "EA070"
+            else "Source code retained",
             inputs={
                 name: artifact_record(folder / name)
                 for name in (

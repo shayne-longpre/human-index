@@ -1,3 +1,4 @@
+import { rangeColor, rangeLabel, sensitivityOf, sensitivityLabel } from '../scoreMap';
 import { usesInterpolatedPoverty } from '@atlas/contracts';
 import { povertyLabel } from '../povertyEvidence';
 import { conditionCategoryColor, boundsColor } from '../conditionColors';
@@ -5,8 +6,10 @@ import type { Rgba } from '../format';
 import { useMemo, useState } from 'react';
 import { formatAstronomicalYear, type ConditionDataset, type ConditionObservation, type ConditionSupport } from '@atlas/contracts';
 
-export interface EvidencePoint { id: string; point: [number, number]; label: string; value: number | null; color?: Rgba; boundsOnly?: boolean; inferredPoverty?: boolean; radius?: number; gridDegrees?: 1; text: string }
+export interface EvidencePoint { id: string; point: [number, number]; label: string; value: number | null; color?: Rgba; boundsOnly?: boolean; partialRange?: string; weightFlip?: boolean; inferredPoverty?: boolean; radius?: number; gridDegrees?: 1; text: string }
 export function conditionValue(data: ConditionDataset, row: ConditionObservation): string {
+  const range = rangeLabel(row);
+  if (range) return range + ' possible points';
   if (row.category != null) return data.category_labels?.[row.category] ?? row.category;
   if (row.value != null) return data.category_labels?.[String(row.value)] ?? `${row.value.toLocaleString(undefined, { maximumFractionDigits: data.metric_id === 'condition:progress_pilot' ? 1 : 3 })} ${data.unit}`;
   if (row.lower != null && row.upper != null) return `${row.lower.toLocaleString()}–${row.upper.toLocaleString()} ${data.unit}`;
@@ -35,10 +38,11 @@ export function evidencePoints(data: ConditionDataset, rows: ConditionObservatio
     const valueLabel = conditionValue(data, r);
     const status = r.status.replaceAll('_', ' ');
     const label = r.status === 'known' || valueLabel === status ? valueLabel : valueLabel + ' · ' + status;
-    return [{ id: r.id, boundsOnly, inferredPoverty: known && usesInterpolatedPoverty(r), point: support.point, label: support.label, value: known ? r.value : null,
+    const partialRange = records.length === 1 ? rangeLabel(r) : '';
+    return [{ id: r.id, boundsOnly, partialRange, weightFlip: sensitivityOf(r)?.flips, inferredPoverty: known && usesInterpolatedPoverty(r), point: support.point, label: support.label, value: known ? r.value : null,
       ...(support.kind === 'modeled_grid_bin' ? {gridDegrees: 1 as const} : {}),
-      color: boundsOnly ? boundsColor : known && r.category != null ? conditionCategoryColor(r.category, data.category_labels ?? {}) : undefined,
-      text: `${support.label}\n${records.length === 1 ? label + ' · ' + conditionDate(r) : records.length + ' distinct source records; no averaging'}${povertyLabel(r) ? '\n' + povertyLabel(r) : ''}\n${support.placement_note}` }];
+      color: partialRange ? rangeColor(r) : boundsOnly ? boundsColor : known && r.category != null ? conditionCategoryColor(r.category, data.category_labels ?? {}) : undefined,
+      text: `${support.label}\n${records.length === 1 ? label + ' · ' + conditionDate(r) : records.length + ' distinct source records; no averaging'}${povertyLabel(r) ? '\n' + povertyLabel(r) : ''}${sensitivityLabel(r) ? '\n'+sensitivityLabel(r) : ''}\n${support.placement_note}` }];
   });
 }
 export function ConditionEvidence({ data, rows, year, selectedId, onSelect }: {
@@ -64,7 +68,7 @@ export function ConditionEvidence({ data, rows, year, selectedId, onSelect }: {
       <thead><tr><th>Place / sample</th><th>Value</th><th>Evidence date</th><th>Basis</th></tr></thead>
       <tbody>{filtered.slice(0, limit).map(r => <tr key={r.id}>
         <th scope="row"><button onClick={() => onSelect(r.id)}>{supports.get(r.support_id)?.label}</button></th>
-        <td>{conditionValue(data, r)}{r.status !== 'known' && r.category ? <small>{r.status}</small> : null}</td>
+        <td>{conditionValue(data, r)}{sensitivityOf(r)?.flips && <small>Direction flips with pillar weights</small>}{r.status !== 'known' && r.category ? <small>{r.status}</small> : null}</td>
         <td>{conditionDate(r)}</td><td>{povertyLabel(r) || r.evidence_kind.replaceAll('_', ' ')}{r.derivation ? <small>Recorded derivation</small> : null}</td>
       </tr>)}</tbody>
     </table></div>
@@ -84,6 +88,7 @@ function EvidenceDetail({ data, row, year, support, onClose }: { data: Condition
     <button className="detail-close" onClick={onClose}>Close evidence</button>
     <h3>{support.label} · {conditionValue(data, row)}</h3>
     <p>{conditionDate(row)} · {row.evidence_kind.replaceAll('_', ' ')} · {row.status}</p>
+    {sensitivityLabel(row) && <p>{sensitivityLabel(row)}</p>}
     {povertyLabel(row) && <p>{povertyLabel(row)}</p>}
     {typeof row.attributes.comparison_issue === 'string' && <p>{row.attributes.comparison_issue}</p>}
     {Array.isArray(row.attributes.missing_inputs) && row.attributes.missing_inputs.length > 0 &&

@@ -1,3 +1,4 @@
+import { comparePillarWeights, pillarWeightTest } from './scoreDiagnostics';
 import type { ConditionDataset, ConditionObservation } from './conditions';
 import type { AtlasReleaseManifest } from './release';
 
@@ -162,6 +163,7 @@ export function pairedChange(
       ];
     }),
   );
+  const sensitivity = comparePillarWeights(delta, contributions);
   return {
     ...end,
     id: `change:${from}:${end.id}`,
@@ -186,6 +188,8 @@ export function pairedChange(
       ...(start?.attributes.missing_inputs ? { from_missing_inputs: start.attributes.missing_inputs } : {}),
       baseline_residents: start?.attributes.residents ?? null,
       child_contributions: contributions,
+      ...(sensitivity ? { weight_sensitivity: sensitivity } : {}),
+      unbounded_endpoint: b - a >= 100 - 1e-9 || d - c >= 100 - 1e-9,
       missing_weight_bounds: surveyBreak ? [-100, 100] : [c - b, d - a],
     },
     derivation: {
@@ -225,6 +229,11 @@ export function validatePillarComparison(
     data.transform.parameters?.artifact_sha256 !== data.artifact_sha256
   )
     throw new Error('Invalid pillar comparison endpoints');
+  if (data.transform.parameters?.weight_sensitivity === pillarWeightTest.method) {
+    const parameters = data.transform.parameters.weight_parameters as Record<string, unknown> | undefined;
+    if (Object.entries(pillarWeightTest).some(([key, value]) => parameters?.[key] !== value))
+      throw new Error('Invalid pillar weight scenario parameters');
+  }
   for (const r of data.observations) {
     const a = r.attributes.from_value,
       b = r.attributes.to_value;
@@ -232,6 +241,24 @@ export function validatePillarComparison(
       r.attributes.from_poverty_basis,
       r.attributes.poverty_basis,
     );
+    if (data.transform.parameters?.weight_sensitivity === pillarWeightTest.method) {
+      const sensitivity = comparePillarWeights(
+        r.value,
+        r.attributes.child_contributions as Record<string, number | null>,
+      );
+      const actual = r.attributes.weight_sensitivity as typeof sensitivity;
+      if (
+        sensitivity
+          ? !actual ||
+            actual.method !== sensitivity.method ||
+            actual.flips !== sensitivity.flips ||
+            Object.entries(sensitivity.changes).some(
+              ([k, v]) => actual.changes?.[k as keyof typeof actual.changes] !== v,
+            )
+          : actual !== undefined
+      )
+        throw new Error('Exported pillar sensitivity differs from its endpoint contributions');
+    }
     const v = comparable && typeof a === 'number' && typeof b === 'number' ? b - a : null;
     if (
       r.value !== v ||

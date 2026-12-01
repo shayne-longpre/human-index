@@ -326,6 +326,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .legend-labels { margin-top: 6px; color: var(--muted); font: 400 8px/1 "DM Mono", monospace; }
 .legend-unknown { display: flex; align-items: center; gap: 7px; margin-top: 11px; color: var(--muted); font-size: 9px; }
 .unknown-swatch { width: 10px; height: 10px; background: repeating-linear-gradient(135deg, #77807b 0 2px, #545d58 2px 4px); }
+.range-width-key { display: flex; gap: 12px; margin-top: 4px; color: var(--muted); font-size: 10px; }
+.range-width-key span { display: inline-flex; align-items: center; gap: 4px; }
+.range-width-key i { width: 10px; height: 10px; }
 .legend-unavailable p { margin: 9px 0 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
 
 .date-display {

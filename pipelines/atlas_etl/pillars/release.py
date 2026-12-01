@@ -10,10 +10,20 @@ from dataclasses import replace
 from pathlib import Path
 
 from ..catalog import validate_release_manifest
-from ..conditions import equinox
+from ..conditions import equinox, institutions
 from ..conditions.common import dataset, finish, observation
 from ..core import artifact_record, write_json
-from . import education, expanded, historical, poverty, poverty_review, recipe, taxonomy
+from ..progress.historical import ethnography
+from . import (
+    education,
+    expanded,
+    historical,
+    participation,
+    poverty,
+    poverty_review,
+    recipe,
+    taxonomy,
+)
 
 PARENT = Path("apps/web/public/atlas/releases/atlas-mvp-2026-11-28-r22")
 RID = "atlas-mvp-2026-11-29-r25"
@@ -30,6 +40,16 @@ MAPPING = {
     "ancient_life_band": ["life_expectancy"],
     "manumission_tablet": ["freedom_from_servitude"],
     "assembly_decree": ["participatory_body", "participatory_power"],
+}
+
+
+LATEST_RID = "atlas-mvp-2026-12-01-r27"
+EDITIONS = {
+    "r23": LEGACY_RID,
+    "r24": PREVIOUS_RID,
+    "r25": RID,
+    "r26": POVERTY_RID,
+    "r27": LATEST_RID,
 }
 
 
@@ -208,7 +228,15 @@ def score_layers(manifest, read, out, panel, legacy, plan, panel_file, source, c
                         },
                     )
                 )
-        historical.attach_context(data, key, read)
+        historical.attach_context(
+            data,
+            key,
+            read,
+            participation.OVERVIEW
+            if plan == participation.PLAN
+            else historical.OVERVIEW,
+            plan == participation.PLAN,
+        )
         ref = finish(data, out)
         ref["available_years"] = sorted(int(y) for y in panel["years"])
         yield ref
@@ -279,10 +307,18 @@ def group_hierarchy(tree, refs, legacy):
                 prod["metric_ids"].append(ref["metric_id"])
 
 
-def publish(target, legacy=False, extended=False, survey_bridges=False):
+def publish(target, edition="r27"):
+    legacy = edition == "r23"
+    extended = edition in ("r25", "r26", "r27")
+    survey_bridges = edition in ("r26", "r27")
+    civic = edition == "r27"
+    date = EDITIONS[edition][10:20]
+
     plan = expanded.V2 if extended else recipe.ORIGINAL
     if survey_bridges:
         plan = replace(plan, version="resident-conditions-three-pillars-v3")
+    if civic:
+        plan = participation.PLAN
     if target.exists():
         raise FileExistsError(target)
     manifest = json.loads((PARENT / "manifest.json").read_text())
@@ -332,6 +368,7 @@ def publish(target, legacy=False, extended=False, survey_bridges=False):
             domain = r["domain"]
             family = {
                 "health": "health_and_survival",
+                "population": "population_and_settlement",
                 "rights": "government_institutions",
                 "economics": "material_conditions",
                 "education": "education_and_learning",
@@ -366,9 +403,12 @@ def publish(target, legacy=False, extended=False, survey_bridges=False):
                     in {recipe.metric(k) for k in ("progress", "material", "poverty")}
                     else "exact_only"
                     if domain in ("index", "education")
+                    or mid.removeprefix("condition:") in participation.VDEM
                     else "valid_interval",
                     "support_type": "World Bank territory context"
                     if domain == "index"
+                    else "V-Dem country-year coding unit"
+                    if mid.removeprefix("condition:") in participation.VDEM
                     else "Published statistical territory"
                     if domain == "education"
                     else "Source-specific study or polity",
@@ -392,8 +432,9 @@ def publish(target, legacy=False, extended=False, survey_bridges=False):
                             "id": s["registry_id"],
                             "publisher": s["label"],
                             "license": s["license"],
-                            "retrieved_on": "2026-11-30"
-                            if s["registry_id"] == "atlas_three_pillars_v3"
+                            "retrieved_on": date
+                            if s["registry_id"]
+                            in ("atlas_three_pillars_v3", "atlas_three_pillars_v4")
                             else "2026-11-29",
                         }
                     )
@@ -402,7 +443,17 @@ def publish(target, legacy=False, extended=False, survey_bridges=False):
                         {k: s[k] for k in ("label", "url", "license")}
                     )
 
-        for ref in equinox.derive(out, historical.FIELDS):
+        if civic:
+            for ref in ethnography(out, settlement_only=True):
+                register(ref)
+            for ref in institutions.vdem(out, participation.VDEM):
+                register(ref)
+        for ref in equinox.derive(
+            out,
+            {**historical.FIELDS, **participation.EARLY}
+            if civic
+            else historical.FIELDS,
+        ):
             register(ref)
         for annotation in historical.ANNOTATIONS:
             register(historical.witness(annotation, out))
@@ -480,7 +531,19 @@ def publish(target, legacy=False, extended=False, survey_bridges=False):
                     "wdi_extract": manifest["artifacts"][poverty.WDI_FILE],
                 }
             second_inputs = expanded.extend_panel(
-                panel, refs, read, read_file, manifest, wdi
+                panel,
+                refs,
+                read,
+                read_file,
+                manifest,
+                wdi,
+                plan,
+                {
+                    **expanded.FIELDS,
+                    **{k: [v[0]] for k, v in participation.FIELDS.items()},
+                }
+                if civic
+                else expanded.FIELDS,
             )
             panel["inputs"] = {
                 f: manifest["artifacts"][f]
@@ -517,6 +580,13 @@ def publish(target, legacy=False, extended=False, survey_bridges=False):
                     url="?metric=condition:index_progress&year=2023&release="
                     + POVERTY_RID,
                 )
+            if civic:
+                source.update(
+                    registry_id="atlas_three_pillars_v4",
+                    citation="Atlas r27. Civic participation and consultation use the V-Dem v16 ordinal series. See the pinned panel and codebook.",
+                    url="?metric=condition:index_progress&year=2023&release="
+                    + LATEST_RID,
+                )
         for ref in score_layers(
             manifest, read, out, panel, legacy, plan, panel_file, source, counts
         ):
@@ -524,6 +594,8 @@ def publish(target, legacy=False, extended=False, survey_bridges=False):
         group_hierarchy(manifest["research_hierarchy"], refs, legacy)
         if extended:
             expanded.update_ledger(manifest["research_hierarchy"], refs)
+        if civic:
+            participation.add_ledger(manifest["research_hierarchy"], refs)
         bce = {}
         for mid, r in refs.items():
             if r["coverage"]["start_year"] > 0 or r.get("year_files"):
@@ -561,8 +633,16 @@ def publish(target, legacy=False, extended=False, survey_bridges=False):
                 plan,
                 second_inputs,
                 counts,
-                expanded.CONCEPTS if extended else taxonomy.CONCEPTS,
-                expanded.PROVIDERS if extended else taxonomy.PROVIDERS,
+                participation.CONCEPTS
+                if civic
+                else expanded.CONCEPTS
+                if extended
+                else taxonomy.CONCEPTS,
+                participation.PROVIDERS
+                if civic
+                else expanded.PROVIDERS
+                if extended
+                else taxonomy.PROVIDERS,
             )
             index["display_bands"] = taxonomy.BANDS
             if survey_bridges:
@@ -587,6 +667,15 @@ def publish(target, legacy=False, extended=False, survey_bridges=False):
                 "id": plan.version,
                 "version": "1.0",
                 "input_artifact_ids": ["seshat_equinox_v1_archive"]
+                + (
+                    [
+                        "vdem_v16_country_year_rdata",
+                        "vdem_v16_codebook",
+                        "dplace-ea-v3.3",
+                    ]
+                    if civic
+                    else []
+                )
                 + ([lock["id"]] if survey_bridges else [])
                 + (
                     ["undp_hdro", "unesco_uis_literacy", "pip_20260922_surveys_3usd"]
@@ -623,14 +712,8 @@ def publish(target, legacy=False, extended=False, survey_bridges=False):
             }
         )
         manifest.update(
-            release_id=POVERTY_RID
-            if survey_bridges
-            else RID
-            if extended
-            else LEGACY_RID
-            if legacy
-            else PREVIOUS_RID,
-            published_on="2026-11-30" if survey_bridges else "2026-11-29",
+            release_id=EDITIONS[edition],
+            published_on=date,
         )
         validate_release_manifest(
             manifest,
@@ -642,21 +725,7 @@ def publish(target, legacy=False, extended=False, survey_bridges=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--edition", choices=("r23", "r24", "r25", "r26"), default="r26"
-    )
+    parser.add_argument("--edition", choices=EDITIONS, default="r27")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    legacy = args.edition == "r23"
-    edition_id = {
-        "r23": LEGACY_RID,
-        "r24": PREVIOUS_RID,
-        "r25": RID,
-        "r26": POVERTY_RID,
-    }[args.edition]
-    publish(
-        args.output or PARENT.parent / edition_id,
-        legacy,
-        args.edition in ("r25", "r26"),
-        args.edition == "r26",
-    )
+    publish(args.output or PARENT.parent / EDITIONS[args.edition], args.edition)

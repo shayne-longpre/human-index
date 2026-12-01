@@ -1,3 +1,4 @@
+import { rangeLabel, sensitivityLabel } from '../scoreMap';
 import { povertyLabel } from '../povertyEvidence';
 import {
   formatAstronomicalYear,
@@ -120,6 +121,18 @@ export function PillarExplorer({
                 : '0%'}{' '}
               of reference residents · {summary.weight_year} population weights
             </small>
+            {summary.partial > 0 && (
+              <small>
+                {summary.partial} territories have a possible range. The endpoints allow missing inputs to
+                take their full published values.
+              </small>
+            )}
+            {from !== null && node.metric_id === tree.root && (
+              <small>
+                {summary.flips} of {summary.known} comparable changes reverse direction when one pillar
+                receives 50% and the others 25%.
+              </small>
+            )}
             {summary.poverty_inputs && (
               <small>
                 Poverty depth in these scores · {summary.poverty_inputs.survey} survey-based ·{' '}
@@ -138,8 +151,9 @@ export function PillarExplorer({
           {row.value === null
             ? row.attributes.comparison_issue
               ? String(row.attributes.comparison_issue)
-              : 'Incomplete inputs · possible range ' +
-                (row.attributes.missing_weight_bounds as number[]).map((v) => v.toFixed(1)).join(' to ')
+              : rangeLabel(row)
+                ? 'Incomplete inputs · possible range ' + rangeLabel(row)
+                : 'Insufficient evidence for a bounded score'
             : row.value.toFixed(2) + ' index points'}
           {from !== null && (
             <span>
@@ -158,6 +172,7 @@ export function PillarExplorer({
               in {year}
             </span>
           )}
+          {sensitivityLabel(row) && <small>{sensitivityLabel(row)}</small>}
           {povertyLabel(row) && <small>{povertyLabel(row)}</small>}
           {raw?.parts && (
             <small>
@@ -208,13 +223,19 @@ export function PillarExplorer({
       {!current && (
         <p>
           {year < metric.available_years[0]
-            ? `Historical evidence at ${formatAstronomicalYear(year)} · ${summary?.known ?? 0} known records. Colors identify the research pillar.`
+            ? `Historical evidence at ${formatAstronomicalYear(year)} · ${summary?.known ?? 0} known records in the overview. Open a source layer for its full coverage.`
             : 'Comparable territorial levels cover 2012–2023.'}
         </p>
       )}
       {node.historical_metrics.length > 0 && (
         <details open={!current}>
           <summary>Historical evidence for this branch</summary>
+          {!current && (
+            <small>
+              Choose a source layer to see documented differences among places. Counts and categories refer to
+              the source period or sample.
+            </small>
+          )}
           <div className="pillar-links">
             {node.historical_metrics.map((id) => {
               const ref = manifest.condition_evidence?.find((r) => r.metric_id === id);
@@ -225,7 +246,7 @@ export function PillarExplorer({
                     onClick={() =>
                       navigate(
                         id,
-                        year < metric.available_years[0]
+                        year < metric.available_years[0] || ref.available_years.includes(year)
                           ? year
                           : (tree.bce[id]?.example_year ?? ref.available_years[0]),
                       )

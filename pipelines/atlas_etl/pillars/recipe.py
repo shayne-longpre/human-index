@@ -1,6 +1,6 @@
 """A fixed tree over the release's reviewed territorial panel."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ..progress.model import MEASURES
 
@@ -73,6 +73,7 @@ class Recipe:
     branches: dict
     measures: dict
     indicators: dict
+    historical: dict = field(default_factory=lambda: HISTORICAL)
 
     def label(self, key, legacy=False):
         if legacy and key == "material":
@@ -88,7 +89,7 @@ class Recipe:
                 "label": self.label(key, legacy),
                 "children": [metric(k) for k in self.branches.get(key, ("", []))[1]],
                 "historical_metrics": [
-                    "condition:" + slug for slug in HISTORICAL.get(key, [])
+                    "condition:" + slug for slug in self.historical.get(key, [])
                 ],
             }
             if key in self.indicators:

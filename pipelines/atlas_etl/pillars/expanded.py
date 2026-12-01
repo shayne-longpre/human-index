@@ -103,7 +103,9 @@ PROVIDERS = {
 }
 
 
-def extend_panel(panel, refs, read, read_file, manifest, wdi=None):
+def extend_panel(
+    panel, refs, read, read_file, manifest, wdi=None, plan=V2, rights_fields=FIELDS
+):
     """Augment the reviewed WB territory frame. The edition selects its poverty evidence policy."""
     files, years = panel["files"], panel["years"]
     for entities in years.values():
@@ -116,7 +118,7 @@ def extend_panel(panel, refs, read, read_file, manifest, wdi=None):
             return
         if key in entity["raw"]:
             raise ValueError(f"Multiple {key} observations for {code} in {year}")
-        _, _, zero, hundred, _ = V2.measures[key]
+        _, _, zero, hundred, _ = plan.measures[key]
         if not min(zero, hundred) <= value <= max(zero, hundred) and key != "schooling":
             raise ValueError(f"Unexpected source code for {key}: {value}")
         entity["raw"][key] = dict(
@@ -126,7 +128,9 @@ def extend_panel(panel, refs, read, read_file, manifest, wdi=None):
             **attrs,
         )
 
-    second_inputs = add_rights(panel, refs, read, read_file, manifest, add)
+    second_inputs = add_rights(
+        panel, refs, read, read_file, manifest, add, rights_fields
+    )
     add_poverty(panel, read_file, manifest, add, wdi)
     files["schooling"] = refs["condition:schooling_years"]["data_file"]
     for r in read("schooling_years")[0]["observations"]:
@@ -135,11 +139,11 @@ def extend_panel(panel, refs, read, read_file, manifest, wdi=None):
     return second_inputs
 
 
-def add_rights(panel, refs, read, read_file, manifest, add):
+def add_rights(panel, refs, read, read_file, manifest, add, fields=FIELDS):
     files, years = panel["files"], panel["years"]
     second_inputs = {}
     units = {}
-    for key, slugs in FIELDS.items():
+    for key, slugs in fields.items():
         by_unit = defaultdict(dict)
         for index, slug in enumerate(slugs):
             d, _ = read(slug)

@@ -44,7 +44,7 @@ def vdem(output: Path, fields: dict | None = None) -> list[dict]:
         origin = native if field in selected else BASE / 'institutions'
         original = json.loads((origin / f'vdem16-{field}.json').read_text())
         data = dataset(field, original['label'], 'source category', 'rights', original['meaning'], [source_info],
-                       category_labels=original['category_labels'], display_domain=[0, 4])
+                       category_labels=original['category_labels'], display_domain=[0, max(map(int,original['category_labels']))])
         data['supports'] = [{
             'id': s['code'], 'label': s['name'], 'kind': 'source_coding_unit',
             'point': countries.get(s['source_text_id'], {}).get('point') if s['source_text_id'] not in excluded else None,

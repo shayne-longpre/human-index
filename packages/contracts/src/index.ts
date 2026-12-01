@@ -14,3 +14,5 @@ export * from './viewBundle';
 export * from './conditions';
 
 export * from './pillarIndex';
+
+export * from './scoreDiagnostics';

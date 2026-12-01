@@ -1,8 +1,10 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { flipColor } from '../scoreMap';
+import type { Rgba } from '../format';
 import type { EvidencePoint } from './ConditionEvidence';
 import type { Layer, PickingInfo } from '@deck.gl/core';
 import { MapboxOverlay } from '@deck.gl/mapbox';
-import { ColumnLayer, GeoJsonLayer, ScatterplotLayer, SolidPolygonLayer } from '@deck.gl/layers';
+import { ColumnLayer, GeoJsonLayer, ScatterplotLayer, SolidPolygonLayer, TextLayer } from '@deck.gl/layers';
 import {
   Map as MapLibreMap,
   NavigationControl,
@@ -25,6 +27,7 @@ export type PopulationSurfaceCell = PopulationSurfaceDataset['cells'][number];
 
 interface MapViewProps {
   evidencePoints?: EvidencePoint[];
+  pillarStyles?: ReadonlyMap<string, { partial: Rgba | undefined; flip: boolean }> | null;
   onEvidenceSelect?: (id: string) => void;
   geometry: CountryFeatureCollection;
   metricId: MvpMetricId;
@@ -74,7 +77,7 @@ const style: StyleSpecification = {
 };
 
 export function MapView({
-  evidencePoints, onEvidenceSelect,
+  evidencePoints, onEvidenceSelect, pillarStyles,
   geometry,
   metricId,
   metricLabel,
@@ -111,7 +114,7 @@ export function MapView({
   cameraCallbackRef.current = onCameraChange;
   const [fallback, setFallback] = useState(false);
   const knownValueCount = Array.from(valueByCode.values()).filter((value) => value !== null).length;
-  const territorialValuesAvailable = knownValueCount > 0;
+  const territorialValuesAvailable = knownValueCount > 0 || Boolean(pillarStyles && [...pillarStyles.values()].some(s => s.partial));
   const showCountryValues = territorialValuesAvailable && !populationSurface;
 
   useEffect(() => {
@@ -200,24 +203,24 @@ export function MapView({
           autoHighlight: true,
           highlightColor: [255, 246, 220, 90],
           lineWidthUnits: 'pixels',
-          getLineWidth: (feature) => (feature.properties.code === selectedCode ? 2.3 : 0.55),
+          getLineWidth: (feature) => (feature.properties.code === selectedCode || pillarStyles?.get(feature.properties.code)?.flip ? 2.3 : 0.55),
           getLineColor: (feature) =>
             feature.properties.code === selectedCode
               ? [255, 244, 211, 255]
-              : showCountryValues
+              : pillarStyles?.get(feature.properties.code)?.flip ? flipColor : showCountryValues
                 ? [8, 22, 19, 180]
                 : [39, 65, 56, 0],
           getFillColor: (feature) =>
             showCountryValues
-              ? metricColor(metricId, valueByCode.get(feature.properties.code) ?? null, metricDomain)
+              ? pillarStyles?.get(feature.properties.code)?.partial ?? metricColor(metricId, valueByCode.get(feature.properties.code) ?? null, metricDomain)
               : [13, 36, 29, 255],
           onClick: ({ object }) => {
             if (object?.properties?.code) onSelect(object.properties.code);
           },
           updateTriggers: {
-            getFillColor: [metricId, metricDomain, year, valueByCode],
-            getLineWidth: [selectedCode],
-            getLineColor: [selectedCode],
+            getFillColor: [metricId, metricDomain, year, valueByCode, pillarStyles],
+            getLineWidth: [selectedCode,pillarStyles],
+            getLineColor: [selectedCode,pillarStyles],
           },
         }),
     ];
@@ -355,6 +358,20 @@ export function MapView({
       getFillColor: p => p.color ?? metricColor(metricId, p.value, metricDomain), getLineColor: p => p.inferredPoverty ? [255, 187, 66, 255] : [231, 221, 192, 240],
       getLineWidth: p => p.inferredPoverty ? 3 : 1, lineWidthUnits: 'pixels', onClick: ({ object }) => { if (object) onEvidenceSelect?.(object.id); },
     }));
+    const reversals = markers.filter(p => p.weightFlip);
+    if (reversals.length) layers.push(new ScatterplotLayer<EvidencePoint>({
+      id: 'weight-reversal-rings', data: reversals, pickable: false, filled: false, stroked: true,
+      getPosition: p => p.point, getRadius: 9, radiusUnits: 'pixels', getLineColor: flipColor,
+      getLineWidth: 2, lineWidthUnits: 'pixels',
+    }));
+    if (camera.zoom >= 3) {
+      const ranges = markers.filter(p => p.partialRange);
+      if (ranges.length) layers.push(new TextLayer<EvidencePoint>({
+        id: 'partial-score-labels', data: ranges, pickable: false, getPosition: p => p.point,
+        characterSet: Array.from('0123456789.–-'), getText: p => p.partialRange!.replace(' to ', '–'), getPixelOffset: [0, -14],
+        getSize: 12, getColor: [239, 245, 246], background: true, getBackgroundColor: [12, 26, 32, 220],
+      }));
+    }
     overlay.setProps({
       layers,
       getTooltip: ({ layer, object }: PickingInfo) => {
@@ -388,7 +405,7 @@ export function MapView({
           if (!feature.properties) return null;
           const value = valueByCode.get(feature.properties.code);
           return {
-            text: `${feature.properties.name}\n${value === null || value === undefined ? 'No value mapped for this support/date; see the evidence table' : valueLabelByCode.get(feature.properties.code) ?? `${value.toLocaleString()} · ${metricLabel}`}`,
+            text: `${feature.properties.name}\n${pillarStyles?.has(feature.properties.code) ? valueLabelByCode.get(feature.properties.code) : value == null ? 'No value mapped for this support/date; see the evidence table' : valueLabelByCode.get(feature.properties.code) ?? `${value.toLocaleString()} · ${metricLabel}`}`,
           };
         }
         return null;
@@ -396,7 +413,7 @@ export function MapView({
     });
   }, [
     geometry,
-    evidencePoints, onEvidenceSelect,
+    evidencePoints, onEvidenceSelect, pillarStyles,
     historicalEnabled,
     historicalSnapshot,
     citiesEnabled,

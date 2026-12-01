@@ -1,5 +1,8 @@
 import {
   pairedChange,
+  partialScoreRange,
+  pillarWeightTest,
+  type WeightSensitivity,
   surveyOnlyLevel,
   usesInterpolatedPoverty,
   type ConditionDataset,
@@ -61,6 +64,10 @@ export function pillarView(
           parameters: {
             from,
             to: year,
+            ...(data.metric_id === 'condition:index_progress' ? {
+              weight_sensitivity: pillarWeightTest.method,
+              weight_parameters: pillarWeightTest,
+            } : {}),
             region,
             artifact_file: file,
             artifact_sha256: sha,
@@ -117,6 +124,8 @@ export function pillarView(
             unit: 'index points',
           },
     records: observations.length,
+    partial: observations.filter(r => partialScoreRange(r)).length,
+    flips: observations.filter(r => (r.attributes.weight_sensitivity as WeightSensitivity | undefined)?.flips).length,
     known: observations.filter((r) => r.status === 'known').length,
     ...(rows.some(r => r.attributes.survey_only_cohort !== undefined) ? {
       poverty_inputs: {

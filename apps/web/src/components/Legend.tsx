@@ -1,3 +1,4 @@
+import { rangeWidths, flipColor } from '../scoreMap';
 import { boundsColor, conditionCategoryColor } from '../conditionColors';
 import type { PublishedMetric } from '@atlas/contracts';
 import { metricView } from '../metricViews';
@@ -7,9 +8,11 @@ interface LegendProps {
   unavailable?: boolean;
   surface?: boolean;
   hasBounds?: boolean;
+  partial?: boolean;
+  flips?: boolean;
 }
 
-export function Legend({ metric, unavailable = false, surface = false, hasBounds = false }: LegendProps) {
+export function Legend({ metric, unavailable = false, surface = false, hasBounds = false, partial, flips }: LegendProps) {
   const view = metricView(metric);
   if (metric.id.startsWith('condition:') && metric.category_labels && !metric.display_scale.fixed_domain) return (
     <div className="legend" aria-label="Source categories, no welfare ranking"><div className="legend-heading">{metric.label}</div>
@@ -45,6 +48,13 @@ export function Legend({ metric, unavailable = false, surface = false, hasBounds
       <div className="legend-labels">
         {view.legendLabels.map((label) => <span key={label}>{label}</span>)}
       </div>
+      {partial && <>
+        <div className="legend-unknown">Partial score range · width in points</div>
+        <div className="range-width-key">{rangeWidths.slice().reverse().map(band => (
+          <span key={band.minimum}><i style={{backgroundColor: 'rgb('+band.color.slice(0,3).join(',')+')'}}/>{band.label}</span>
+        ))}</div>
+      </>}
+      {flips && <div className="legend-unknown"><i className="unknown-swatch" style={{border: '2px solid rgb('+flipColor.slice(0,3).join(',')+')'}}/>Direction flips with pillar weights</div>}
       {hasBounds && <div className="legend-unknown">
         <span className="unknown-swatch" aria-hidden="true" style={{background: `rgb(${boundsColor.slice(0,3).join(',')})`}}/>
         Reported bounds only
