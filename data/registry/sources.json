@@ -952,6 +952,46 @@
       "verification_level": "acquired_hash_pinned_selected_variables_published",
       "downloaded": true,
       "release_ready": true
+    },
+    {
+      "id": "chelazzi_lawrence_housing",
+      "label": "Chelazzi & Lawrence · Southwest Asia housing",
+      "dossier": "Archaeological housing inequality",
+      "role": "within_settlement_housing_inequality",
+      "candidate_release": "Zenodo 21196798",
+      "license": "CC BY 4.0",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://doi.org/10.5281/zenodo.21196798"
+      ],
+      "blockers": [],
+      "notes": "Building-level replication data with original excavation references and dated site phases. Includes GINI Project contributions and additional imperial-period housing.",
+      "checked_at": "2026-12-01",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "gini_project_site_level",
+      "label": "Global Dynamics of Inequality · SiteGiniLevel",
+      "dossier": "Archaeological housing inequality",
+      "role": "within_settlement_housing_inequality",
+      "candidate_release": "tDAR 502392",
+      "license": "Dataset reuse terms unverified",
+      "license_status": "unresolved",
+      "urls": [
+        "https://core.tdar.org/filestore/download/502392/793678",
+        "https://doi.org/10.48512/XCV8502392"
+      ],
+      "blockers": [
+        "tdar_registered_download_required",
+        "dataset_reuse_terms_unconfirmed"
+      ],
+      "notes": "The repository lists SiteGiniLevel.csv as public and requires free registration or login to download it. Review reuse terms and overlapping site phases against the regional archive.",
+      "checked_at": "2026-12-01",
+      "verification_level": "dataset_record_and_download_gate_verified",
+      "downloaded": false,
+      "release_ready": false
     }
   ],
   "verticals": [

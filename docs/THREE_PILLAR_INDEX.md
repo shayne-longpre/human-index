@@ -1,4 +1,4 @@
-# Human Progress in Atlas, release r27
+# Human Progress in Atlas, release r28
 
 Select **Three-pillar Human Progress Index** in Atlas. Choose a pillar or component to color the map at that level. A territory selection carries through the drilldown. **Change** compares the requested year with an earlier year on the same support. **Download this exact view** includes the values behind that map. The series download contains published levels and contextual evidence across dates.
 
@@ -33,7 +33,7 @@ The three pillars each receive one third of the composite. Each child has equal 
 
 **What the map represents.** The 2012–2023 panel has 2,604 potential territory-years. Poverty depth covers 1,108 (938 survey-based and 170 interpolated). The composite covers 807 (660 and 147 respectively). In 2023 the composite covers 45 of 217 territories and 40.5% of reference residents, up from 41 territories and 37.2% in r25. The Philippine survey adds one observed territory. Comparable survey pairs add Chile, Comoros and Mexico. All 45 have map markers and 43 also have a display polygon. The 2023 fixed-cohort mean uses the 35 territories with a complete score in every panel year. A change uses baseline resident weights and requires comparable poverty endpoints. The material and composite weights are unchanged.
 
-With the pinned V-Dem, Seshat, D-PLACE, education and poverty inputs acquired, run `.venv/bin/python -m pipelines.atlas_etl.pillars.release --edition r27 --output /tmp/atlas-rebuilt-r27` into a new directory. Compare its manifest with the published copy. Use `--edition r26` to reproduce the previous participation recipe.
+With the pinned V-Dem, Seshat, D-PLACE, education and poverty inputs acquired, run `.venv/bin/python -m pipelines.atlas_etl.conditions.housing` to fetch or verify the three versioned housing files. Build into a new directory with `.venv/bin/python -m pipelines.atlas_etl.pillars.release --edition r28 --output /tmp/atlas-rebuilt-r28`. Compare its manifest with the published copy. Use `--edition r27` to reproduce the preceding release. The modern scoring recipe is shared by r27 and r28.
 
 ## Differences between early societies
 
@@ -47,7 +47,15 @@ The historical overview links to measures with different kinds of evidence. Sett
 
 At 3000 BCE, the settlement hierarchy layer has 14 known records, including four functional tiers for Uruk and two for Middle Jōmon. At 10,000 BCE only one settlement hierarchy record covers the selected date. Both are counts of source records covering a date within a period. The map places a reference marker at each documented support. It preserves the period even when the user moves the slider by one year. In the nineteenth century the evidence grows unevenly. V-Dem’s voluntary civic participation code covers 58 source units in 1800, 79 in 1850 and 124 in 1900. Poverty surveys, child stunting and the entire comparable composite have different coverage. [Seshat data](https://seshatdatabank.info/datasets) · [D-PLACE Ethnographic Atlas](https://doi.org/10.5281/zenodo.17984267) · [V-Dem country-year data](https://v-dem.net/data/the-v-dem-dataset/)
 
-One promising extension is inequality in residential floor area within a dated site. The GINI project analyzed 47,019 structures at 1,173 sites. Site dates, the number of measured homes and the floor-area distribution would let users compare material differences among households. This candidate remains outside r27. Modern income inequality and an excavated settlement’s housing distribution require separate units and definitions. [Kohler et al., 2025](https://doi.org/10.1073/pnas.2400691122)
+### Inequality in residential floor area
+
+Chelazzi and Lawrence published 1,888 building records across 112 Southwest Asian site phases. Their replication dataset draws on GINI Project measurements and adds imperial-period records. Atlas applies their two positive-area filters (settlement and building area), then requires at least five eligible buildings per phase. Of 1,852 eligible buildings, 1,828 contribute to coefficients for 101 phases at 77 named sites. Five other phases lack settlement area and six have only four eligible buildings. All eleven retain a dated record and an explanation. The archive and method have separate checksums. [Versioned data and analysis, CC BY 4.0](https://doi.org/10.5281/zenodo.21196798) · [Study](https://doi.org/10.1371/journal.pone.0355479)
+
+For ordered floor areas `x[i]` in m², with ranks starting at 1, the point estimate is `sum((2*i - n - 1) * x[i]) / ((n - 1) * sum(x))`. This reproduces the finite-sample correction in section 5 of the authors’ script. Published Atlas values are calculations on a measured sample. The inspector shows its size, median and distribution. The download retains each source record number, its floor area, inclusion decision, building type and references. Palaces and multi-household structures follow the authors’ inclusion rules. A small or selective excavation can give a different result from a representative sample of the whole settlement. Atlas publishes only the point statistic.
+
+Dates use each row’s inclusive site-phase boundaries, which can span centuries. The known phases extend from 14,981 to 539 BCE. The map rounds the authors’ reference locations to one decimal degree. At 10,000 BCE, the Wadi Faynan 16 phase has 11 measured buildings and a floor-area Gini of 0.274. At 600 BCE, Uruk has 0.150 from seven measured buildings and Babylon has 0.839 from nineteen, including one 27,406.6 m² palace. These describe the size distributions of those samples. Household incomes, ownership and the well-being of all residents remain separate questions. Neither modern scores nor population weights use this layer.
+
+The global SiteGiniLevel publication is a separate selected product. On the tDAR download page for `SiteGiniLevel.csv`, select **Login and Download** or **Register and Download** (free). The public record lists Gini, date, location and settlement-level fields. Acquisition, review of the file’s reuse terms and reconciliation of overlapping samples remain open. The 1,173 sites in the global paper describe that analysis. [CSV download](https://core.tdar.org/filestore/download/502392/793678) · [Dataset record](https://doi.org/10.48512/XCV8502392) · [Global study](https://doi.org/10.1073/pnas.2400691122)
 
 ## Archived r24 recipe
 

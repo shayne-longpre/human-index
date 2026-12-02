@@ -2,10 +2,9 @@
 
 import csv
 import json
-import tempfile
 from pathlib import Path
 
-from ..acquire_economic_sources import fetch
+from ..acquire_economic_sources import acquire_files
 from ..conditions.common import dataset, finish, number, observation
 from ..core import artifact_record
 
@@ -99,22 +98,7 @@ def publish(out, supports):
 
 def acquire():
     """Retrieve only the two locked inputs, verifying before installing any new file."""
-    for item in json.loads(LOCK.read_text()).values():
-        path = Path(item["path"])
-        expected = {k: item[k] for k in ("bytes", "sha256")}
-        if path.exists():
-            if artifact_record(path) != expected:
-                raise ValueError(f"Local education input differs from lock: {path}")
-            continue
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=path.parent) as work:
-            copy = Path(work) / path.name
-            fetch(item["download_url"], copy)
-            if artifact_record(copy) != expected:
-                raise ValueError(
-                    f"Provider bytes changed since the pinned edition: {path.name}"
-                )
-            copy.replace(path)
+    acquire_files(json.loads(LOCK.read_text()).values())
 
 
 if __name__ == "__main__":

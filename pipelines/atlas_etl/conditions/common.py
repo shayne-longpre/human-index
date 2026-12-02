@@ -85,8 +85,8 @@ def finish(data: dict, output: Path) -> dict:
                 raise ValueError('Nonfinite evidence')
         if row['status'] == 'known' and all(row.get(key) is None for key in ('value', 'category', 'lower', 'upper')):
             raise ValueError('Known observation needs a value, category or bounds')
-        if row['evidence_kind'] == 'atlas_inference' and not row.get('derivation', {}).get('input_ids'):
-            raise ValueError('Atlas inference needs lineage')
+        if row['evidence_kind'] in ('atlas_inference', 'atlas_calculation') and not row.get('derivation', {}).get('input_ids'):
+            raise ValueError('Derived evidence needs lineage')
         if row.get('lower') is not None and row.get('upper') is not None and row['lower'] > row['upper']:
             raise ValueError('Reversed bounds')
     data['observations'].sort(key=lambda r: (r['start_year'], r['support_id'], r['id']))

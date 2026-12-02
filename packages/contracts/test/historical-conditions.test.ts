@@ -52,8 +52,13 @@ describe('published historical conditions', () => {
     const bounds=d.observations.filter(r=>r.evidence_kind==='atlas_inference');
     expect(bounds).toHaveLength(1221);
     expect(bounds.every(r=>r.value===null && r.lower===0 && r.upper===2.5 && r.attributes.source_reported_value===2.5)).toBe(true);
-    const broken=structuredClone(d); delete broken.observations.find(r=>r.evidence_kind==='atlas_inference')!.derivation;
-    expect(()=>validateConditionDataset(broken)).toThrow('Inference requires lineage');
+    const broken = structuredClone(d);
+    const derived = broken.observations.find(r => r.evidence_kind === 'atlas_inference')!;
+    delete derived.derivation;
+    for (const kind of ['atlas_inference', 'atlas_calculation'] as const) {
+      derived.evidence_kind = kind;
+      expect(() => validateConditionDataset(broken)).toThrow('Derived evidence requires lineage');
+    }
   });
   it('keeps published child growth intervals, sex strata and source gaps', () => {
     const d=dataset('child_stunting');

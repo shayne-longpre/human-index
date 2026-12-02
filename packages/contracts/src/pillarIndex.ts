@@ -49,6 +49,7 @@ export interface PillarIndex {
       records: number;
       supports: number;
       inferred: number;
+      calculated?: number;
       example_year: number;
     }
   >;

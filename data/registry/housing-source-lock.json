@@ -1,0 +1,26 @@
+{
+  "record": "10.5281/zenodo.21196798",
+  "license": "CC BY 4.0",
+  "terms_url": "https://creativecommons.org/licenses/by/4.0/",
+  "retrieved_on": "2026-12-01",
+  "files": {
+    "buildings": {
+      "path": "data/raw/housing/zenodo-21196798/dataset.csv",
+      "download_url": "https://zenodo.org/api/records/21196798/files/dataset.csv/content",
+      "sha256": "2b7be4ef99d09127f9ad5f9093808584b104f58646467d385d969604f7abd428",
+      "bytes": 2196386
+    },
+    "readme": {
+      "path": "data/raw/housing/zenodo-21196798/README.md",
+      "download_url": "https://zenodo.org/api/records/21196798/files/README.md/content",
+      "sha256": "8fd9fa2c692c4ec1a0b132936a6e5feb52d50fa48609d026ec46a43e3474b029",
+      "bytes": 12195
+    },
+    "method": {
+      "path": "data/raw/housing/zenodo-21196798/Chelazzi-Lawrence_2026_main_text.R",
+      "download_url": "https://zenodo.org/api/records/21196798/files/Chelazzi-Lawrence_2026_main_text.R/content",
+      "sha256": "d7215d783f47144a13ce1683fd1dd56aef13535d58a9ebf27886bc1dc60b5735",
+      "bytes": 26012
+    }
+  }
+}

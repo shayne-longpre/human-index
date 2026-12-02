@@ -165,6 +165,7 @@ export function LedgerSignal({
                             <small>
                               {count.records} known records · {count.supports} source supports ·{' '}
                               {count.inferred} source or Atlas inferences
+                              {count.calculated ? ` · ${count.calculated} calculated from measured inputs` : ''}
                             </small>
                           </p>
                         );

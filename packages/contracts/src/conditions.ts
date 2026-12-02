@@ -12,7 +12,7 @@ export interface ConditionObservation {
   temporal_basis: 'source_year' | 'atlas_inferred_interval' | 'source_valid_interval' | 'period_summary' | 'approximate_date';
   value: number | null; lower?: number | null; upper?: number | null; category?: string | null;
   status: 'known' | 'unknown' | 'uncoded' | 'uncertain' | 'disputed' | 'not_applicable';
-  evidence_kind: 'source_estimate' | 'source_observation' | 'source_model' | 'source_inference' | 'source_coding' | 'atlas_inference';
+  evidence_kind: 'source_estimate' | 'source_observation' | 'source_model' | 'source_inference' | 'source_coding' | 'atlas_inference' | 'atlas_calculation';
   source_id: string; original_record_locator: string; attributes: Record<string, unknown>;
   derivation?: { id: string; version: string; input_ids: string[]; parameters: Record<string, unknown>; rationale: string };
 }
@@ -76,7 +76,7 @@ export function validateConditionDataset(data: ConditionDataset): void {
     for (const n of [row.value, row.lower, row.upper]) if (n != null && !Number.isFinite(n)) throw new Error('Invalid evidence value');
     if (row.lower != null && row.upper != null && row.lower > row.upper) throw new Error('Reversed evidence bounds');
     if (row.status === 'known' && row.value === null && row.category == null && row.lower == null && row.upper == null) throw new Error('Known evidence needs a value, category or bounds');
-    if (row.evidence_kind === 'atlas_inference' && (!row.derivation?.input_ids.length || !row.derivation.version)) throw new Error('Inference requires lineage');
+    if ((row.evidence_kind === 'atlas_inference' || row.evidence_kind === 'atlas_calculation') && (!row.derivation?.input_ids.length || !row.derivation.version)) throw new Error('Derived evidence requires lineage');
   }
 }
 /** Nearby archaeological samples are a viewing window, never interpolated values at the cursor year. */

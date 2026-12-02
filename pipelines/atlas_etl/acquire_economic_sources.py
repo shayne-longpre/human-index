@@ -10,11 +10,13 @@ import argparse
 import hashlib
 import json
 import os
+import tempfile
 import urllib.request
 import zipfile
 from datetime import date
 from pathlib import Path
 
+from .core import artifact_record
 
 WORLD_BANK_INDICATORS = {
     "NY.GDP.MKTP.KD": ("GDP (constant 2015 US$)", "constant 2015 US$"),
@@ -61,6 +63,26 @@ def fetch(url: str, destination: Path) -> None:
         os.replace(partial, destination)
     finally:
         partial.unlink(missing_ok=True)
+
+
+def acquire_files(records):
+    """Install pinned public inputs atomically and verify existing local bytes."""
+    for item in records:
+        path = Path(item["path"])
+        expected = {k: item[k] for k in ("bytes", "sha256")}
+        if path.exists():
+            if artifact_record(path) != expected:
+                raise ValueError(f"Local source input differs from lock: {path}")
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=path.parent) as work:
+            copy = Path(work) / path.name
+            fetch(item["download_url"], copy)
+            if artifact_record(copy) != expected:
+                raise ValueError(
+                    f"Provider bytes changed since the pinned edition: {path.name}"
+                )
+            copy.replace(path)
 
 
 def world_bank_response(path: Path, indicator: str | None) -> tuple[dict, list[dict]]:

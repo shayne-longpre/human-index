@@ -1,3 +1,4 @@
+import { HousingEvidence, isHousingSample } from './HousingEvidence';
 import { rangeColor, rangeLabel, sensitivityOf, sensitivityLabel } from '../scoreMap';
 import { usesInterpolatedPoverty } from '@atlas/contracts';
 import { povertyLabel } from '../povertyEvidence';
@@ -16,6 +17,10 @@ export function conditionValue(data: ConditionDataset, row: ConditionObservation
   if (row.lower != null) return `At least ${row.lower.toLocaleString()} ${data.unit}`;
   if (row.upper != null) return `At most ${row.upper.toLocaleString()} ${data.unit}`;
   return row.status.replaceAll('_', ' ');
+}
+function evidenceBasis(row: ConditionObservation) {
+  if (isHousingSample(row)) return row.value === null && row.status !== 'known' ? 'Sample criteria unmet' : 'Calculated from measured floor areas';
+  return row.evidence_kind.replaceAll('_', ' ');
 }
 export function conditionDate(row: ConditionObservation): string {
   if (row.derivation?.id === 'same-territory-point-change' && typeof row.attributes.from_year === 'number')
@@ -69,7 +74,7 @@ export function ConditionEvidence({ data, rows, year, selectedId, onSelect }: {
       <tbody>{filtered.slice(0, limit).map(r => <tr key={r.id}>
         <th scope="row"><button onClick={() => onSelect(r.id)}>{supports.get(r.support_id)?.label}</button></th>
         <td>{conditionValue(data, r)}{sensitivityOf(r)?.flips && <small>Direction flips with pillar weights</small>}{r.status !== 'known' && r.category ? <small>{r.status}</small> : null}</td>
-        <td>{conditionDate(r)}</td><td>{povertyLabel(r) || r.evidence_kind.replaceAll('_', ' ')}{r.derivation ? <small>Recorded derivation</small> : null}</td>
+        <td>{conditionDate(r)}</td><td>{povertyLabel(r) || evidenceBasis(r)}{r.derivation ? <small>Recorded derivation</small> : null}</td>
       </tr>)}</tbody>
     </table></div>
     {!rows.length ? <p>No source evidence for this date. No estimate has been invented to fill the gap.</p> : null}
@@ -87,7 +92,7 @@ function EvidenceDetail({ data, row, year, support, onClose }: { data: Condition
   return <aside className="evidence-detail" aria-label="Selected evidence">
     <button className="detail-close" onClick={onClose}>Close evidence</button>
     <h3>{support.label} · {conditionValue(data, row)}</h3>
-    <p>{conditionDate(row)} · {row.evidence_kind.replaceAll('_', ' ')} · {row.status}</p>
+    <p>{conditionDate(row)} · {evidenceBasis(row)} · {row.status}</p>
     {sensitivityLabel(row) && <p>{sensitivityLabel(row)}</p>}
     {povertyLabel(row) && <p>{povertyLabel(row)}</p>}
     {typeof row.attributes.comparison_issue === 'string' && <p>{row.attributes.comparison_issue}</p>}
@@ -95,6 +100,7 @@ function EvidenceDetail({ data, row, year, support, onClose }: { data: Condition
       <p>Missing inputs in {row.start_year} · {row.attributes.missing_inputs.join(', ')}</p>}
     {typeof row.attributes.statement === 'string' && <p>{row.attributes.statement}</p>}
     {typeof row.attributes.method === 'string' && <p>{row.attributes.method}</p>}
+    {isHousingSample(row) && <HousingEvidence row={row} />}
     {typeof row.attributes.alternative === 'string' && <p>{row.attributes.alternative}</p>}
     {row.lower != null || row.upper != null ? <p>{data.metric_id==='condition:excavated_caries_people'?'Possible cases across the excavated sample ·':'Source/reporting bounds:'} {row.lower ?? 'not supplied'} to {row.upper ?? 'not supplied'}. See the interval meaning below.</p> : null}
     {typeof row.attributes.atlas_category === 'string' && <p>Atlas category · <strong>{row.attributes.atlas_category}</strong></p>}

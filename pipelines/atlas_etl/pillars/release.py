@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from ..catalog import validate_release_manifest
-from ..conditions import equinox, institutions
+from ..conditions import equinox, housing, institutions
 from ..conditions.common import dataset, finish, observation
 from ..core import artifact_record, write_json
 from ..progress.historical import ethnography
@@ -43,17 +43,31 @@ MAPPING = {
 }
 
 
-LATEST_RID = "atlas-mvp-2026-12-01-r27"
+CIVIC_RID = "atlas-mvp-2026-12-01-r27"
+LATEST_RID = "atlas-mvp-2026-12-01-r28"
 EDITIONS = {
     "r23": LEGACY_RID,
     "r24": PREVIOUS_RID,
     "r25": RID,
     "r26": POVERTY_RID,
-    "r27": LATEST_RID,
+    "r27": CIVIC_RID,
+    "r28": LATEST_RID,
 }
 
 
-def score_layers(manifest, read, out, panel, legacy, plan, panel_file, source, counts):
+def score_layers(
+    manifest,
+    read,
+    out,
+    panel,
+    legacy,
+    plan,
+    panel_file,
+    source,
+    counts,
+    overview,
+    civic,
+):
     base, _ = read("progress_pilot")
     if source["artifact"] != manifest["artifacts"][panel_file]:
         raise ValueError("Score panel identity mismatch")
@@ -232,10 +246,8 @@ def score_layers(manifest, read, out, panel, legacy, plan, panel_file, source, c
             data,
             key,
             read,
-            participation.OVERVIEW
-            if plan == participation.PLAN
-            else historical.OVERVIEW,
-            plan == participation.PLAN,
+            overview,
+            civic,
         )
         ref = finish(data, out)
         ref["available_years"] = sorted(int(y) for y in panel["years"])
@@ -307,11 +319,12 @@ def group_hierarchy(tree, refs, legacy):
                 prod["metric_ids"].append(ref["metric_id"])
 
 
-def publish(target, edition="r27"):
+def publish(target, edition="r28"):
     legacy = edition == "r23"
-    extended = edition in ("r25", "r26", "r27")
-    survey_bridges = edition in ("r26", "r27")
-    civic = edition == "r27"
+    extended = edition in ("r25", "r26", "r27", "r28")
+    survey_bridges = edition in ("r26", "r27", "r28")
+    civic = edition in ("r27", "r28")
+    with_housing = edition == "r28"
     date = EDITIONS[edition][10:20]
 
     plan = expanded.V2 if extended else recipe.ORIGINAL
@@ -319,6 +332,19 @@ def publish(target, edition="r27"):
         plan = replace(plan, version="resident-conditions-three-pillars-v3")
     if civic:
         plan = participation.PLAN
+    overview = participation.OVERVIEW if civic else historical.OVERVIEW
+    if with_housing:
+        overview = {**overview, "material": [*overview["material"], housing.SLUG]}
+        plan = replace(
+            plan,
+            historical={
+                **plan.historical,
+                **{
+                    k: [housing.SLUG, *plan.historical[k]]
+                    for k in ("progress", "material")
+                },
+            },
+        )
     if target.exists():
         raise FileExistsError(target)
     manifest = json.loads((PARENT / "manifest.json").read_text())
@@ -435,6 +461,8 @@ def publish(target, edition="r27"):
                             "retrieved_on": date
                             if s["registry_id"]
                             in ("atlas_three_pillars_v3", "atlas_three_pillars_v4")
+                            else s.get("retrieved_at", "2026-11-29")
+                            if s["registry_id"] == housing.SOURCE
                             else "2026-11-29",
                         }
                     )
@@ -443,6 +471,8 @@ def publish(target, edition="r27"):
                         {k: s[k] for k in ("label", "url", "license")}
                     )
 
+        if with_housing:
+            register(housing.derive(out))
         if civic:
             for ref in ethnography(out, settlement_only=True):
                 register(ref)
@@ -585,10 +615,20 @@ def publish(target, edition="r27"):
                     registry_id="atlas_three_pillars_v4",
                     citation="Atlas r27. Civic participation and consultation use the V-Dem v16 ordinal series. See the pinned panel and codebook.",
                     url="?metric=condition:index_progress&year=2023&release="
-                    + LATEST_RID,
+                    + CIVIC_RID,
                 )
         for ref in score_layers(
-            manifest, read, out, panel, legacy, plan, panel_file, source, counts
+            manifest,
+            read,
+            out,
+            panel,
+            legacy,
+            plan,
+            panel_file,
+            source,
+            counts,
+            overview,
+            civic,
         ):
             register(ref)
         group_hierarchy(manifest["research_hierarchy"], refs, legacy)
@@ -596,6 +636,8 @@ def publish(target, edition="r27"):
             expanded.update_ledger(manifest["research_hierarchy"], refs)
         if civic:
             participation.add_ledger(manifest["research_hierarchy"], refs)
+        if with_housing:
+            housing.add_ledger(manifest["research_hierarchy"])
         bce = {}
         for mid, r in refs.items():
             if r["coverage"]["start_year"] > 0 or r.get("year_files"):
@@ -618,6 +660,9 @@ def publish(target, edition="r27"):
                 if any(v["start_year"] <= -9999 < v["end_year_exclusive"] for v in rows)
                 else min(v["start_year"] for v in rows),
             }
+            calculated = sum(v["evidence_kind"] == "atlas_calculation" for v in rows)
+            if calculated:
+                bce[mid]["calculated"] = calculated
         manifest["pillar_index"] = {
             "version": plan.version,
             "root": recipe.metric(recipe.ROOT),
@@ -676,6 +721,7 @@ def publish(target, edition="r27"):
                     if civic
                     else []
                 )
+                + ([housing.SOURCE] if with_housing else [])
                 + ([lock["id"]] if survey_bridges else [])
                 + (
                     ["undp_hdro", "unesco_uis_literacy", "pip_20260922_surveys_3usd"]
@@ -684,6 +730,11 @@ def publish(target, edition="r27"):
                 ),
                 "parameters": {
                     "parent_manifest": artifact_record(PARENT / "manifest.json"),
+                    **(
+                        {"housing_source_lock": json.loads(housing.LOCK.read_text())}
+                        if with_housing
+                        else {}
+                    ),
                     **(
                         {
                             "poverty_policy": panel["poverty_policy"],
@@ -725,7 +776,7 @@ def publish(target, edition="r27"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--edition", choices=EDITIONS, default="r27")
+    parser.add_argument("--edition", choices=EDITIONS, default="r28")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     publish(args.output or PARENT.parent / EDITIONS[args.edition], args.edition)
