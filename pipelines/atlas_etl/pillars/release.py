@@ -15,6 +15,7 @@ from ..conditions.common import dataset, finish, observation
 from ..core import artifact_record, write_json
 from ..progress.historical import ethnography
 from . import (
+    coverage,
     education,
     expanded,
     historical,
@@ -22,6 +23,7 @@ from . import (
     poverty,
     poverty_review,
     recipe,
+    robustness,
     taxonomy,
 )
 
@@ -44,14 +46,16 @@ MAPPING = {
 
 
 CIVIC_RID = "atlas-mvp-2026-12-01-r27"
-LATEST_RID = "atlas-mvp-2026-12-01-r28"
+HOUSING_RID = "atlas-mvp-2026-12-01-r28"
+LATEST_RID = "atlas-mvp-2026-12-05-r29"
 EDITIONS = {
     "r23": LEGACY_RID,
     "r24": PREVIOUS_RID,
     "r25": RID,
     "r26": POVERTY_RID,
     "r27": CIVIC_RID,
-    "r28": LATEST_RID,
+    "r28": HOUSING_RID,
+    "r29": LATEST_RID,
 }
 
 
@@ -121,8 +125,29 @@ def score_layers(
                 latest_survey=0,
                 latest_interpolated=0,
             )
+            if "coverage_inputs" in panel:
+                # A region's change mean must use the same comparable survey spell in every panel year.
+                change_cohort = set()
+                for code in cohort:
+                    waves = [y[code]["raw"]["poverty"] for y in panel["years"].values()]
+                    basis = {(w["welfare_type"], w["comparable_spell"]) for w in waves}
+                    if (
+                        len(basis) == 1
+                        and all(next(iter(basis)))
+                        and all(w["basis"] != "provider" for w in waves)
+                    ):
+                        change_cohort.add(code)
+                counts[key].update(provider=0, latest_provider=0)
             if key == "poverty":
-                definition += " " + poverty.DEFINITION
+                definition += " " + (
+                    poverty.DEFINITION.removesuffix(
+                        " Outside the two surveys the value stays unknown."
+                    )
+                    if "coverage_inputs" in panel
+                    else poverty.DEFINITION
+                )
+                if "coverage_inputs" in panel:
+                    definition += " For remaining gaps, Atlas can show the World Bank reference-year model as a level when a national survey of the same welfare type is within three years."
         elif modern and key == "poverty":
             definition += " Uses a single national survey in its reporting year. Competing surveys remain unresolved."
         data = dataset(
@@ -157,6 +182,14 @@ def score_layers(
                     "residents": entity["population"],
                     "fixed_cohort": code in cohort,
                 }
+                if (
+                    key == "progress"
+                    and "coverage_inputs" in panel
+                    and value is not None
+                ):
+                    attributes["omission_levels"] = robustness.omission_levels(
+                        plan, raw
+                    )
                 if children:
                     attributes["child_levels"] = {
                         recipe.metric(c): recipe.summarize(c, raw, plan.branches)[0]
@@ -199,6 +232,8 @@ def score_layers(
                             attributes["poverty_issue"] = entity["issues"]["poverty"]
                 if poverty_node:
                     attributes["survey_only_cohort"] = code in survey_cohort
+                    if "coverage_inputs" in panel:
+                        attributes["change_cohort"] = code in change_cohort
                     if survey_input := raw.get("poverty"):
                         basis = survey_input["basis"]
                         attributes["poverty_method"] = basis
@@ -206,10 +241,18 @@ def score_layers(
                             counts[key][basis] += 1
                             if int(year) == latest:
                                 counts[key]["latest_" + basis] += 1
+                        if basis == "provider":
+                            attributes["provider_method"] = survey_input[
+                                "provider_method"
+                            ]
+                            attributes["nearby_surveys"] = survey_input[
+                                "nearby_surveys"
+                            ]
                         if basis == "interpolated":
                             attributes["poverty_years"] = [
                                 r["year"] for r in survey_input["endpoints"]
                             ]
+                        if basis in ("interpolated", "provider"):
                             observed = {k: v for k, v in raw.items() if k != "poverty"}
                             attributes["survey_only_bounds"] = list(
                                 recipe.summarize(key, observed, plan.branches)[1:]
@@ -319,12 +362,13 @@ def group_hierarchy(tree, refs, legacy):
                 prod["metric_ids"].append(ref["metric_id"])
 
 
-def publish(target, edition="r28"):
+def publish(target, edition="r29"):
     legacy = edition == "r23"
-    extended = edition in ("r25", "r26", "r27", "r28")
-    survey_bridges = edition in ("r26", "r27", "r28")
-    civic = edition in ("r27", "r28")
-    with_housing = edition == "r28"
+    extended = edition in ("r25", "r26", "r27", "r28", "r29")
+    survey_bridges = edition in ("r26", "r27", "r28", "r29")
+    civic = edition in ("r27", "r28", "r29")
+    with_housing = edition in ("r28", "r29")
+    validate_index = edition == "r29"
     date = EDITIONS[edition][10:20]
 
     plan = expanded.V2 if extended else recipe.ORIGINAL
@@ -460,7 +504,11 @@ def publish(target, edition="r28"):
                             "license": s["license"],
                             "retrieved_on": date
                             if s["registry_id"]
-                            in ("atlas_three_pillars_v3", "atlas_three_pillars_v4")
+                            in (
+                                "atlas_three_pillars_v3",
+                                "atlas_three_pillars_v4",
+                                "atlas_three_pillars_r29",
+                            )
                             else s.get("retrieved_at", "2026-11-29")
                             if s["registry_id"] == housing.SOURCE
                             else "2026-11-29",
@@ -575,12 +623,18 @@ def publish(target, edition="r28"):
                 if civic
                 else expanded.FIELDS,
             )
+            if validate_index:
+                coverage.enrich(panel, stage / coverage.FILE)
+                manifest["artifacts"][coverage.FILE] = artifact_record(
+                    stage / coverage.FILE
+                )
             panel["inputs"] = {
                 f: manifest["artifacts"][f]
                 for f in sorted(
                     set(panel["files"].values())
                     | {p["file"] for p in second_inputs.values()}
                     | {"population.json", panel_file}
+                    | ({coverage.FILE} if validate_index else set())
                 )
             }
             panel["recipe"] = plan.version
@@ -617,6 +671,29 @@ def publish(target, edition="r28"):
                     url="?metric=condition:index_progress&year=2023&release="
                     + CIVIC_RID,
                 )
+        if validate_index:
+            source.update(
+                registry_id="atlas_three_pillars_r29",
+                label="Atlas resident conditions · r29",
+                citation="Atlas r29. Score panel with dated survey and reference-year level inputs.",
+                url="?metric=condition:index_progress&year=2023&release=" + LATEST_RID,
+            )
+            model_source = panel["coverage_inputs"]["source"]
+            manifest["source_releases"].append(
+                {
+                    "id": model_source["id"],
+                    "publisher": "World Bank PIP",
+                    "license": model_source["license"],
+                    "retrieved_on": model_source["retrieved_on"],
+                }
+            )
+            manifest["citations"].append(
+                {
+                    "label": "World Bank PIP reference-year estimates",
+                    "url": model_source["download_url"],
+                    "license": model_source["license"],
+                }
+            )
         for ref in score_layers(
             manifest,
             read,
@@ -696,6 +773,11 @@ def publish(target, edition="r28"):
                 poverty.update_ledger(
                     index, manifest["research_hierarchy"], lock, review
                 )
+        if validate_index:
+            from . import case_studies
+
+            case_studies.publish(read, stage, manifest)
+            coverage.update_ledger(index, manifest["research_hierarchy"], model_source)
         write_json(
             new / "hierarchy.json",
             {
@@ -722,6 +804,7 @@ def publish(target, edition="r28"):
                     else []
                 )
                 + ([housing.SOURCE] if with_housing else [])
+                + ([model_source["id"], "jme_2026_survey"] if validate_index else [])
                 + ([lock["id"]] if survey_bridges else [])
                 + (
                     ["undp_hdro", "unesco_uis_literacy", "pip_20260922_surveys_3usd"]
@@ -776,7 +859,7 @@ def publish(target, edition="r28"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--edition", choices=EDITIONS, default="r28")
+    parser.add_argument("--edition", choices=EDITIONS, default="r29")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     publish(args.output or PARENT.parent / EDITIONS[args.edition], args.edition)

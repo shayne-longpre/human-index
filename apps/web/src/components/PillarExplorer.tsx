@@ -138,7 +138,8 @@ export function PillarExplorer({
                 Poverty depth in these scores · {summary.poverty_inputs.survey} survey-based ·{' '}
                 {summary.poverty_inputs.interpolated} with Atlas interpolation
                 {from !== null ? ' at one or both dates' : ''}.{' '}
-                {summary.poverty_inputs.interpolated > 0 && 'A gold ring marks interpolated scores. '}
+                {summary.poverty_inputs.provider > 0 && ` · ${summary.poverty_inputs.provider} World Bank modeled levels. `}
+                {(summary.poverty_inputs.provider + summary.poverty_inputs.interpolated) > 0 && 'A gold ring marks estimated scores. '}
                 <a href="#atlas-estimates">Estimate setting ↓</a>
               </small>
             )}

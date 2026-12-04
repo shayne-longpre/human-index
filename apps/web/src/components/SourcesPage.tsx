@@ -1,3 +1,4 @@
+import { IndexValidation } from './IndexValidation';
 import { Fragment, useMemo, useState } from 'react';
 import { type AtlasReleaseManifest } from '@atlas/contracts';
 import fallbackHierarchy from '../../../../data/registry/research-hierarchy-v3.json';
@@ -263,6 +264,7 @@ export function SourcesPage({ manifest }: { manifest: AtlasReleaseManifest }) {
           </a>
         </p>
       )}
+      {index?.validation_file && <IndexValidation release={manifest.release_id} file={index.validation_file} />}
       {showIndex && (
         <p className="ledger-explainer">
           Scores cover 2012–2023. Each parent needs every child. Low, lower-middle, upper-middle and high

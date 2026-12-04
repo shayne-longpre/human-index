@@ -57,3 +57,22 @@ export function partialScoreRange(row: ConditionObservation): [number, number] |
     return undefined;
   return [lo, hi];
 }
+
+/** Sensitivity band across four pillar weights and omission of each scored signal. */
+export function omissionTest(
+  before: Record<string, number> | undefined,
+  after: Record<string, number> | undefined,
+  weights: WeightSensitivity | undefined,
+) {
+  if (!before || !after || !weights) return undefined;
+  const keys = Object.keys(after);
+  if (!keys.length || Object.keys(before).length !== keys.length ||
+      keys.some(k => !Number.isFinite(after[k]) || !Number.isFinite(before[k]))) return undefined;
+  const omissions = Object.fromEntries(keys.map(k => [k, after[k] - before[k]]));
+  const changes = [...Object.values(weights.changes), ...Object.values(omissions)];
+  const low = Math.min(...changes), high = Math.max(...changes);
+  const threshold = 0.5;
+  const label = low >= threshold ? 'Clear gain' : high <= -threshold ? 'Clear loss' :
+    Math.max(Math.abs(low), Math.abs(high)) < threshold ? 'Small under all tests' : 'Sensitive';
+  return { method: 'omit-one-signal-v1', threshold, low, high, label, omissions };
+}

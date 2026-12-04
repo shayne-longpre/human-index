@@ -1,0 +1,11 @@
+{
+  "id": "world-bank-pip-reference-years-20260922",
+  "version": "20260922_2021_01_02_PROD",
+  "license": "CC BY 4.0 (World Bank Poverty and Equity Database catalog)",
+  "terms_url": "https://datacatalog.worldbank.org/search/dataset/0038020/poverty-and-equity-database-poverty-and-inequality-platform",
+  "download_url": "https://api.worldbank.org/pip/v1/pip?country=ALL&povline=3&version=20260922_2021_01_02_PROD&fill_gaps=true&format=csv",
+  "path": "data/raw/pip/20260922_2021_01_02_PROD/lineups-3usd.csv",
+  "retrieved_on": "2026-12-05",
+  "bytes": 2752855,
+  "sha256": "d180d3e52855ee84fef862b41b7b4356ca46c4ccc4ab43bab83cee3664144d37"
+}

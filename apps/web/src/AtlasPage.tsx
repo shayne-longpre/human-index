@@ -1,4 +1,4 @@
-import { rangeColor, rangeLabel, sensitivityLabel, sensitivityOf } from './scoreMap';
+import { changeColor, rangeColor, rangeLabel, sensitivityLabel, sensitivityOf } from './scoreMap';
 import { historicalPillarMarkers } from './pillarMarkers';
 import { PillarExplorer } from './components/PillarExplorer';
 import { povertyLabel } from './povertyEvidence';
@@ -351,7 +351,7 @@ export function AtlasPage() {
   },[pillar,release,metric,year]);
   const mapValues = useMemo(() => mappedPillar ? new Map([...mappedPillar].map(([code,r])=>[code,r.value])) : valueByCode,[mappedPillar,valueByCode]);
   const pillarStyles = useMemo(() => mappedPillar && new Map([...mappedPillar].map(([code, r]) => [
-    code, { partial: rangeColor(r), flip: Boolean(sensitivityOf(r)?.flips) }
+    code, { partial: changeColor(r) ?? rangeColor(r), flip: Boolean(sensitivityOf(r)?.flips) }
   ])), [mappedPillar]);
   const mapLabels = useMemo(() => mappedPillar ? new Map([...mappedPillar].map(([code, r]) => {
     const range = rangeLabel(r);
@@ -631,7 +631,7 @@ export function AtlasPage() {
             <span className="eyebrow">A measured view of our shared world</span>
             <h1>Where people lived.<br />What the evidence can tell us.</h1>
           </div>
-          {release.manifest.progress_pilot?.representation_file ? <p>Explore where people lived and what we can measure about their lives. <span className="atlas-entry-links"><a href={`?metric=${release.manifest.pillar_index?.root ?? "condition:progress_pilot"}&year=2023&release=${release.manifest.release_id}`}>{release.manifest.pillar_index ? "Three-pillar Human Progress Index" : "Human Progress pilot"} ↗</a><a href={`?metric=condition:progress_pilot&year=-4999&release=${release.manifest.release_id}#index-breakdown`}>Historical case studies ↗</a></span></p> : <p>
+          {release.manifest.progress_pilot?.representation_file ? <p>Explore where people lived and what we can measure about their lives. <span className="atlas-entry-links"><a href={`?metric=${release.manifest.pillar_index?.root ?? "condition:progress_pilot"}&year=2023&release=${release.manifest.release_id}`}>{release.manifest.pillar_index ? "Three-pillar Human Progress Index" : "Human Progress pilot"} ↗</a><a href={release.manifest.pillar_index?.validation_file ? `?page=sources&release=${release.manifest.release_id}#index-validation` : `?metric=condition:progress_pilot&year=-4999&release=${release.manifest.release_id}#index-breakdown`}>{release.manifest.pillar_index?.validation_file ? '30 case studies' : 'Historical case studies'} ↗</a></span></p> : <p>
             Explore population through deep time, changing political maps, economic conditions, health,
             voting eligibility and religion policy. Source evidence and Atlas estimates stay visibly distinct.
           </p>}
@@ -682,7 +682,7 @@ export function AtlasPage() {
               </button>
               <div className="release-badge">
                 <span className="release-dot" aria-hidden="true" />
-                {pillar?.summary.poverty_inputs ? (pillar.summary.poverty_inputs.interpolated ? 'Poverty · surveys + estimates' : 'Poverty · survey years') : 'Genuine source data'}
+                {pillar?.summary.poverty_inputs ? ((pillar.summary.poverty_inputs.interpolated + pillar.summary.poverty_inputs.provider) ? 'Poverty · surveys + estimates' : 'Poverty · survey years') : 'Genuine source data'}
               </div>
             </div>
           </div>
@@ -722,7 +722,7 @@ export function AtlasPage() {
               onCameraChange={(nextCamera) => setCamera(normalizeAtlasMapCamera(nextCamera))}
             />
           </Suspense>
-          {historicBranch ? <div className="legend" aria-label="Historical evidence by pillar"><div className="legend-heading">Historical evidence by pillar</div><div className="pillar-key"><span>Rights</span><span>Material conditions</span><span>Quality of life</span></div><small>Rings share a location · gray means unresolved</small></div> : historicalPilot ? <div className="legend" aria-label="Historical evidence locations"><div className="legend-heading">Historical evidence</div><div className="legend-unknown"><i className="coverage-marker"/> Dated reference location · select to inspect</div></div> : <Legend metric={presentation} partial={Boolean(pillar?.summary.partial && !historicBranch)} flips={Boolean(pillar?.summary.flips)} hasBounds={conditionPoints.some(point => point.boundsOnly)} unavailable={deepTimePopulation} surface={populationSurface !== null} />}
+          {historicBranch ? <div className="legend" aria-label="Historical evidence by pillar"><div className="legend-heading">Historical evidence by pillar</div><div className="pillar-key"><span>Rights</span><span>Material conditions</span><span>Quality of life</span></div><small>Rings share a location · gray means unresolved</small></div> : historicalPilot ? <div className="legend" aria-label="Historical evidence locations"><div className="legend-heading">Historical evidence</div><div className="legend-unknown"><i className="coverage-marker"/> Dated reference location · select to inspect</div></div> : <Legend metric={presentation} robustness={Boolean(node?.metric_id === release.manifest.pillar_index?.root && from !== null && release.manifest.pillar_index?.validation_file)} partial={Boolean(pillar?.summary.partial && !historicBranch)} flips={Boolean(pillar?.summary.flips)} hasBounds={conditionPoints.some(point => point.boundsOnly)} unavailable={deepTimePopulation} surface={populationSurface !== null} />}
 
           <div className="date-display" aria-label={`Requested date ${formatAstronomicalYear(year)}`}>
             <span>Requested date</span>
@@ -828,7 +828,7 @@ export function AtlasPage() {
           </p>
           <label className="estimate-toggle">
             <input id="atlas-estimates" type="checkbox" checked={estimatesEnabled} onChange={(event) => { pushViewHistory(); setEstimatesEnabled(event.target.checked); }} />
-            Include bounded Atlas estimates between source dates
+            {node?.score_coverage?.provider !== undefined ? 'Include Atlas interpolation and World Bank reference-year levels' : 'Include bounded Atlas estimates between source dates'}
           </label>
           <p className="scope-note">{(historicalPilot || metric.id === 'condition:clio_life_population' || metric.id === 'condition:life_band_inference') ? 'Disabling estimates hides records that use temporal interpolation for residents or a lifespan band. Study-period summaries retain their original dating.' : node?.score_coverage?.survey !== undefined ? 'Disabling estimates requires survey-year poverty depth for each score and both dates of a change.' : metric.interpolation_policy?.note ?? 'Survey-based poverty and inequality series retain their source dates. HYDE count interpolation preserves totals and does not reconstruct intervening events.'}</p>
           <div className={metric.id === 'population_total' ? 'layer-date-grid layer-date-grid-four' : 'layer-date-grid'} aria-label="Effective evidence dates">

@@ -103,6 +103,8 @@ export function pillarView(
     for (const [id, v] of Object.entries(children ?? {}))
       weightedChildren[id] = (weightedChildren[id] ?? 0) + v * weight;
   }
+  const testedChange = from !== null && data.metric_id === 'condition:index_progress' &&
+    data.observations.some(r => r.attributes.omission_levels !== undefined);
   const summary = {
     node: data.metric_id,
     year,
@@ -118,9 +120,10 @@ export function pillarView(
       : from === null
         ? { kind: 'level', domain: [0, 100], transform: 'linear' }
         : {
-            kind: 'change',
+            kind: testedChange ? 'change robustness categories' : 'change',
             domain: [-100, 100],
-            transform: 'signed log1p',
+            transform: testedChange ? 'four weights and single-signal omissions' : 'signed log1p',
+            ...(testedChange ? { threshold_points: 0.5, categories: ['Clear gain', 'Clear loss', 'Small under all tests', 'Sensitive'] } : {}),
             unit: 'index points',
           },
     records: observations.length,
@@ -130,7 +133,8 @@ export function pillarView(
     ...(rows.some(r => r.attributes.survey_only_cohort !== undefined) ? {
       poverty_inputs: {
         survey: observations.filter(r => r.value !== null && !usesInterpolatedPoverty(r)).length,
-        interpolated: observations.filter(r => r.value !== null && usesInterpolatedPoverty(r)).length,
+        interpolated: observations.filter(r => r.value !== null && (r.attributes.poverty_method === 'interpolated' || r.attributes.from_poverty_method === 'interpolated')).length,
+        provider: observations.filter(r => r.value !== null && r.attributes.poverty_method === 'provider').length,
       },
     } : {}),
     children: Object.fromEntries(

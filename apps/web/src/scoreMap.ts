@@ -1,4 +1,4 @@
-import { partialScoreRange, type ConditionObservation, type WeightSensitivity } from '@atlas/contracts';
+import { omissionTest, partialScoreRange, type ConditionObservation, type WeightSensitivity } from '@atlas/contracts';
 import type { Rgba } from './format';
 
 export const rangeWidths: { minimum: number; label: string; color: Rgba }[] = [
@@ -31,7 +31,25 @@ export function sensitivityLabel(row: ConditionObservation) {
     v.toLocaleString(undefined, { signDisplay: 'exceptZero', maximumFractionDigits: 3 });
   const d = test.changes;
   return (
+    (row.attributes.robustness ? robustnessLabel(row) + ' · ' : '') +
     (test.flips ? 'Direction flips' : 'No reversal under tested weights') +
     ` · equal ${fmt(d.equal)}, rights-first ${fmt(d.rights)}, economics-first ${fmt(d.material)}, quality-first ${fmt(d.quality)} points`
   );
+}
+
+export function robustnessLabel(row: ConditionObservation) {
+  const result = row.attributes.robustness as ReturnType<typeof omissionTest>;
+  return result ? result.label + ' · tested changes ' + result.low.toFixed(2) + ' to ' + result.high.toFixed(2) + ' points' : '';
+}
+
+export const changeColors: Record<string, Rgba> = {
+  'Clear gain': [107, 188, 148, 255],
+  'Clear loss': [192, 101, 91, 255],
+  'Small under all tests': [166, 170, 158, 255],
+  Sensitive: [200, 161, 97, 255],
+};
+
+export function changeColor(row: ConditionObservation) {
+  const test = row.attributes.robustness as ReturnType<typeof omissionTest>;
+  return test ? changeColors[test.label] : undefined;
 }

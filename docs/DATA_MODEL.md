@@ -2,6 +2,12 @@
 
 Version: proposed 0.1. Scientific contracts are release requirements; implementation details may be simplified where they preserve meaning.
 
+## R29 score evidence and validation
+
+Each added poverty or stunting input references a row in `pillars/coverage-inputs.json`, which retains source fields, row number, pinned file identities and transformation parameters. The score panel separates survey, Atlas interpolated and World Bank modeled poverty bases. A provider estimate is eligible for a level only. The score series stores the 17 single-omission levels for each complete composite. Exact-view change exports contain both endpoint sets, the differences, scenario range and threshold label. `fixed_cohort` on a level requires complete data in every panel year. For a change mean the release also requires one consistent welfare type and comparability spell through the entire time series.
+
+The versioned case catalog specifies the expected comparison independently of the observed outcome. `pillar_index.validation_file` resolves to a manifest-pinned report with source record references, comparison results, regional resident denominators and external benchmark disagreements. Historical category checks retain the native support, source units or categories and period of application. [Methods and current results](THREE_PILLAR_INDEX.md)
+
 ## R21 index and historical categories
 
 The pilot groups nine exact-year components into four domains. Its bundle records the chosen weights, component values, missing-weight bounds, source scenarios, eligible cohort and annual resident weights. Historical categorical inferences require input record IDs, versioned rules, parameters and pinned artifacts. The temporal basis `atlas_inferred_interval` marks a bounded estimated category between source observations. The field `period_summary` retains a study or polity period even when the UI selects a year inside it. [Recipe and denominator matrix](HUMAN_PROGRESS_PILOT.md)

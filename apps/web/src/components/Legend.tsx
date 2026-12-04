@@ -1,4 +1,4 @@
-import { rangeWidths, flipColor } from '../scoreMap';
+import { changeColors, rangeWidths, flipColor } from '../scoreMap';
 import { boundsColor, conditionCategoryColor } from '../conditionColors';
 import type { PublishedMetric } from '@atlas/contracts';
 import { metricView } from '../metricViews';
@@ -10,9 +10,10 @@ interface LegendProps {
   hasBounds?: boolean;
   partial?: boolean;
   flips?: boolean;
+  robustness?: boolean;
 }
 
-export function Legend({ metric, unavailable = false, surface = false, hasBounds = false, partial, flips }: LegendProps) {
+export function Legend({ metric, unavailable = false, surface = false, hasBounds = false, partial, flips, robustness }: LegendProps) {
   const view = metricView(metric);
   if (metric.id.startsWith('condition:') && metric.category_labels && !metric.display_scale.fixed_domain) return (
     <div className="legend" aria-label="Source categories, no welfare ranking"><div className="legend-heading">{metric.label}</div>
@@ -44,10 +45,14 @@ export function Legend({ metric, unavailable = false, surface = false, hasBounds
         <span>{metric.label}</span>
         <span>{metric.aggregation_kind === 'population_total' ? 'log scale' : metric.id === 'condition:hyde_urban' ? 'people / 1° bin · log' : metric.unit}</span>
       </div>
+      {robustness ? <div className="condition-category-key">{Object.entries(changeColors).map(([label,color]) =>
+        <span key={label}><i style={{backgroundColor:'rgb('+color.slice(0,3).join(',')+')'}} />{label}</span>)}
+        <small>Clear changes reach 0.5 points under every test.</small></div> : <>
       <div className={`legend-ramp ${view.legendClass}`} aria-hidden="true" />
       <div className="legend-labels">
         {view.legendLabels.map((label) => <span key={label}>{label}</span>)}
       </div>
+      </>}
       {partial && <>
         <div className="legend-unknown">Partial score range · width in points</div>
         <div className="range-width-key">{rangeWidths.slice().reverse().map(band => (

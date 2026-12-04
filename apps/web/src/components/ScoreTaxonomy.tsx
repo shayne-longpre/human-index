@@ -10,13 +10,13 @@ export function ScoreScale({ entry, bands }: { entry: IndexEntry; bands: ScoreBa
       {coverage?.latest_year !== undefined && (
         <small>
           <strong>{coverage.latest_year}</strong> · {coverage.latest_survey} survey-based ·{' '}
-          {coverage.latest_interpolated} interpolated
+          {coverage.latest_interpolated} interpolated{coverage.provider !== undefined && ` · ${coverage.latest_provider} World Bank modeled levels`}
         </small>
       )}
       {coverage?.survey !== undefined && (
         <small>
           All scored years, poverty depth · {coverage.survey.toLocaleString()} survey-based ·{' '}
-          {coverage.interpolated!.toLocaleString()} with Atlas interpolation
+          {coverage.interpolated!.toLocaleString()} with Atlas interpolation{coverage.provider !== undefined && ` · ${coverage.provider} World Bank modeled levels`}
         </small>
       )}
       {coverage && (

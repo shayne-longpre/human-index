@@ -972,6 +972,25 @@
       "release_ready": true
     },
     {
+      "id": "world-bank-pip-reference-years-20260922",
+      "label": "World Bank PIP \u00b7 reference-year poverty estimates",
+      "dossier": "Poverty and material resources",
+      "role": "poverty_reference_year_levels",
+      "candidate_release": "20260922_2021_01_02_PROD",
+      "license": "CC BY 4.0 (World Bank Poverty and Equity Database catalog)",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://pip.worldbank.org/",
+        "https://api.worldbank.org/pip/v1/pip?country=ALL&povline=3&version=20260922_2021_01_02_PROD&fill_gaps=true&format=csv"
+      ],
+      "blockers": [],
+      "notes": "Country reference-year levels. The Index compares changes using comparable surveys and bounded survey interpolation.",
+      "checked_at": "2026-12-05",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
       "id": "gini_project_site_level",
       "label": "Global Dynamics of Inequality · SiteGiniLevel",
       "dossier": "Archaeological housing inequality",

@@ -1,5 +1,5 @@
 import { HousingEvidence, isHousingSample } from './HousingEvidence';
-import { rangeColor, rangeLabel, sensitivityOf, sensitivityLabel } from '../scoreMap';
+import { changeColor, rangeColor, rangeLabel, sensitivityOf, sensitivityLabel } from '../scoreMap';
 import { usesInterpolatedPoverty } from '@atlas/contracts';
 import { povertyLabel } from '../povertyEvidence';
 import { conditionCategoryColor, boundsColor } from '../conditionColors';
@@ -46,7 +46,7 @@ export function evidencePoints(data: ConditionDataset, rows: ConditionObservatio
     const partialRange = records.length === 1 ? rangeLabel(r) : '';
     return [{ id: r.id, boundsOnly, partialRange, weightFlip: sensitivityOf(r)?.flips, inferredPoverty: known && usesInterpolatedPoverty(r), point: support.point, label: support.label, value: known ? r.value : null,
       ...(support.kind === 'modeled_grid_bin' ? {gridDegrees: 1 as const} : {}),
-      color: partialRange ? rangeColor(r) : boundsOnly ? boundsColor : known && r.category != null ? conditionCategoryColor(r.category, data.category_labels ?? {}) : undefined,
+      color: changeColor(r) ?? (partialRange ? rangeColor(r) : boundsOnly ? boundsColor : known && r.category != null ? conditionCategoryColor(r.category, data.category_labels ?? {}) : undefined),
       text: `${support.label}\n${records.length === 1 ? label + ' · ' + conditionDate(r) : records.length + ' distinct source records; no averaging'}${povertyLabel(r) ? '\n' + povertyLabel(r) : ''}${sensitivityLabel(r) ? '\n'+sensitivityLabel(r) : ''}\n${support.placement_note}` }];
   });
 }

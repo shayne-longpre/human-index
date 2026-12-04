@@ -11,7 +11,7 @@ summary. Sources, uncertainty, and missing evidence remain visible.
 
 ## Current release
 
-R28 maps 17 scored signals across **Human rights & governance**, **Economics & Material Resources**, and **Quality of life** for 2012–2023. In 2023, 45 territories have a point score and 172 have partial score ranges. Change maps flag places where giving one pillar more weight reverses the direction of change. Participation distinguishes legal voting eligibility, voluntary civic activity and policy consultation. The historical map includes settlement, governance, exchange, recordkeeping and residential floor-area inequality. Select a Southwest Asian housing sample to inspect the building sizes behind its coefficient. Sources gives the signal definitions, native categories, source products and remaining gaps. [Three-pillar methods and coverage](docs/THREE_PILLAR_INDEX.md)
+R29 maps 17 signals across **Human rights & governance**, **Economics & Material Resources** and **Quality of life**. In 2023, 89 of 217 territories have complete levels, covering 64.4% of reference residents. Change maps distinguish robust gains and losses, small changes and changes sensitive to the chosen signals or weights. Sources includes 30 cited case studies, regional population coverage and comparisons with HDI and child mortality. Historical layers expose dated evidence on its original support. [Methods, coverage and case results](docs/THREE_PILLAR_INDEX.md)
 
 The earlier four-domain pilot and its 6,658 historical population records remain available under **Historical case studies**. [Population coverage](docs/HISTORICAL_POPULATION_COVERAGE.md) · [Four-domain pilot](docs/HUMAN_PROGRESS_PILOT.md)
 

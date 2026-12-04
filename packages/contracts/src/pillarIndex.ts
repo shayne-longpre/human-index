@@ -1,4 +1,4 @@
-import { comparePillarWeights, pillarWeightTest } from './scoreDiagnostics';
+import { comparePillarWeights, omissionTest, pillarWeightTest } from './scoreDiagnostics';
 import type { ConditionDataset, ConditionObservation } from './conditions';
 import type { AtlasReleaseManifest } from './release';
 
@@ -34,6 +34,8 @@ export interface PillarNode {
     survey?: number;
     interpolated?: number;
     latest_year?: number;
+    provider?: number;
+    latest_provider?: number;
     latest_survey?: number;
     latest_interpolated?: number;
   };
@@ -41,6 +43,7 @@ export interface PillarNode {
 export interface PillarIndex {
   version: string;
   root: Metric;
+  validation_file?: string;
   display_bands?: ScoreBand[];
   nodes: PillarNode[];
   bce: Record<
@@ -57,6 +60,8 @@ export interface PillarIndex {
 export function validatePillarIndex(manifest: AtlasReleaseManifest) {
   const tree = manifest.pillar_index;
   if (!tree) return;
+  if (tree.validation_file !== undefined && !manifest.artifacts[tree.validation_file])
+    throw new Error('Index validation report is missing from the release manifest');
   const metrics = new Set(manifest.condition_evidence?.map((r) => r.metric_id));
   const nodes = new Map(tree.nodes.map((n) => [n.metric_id, n]));
   const indicators = new Set(
@@ -78,7 +83,7 @@ export function validatePillarIndex(manifest: AtlasReleaseManifest) {
         coverage &&
         (!Object.values(coverage).every((v) => Number.isInteger(v) && v >= 0) ||
           ((coverage.survey !== undefined || coverage.interpolated !== undefined) &&
-            (coverage.survey ?? NaN) + (coverage.interpolated ?? NaN) !== coverage.known) ||
+            (coverage.survey ?? NaN) + (coverage.interpolated ?? NaN) + (coverage.provider ?? 0) !== coverage.known) ||
           coverage.known > coverage.total ||
           coverage.fixed_cohort > coverage.known)
       )
@@ -145,7 +150,8 @@ export function pairedChange(
   const after = end.value;
   const earlierBasis = start?.attributes.poverty_basis;
   const laterBasis = end.attributes.poverty_basis;
-  const surveyBreak =
+  const provider = end.attributes.poverty_method === 'provider' || start?.attributes.poverty_method === 'provider';
+  const surveyBreak = provider ||
     earlierBasis !== undefined &&
     laterBasis !== undefined &&
     incompatiblePovertySurveys(earlierBasis, laterBasis);
@@ -165,6 +171,9 @@ export function pairedChange(
     }),
   );
   const sensitivity = comparePillarWeights(delta, contributions);
+  const omitBefore = start?.attributes.omission_levels as Record<string, number> | undefined;
+  const omitAfter = end.attributes.omission_levels as Record<string, number> | undefined;
+  const robustness = omissionTest(omitBefore, omitAfter, sensitivity);
   return {
     ...end,
     id: `change:${from}:${end.id}`,
@@ -172,6 +181,7 @@ export function pairedChange(
     value: delta,
     attributes: {
       ...end.attributes,
+      ...(end.attributes.change_cohort !== undefined ? { fixed_cohort: end.attributes.change_cohort } : {}),
       from_year: from,
       from_value: before,
       to_value: after,
@@ -184,12 +194,13 @@ export function pairedChange(
         : {}),
       ...(earlierBasis !== undefined ? { from_poverty_basis: earlierBasis } : {}),
       ...(surveyBreak
-        ? { comparison_issue: 'PIP survey welfare types or comparability spells differ or are unspecified.' }
+        ? { comparison_issue: provider ? 'World Bank reference-year estimates support levels only.' : 'PIP survey welfare types or comparability spells differ or are unspecified.' }
         : {}),
       ...(start?.attributes.missing_inputs ? { from_missing_inputs: start.attributes.missing_inputs } : {}),
       baseline_residents: start?.attributes.residents ?? null,
       child_contributions: contributions,
       ...(sensitivity ? { weight_sensitivity: sensitivity } : {}),
+      ...(robustness ? { robustness, from_omission_levels: omitBefore } : {}),
       unbounded_endpoint: b - a >= 100 - 1e-9 || d - c >= 100 - 1e-9,
       missing_weight_bounds: surveyBreak ? [-100, 100] : [c - b, d - a],
     },
@@ -238,7 +249,7 @@ export function validatePillarComparison(
   for (const r of data.observations) {
     const a = r.attributes.from_value,
       b = r.attributes.to_value;
-    const comparable = !incompatiblePovertySurveys(
+    const comparable = r.attributes.poverty_method !== 'provider' && r.attributes.from_poverty_method !== 'provider' && !incompatiblePovertySurveys(
       r.attributes.from_poverty_basis,
       r.attributes.poverty_basis,
     );
@@ -260,6 +271,15 @@ export function validatePillarComparison(
       )
         throw new Error('Exported pillar sensitivity differs from its endpoint contributions');
     }
+    const omission = omissionTest(r.attributes.from_omission_levels as Record<string, number> | undefined,
+      r.attributes.omission_levels as Record<string, number> | undefined,
+      r.attributes.weight_sensitivity as ReturnType<typeof comparePillarWeights>);
+    const actual = r.attributes.robustness as typeof omission;
+    if (omission ? !actual || actual.method !== omission.method || actual.label !== omission.label ||
+      actual.threshold !== omission.threshold || actual.low !== omission.low || actual.high !== omission.high ||
+      Object.keys(actual.omissions ?? {}).length !== Object.keys(omission.omissions).length ||
+      Object.entries(omission.omissions).some(([k,v]) => actual.omissions?.[k] !== v) : actual !== undefined)
+      throw new Error('Exported omission test differs from endpoint levels');
     const v = comparable && typeof a === 'number' && typeof b === 'number' ? b - a : null;
     if (
       r.value !== v ||
@@ -282,17 +302,19 @@ export function validatePillarComparison(
 
 export function usesInterpolatedPoverty(row: ConditionObservation) {
   return (
-    row.attributes.poverty_method === 'interpolated' || row.attributes.from_poverty_method === 'interpolated'
+    row.attributes.poverty_method === 'interpolated' || row.attributes.from_poverty_method === 'interpolated' ||
+    row.attributes.poverty_method === 'provider' || row.attributes.from_poverty_method === 'provider'
   );
 }
 
 /** Keep every territorial denominator and the other observed children when an estimate is disabled. */
 export function surveyOnlyLevel(row: ConditionObservation): ConditionObservation {
   if (row.attributes.survey_only_cohort === undefined) return row;
-  const attributes = { ...row.attributes, fixed_cohort: row.attributes.survey_only_cohort };
-  if (row.attributes.poverty_method !== 'interpolated') return { ...row, attributes };
+  const attributes = { ...row.attributes, fixed_cohort: row.attributes.survey_only_cohort,
+    ...(row.attributes.change_cohort !== undefined ? {change_cohort: Boolean(row.attributes.change_cohort && row.attributes.survey_only_cohort)} : {}) };
+  if (!usesInterpolatedPoverty(row)) return { ...row, attributes };
   const masked: Record<string, unknown> = { ...attributes };
-  for (const k of ['poverty_method', 'poverty_years', 'poverty_basis', 'source_measure']) delete masked[k];
+  for (const k of ['poverty_method', 'poverty_years', 'poverty_basis', 'source_measure', 'omission_levels', 'provider_method', 'nearby_surveys']) delete masked[k];
   if (typeof masked.poverty_child === 'string') {
     masked.child_levels = {
       ...(masked.child_levels as Record<string, number | null>),
@@ -301,7 +323,7 @@ export function surveyOnlyLevel(row: ConditionObservation): ConditionObservation
   }
   masked.missing_weight_bounds = masked.survey_only_bounds;
   masked.missing_inputs = [...(masked.missing_inputs as string[]), 'Poverty depth at $3 a day'];
-  masked.poverty_issue = 'No survey in this reporting year. Atlas interpolation is switched off.';
+  masked.poverty_issue = row.attributes.poverty_method === 'provider' ? 'World Bank reference-year estimate switched off.' : 'No survey in this reporting year. Atlas interpolation is switched off.';
   return {
     ...row,
     status: 'unknown',

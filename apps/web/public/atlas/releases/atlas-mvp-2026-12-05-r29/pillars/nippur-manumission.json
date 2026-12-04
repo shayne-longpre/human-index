@@ -1,0 +1,29 @@
+{
+  "id": "cdli-P261082",
+  "slug": "manumission_tablet",
+  "observation": "manumission:P261082",
+  "support": "nippur",
+  "registry_id": "cdli",
+  "publisher": "Cuneiform Digital Library Initiative",
+  "label": "Documented manumission · Nippur",
+  "unit": "legal practice",
+  "category": "Release from slavery documented for one person",
+  "basis": "approximate_date",
+  "url": "https://cdli.earth/artifacts/261082",
+  "edition": "CDLI P261082, Penn Museum CBS 04886. E. Chiera (1922), PBS 8/2, 137. Envelope obverse 1–10 and CDLI chronology.",
+  "locator": "P261082::envelope-obverse:1-10::Samsu-iluna.23.09.06",
+  "date_label": "c. 1727 BCE · Samsu-iluna, year 23",
+  "start_year": -1726,
+  "end_year_exclusive": -1725,
+  "place": "Nippur · Old Babylonian tablet",
+  "point": [
+    45.23,
+    32.13
+  ],
+  "statement": "A sealed legal document records Ištar-utar’s release from slavery by Nuṭṭuptum. It supports the existence of enslavement and a documented means of individual release in this setting.",
+  "method": "CDLI identifies regnal year 23. Under the high middle chronology, year 1 is 1749 BCE, placing year 23 around 1727 BCE. Other chronologies shift the absolute date. The record concerns one named person and establishes neither the prevalence of slavery nor a general right to release.",
+  "chronology_citation": "Pitḫana, an Anatolian ruler in the time of Samsuiluna of Babylon: New data from Tell Rimah (Iraq), chronology of the reign (1749–1712 BCE).",
+  "chronology_url": "https://www.academia.edu/83944342/Pithana_an_Anatolian_ruler_in_the_time_of_Samsuiluna_of_Babylon_New_data_from_Tell_Rimah_Iraq_",
+  "placement": "Approximate reference point for Nippur (Nuffar), the provenance listed by CDLI.",
+  "terms": "Atlas factual annotation and bibliographic references. The publisher retains the source edition and museum photography."
+}
