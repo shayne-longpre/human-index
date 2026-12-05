@@ -83,17 +83,17 @@ def comparable(a, b):
     )
 
 
-def bridge(a, b, year):
+def bridge(a, b, year, max_span=MAX_SPAN):
     if not comparable(a, b):
         return None
     start, end = a["year"], b["year"]
-    if not start < year < end or end - start > MAX_SPAN:
+    if not start < year < end or end - start > max_span:
         return None
     weight = (year - start) / (end - start)
     return a["value"] + weight * (b["value"] - a["value"])
 
 
-def apply(panel, add, native, pip, wdi):
+def apply(panel, add, native, pip, wdi, audit_long=False):
     file = panel["files"]["poverty"]
     native_values = {record[0]: record[2] for record in pip["observations"]}
     waves = defaultdict(lambda: defaultdict(list))
@@ -137,6 +137,7 @@ def apply(panel, add, native, pip, wdi):
             ids.append(row["wdi_match"])
         return ids
 
+    long_tests = defaultdict(list)
     errors = []
     errors_by_span = defaultdict(list)
     validation_territories = set()
@@ -150,6 +151,23 @@ def apply(panel, add, native, pip, wdi):
         dates = sorted(chosen)
         for a, y, b in zip(dates, dates[1:], dates[2:]):
             actual = chosen[y]
+            if (
+                audit_long
+                and str(y) in panel["years"]
+                and MAX_SPAN < b - a <= 8
+                and comparable(chosen[a], actual)
+            ):
+                candidate = bridge(chosen[a], chosen[b], y, max_span=8)
+                if candidate is not None:
+                    long_tests[actual["welfare_type"]].append(
+                        {
+                            "code": code,
+                            "year": y,
+                            "start": a,
+                            "end": b,
+                            "error_pp": 100 * abs(candidate - actual["value"]),
+                        }
+                    )
             prediction = bridge(chosen[a], chosen[b], y)
             if (
                 str(y) in panel["years"]
@@ -209,6 +227,7 @@ def apply(panel, add, native, pip, wdi):
     # definition only for evaluating like against like. The error unit is percentage points.
     errors.sort()
     return {
+        **({"longer_spans": review_long_spans(long_tests)} if audit_long else {}),
         "held_out_years": len(errors),
         "territories": len(validation_territories),
         "mean_absolute_error_pp": mean(errors),
@@ -219,6 +238,29 @@ def apply(panel, add, native, pip, wdi):
         },
         "p90_absolute_error_pp": errors[math.ceil(0.9 * len(errors)) - 1],
     }
+
+
+def review_long_spans(tests):
+    # One pp of error in the poverty gap contributes 1/9 point to the root; 3 pp contribute 1/3.
+    out = {}
+    for welfare in ("income", "consumption"):
+        rows = tests[welfare]
+        errors = sorted(r["error_pp"] for r in rows)
+        territories = len({r["code"] for r in rows})
+        mae = mean(errors) if errors else None
+        p90 = errors[math.ceil(0.9 * len(errors)) - 1] if errors else None
+        out[welfare] = {
+            "n": len(rows),
+            "territories": territories,
+            "mae_pp": mae,
+            "p90_pp": p90,
+            "qualifies": len(rows) >= 30
+            and territories >= 10
+            and mae <= 1
+            and p90 <= 3,
+            "holdouts": rows,
+        }
+    return out
 
 
 def update_ledger(index, research, lock, review):

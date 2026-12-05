@@ -145,6 +145,21 @@ def case_result(case, data, root, sha):
         )
     else:
         dated = rows[0]["start_year"] <= a <= b < rows[0]["end_year_exclusive"]
+    if case.get("period_witness") and len(rows) == 1 and case["op"] == "category":
+        r = rows[0]
+        if (
+            r["temporal_basis"] == "period_summary"
+            and not dated
+            and r["start_year"] <= b
+            and a < r["end_year_exclusive"]
+        ):
+            result.update(
+                status="Period overlap only",
+                records=[endpoint(r)],
+                reason=r["attributes"]["statement"]
+                + " The published period overlaps the test window. Its dating cannot establish the feature throughout that narrower window.",
+            )
+            return result
     if not dated:
         raise ValueError(f"Incorrect case date: {case['id']}")
     result["records"] = [endpoint(r) for r in rows]
@@ -277,8 +292,8 @@ def external_checks(root, mortality, cases):
     }
 
 
-def publish(read, stage, manifest):
-    catalog = json.loads(CATALOG.read_bytes())
+def publish(read, stage, manifest, catalog_path=CATALOG):
+    catalog = json.loads(catalog_path.read_bytes())
     if (
         Counter(c["era"] for c in catalog) != {"Modern": 15, "Historical": 15}
         or len({c["id"] for c in catalog}) != 30
@@ -327,6 +342,8 @@ def publish(read, stage, manifest):
             )
         for k, v in r["attributes"]["omission_levels"].items():
             changes.append(v - p["attributes"]["omission_levels"][k])
+        for key, level in r["attributes"].get("alternative_levels", {}).items():
+            changes.append(level - p["attributes"]["alternative_levels"][key])
         low, high = min(changes), max(changes)
         label = (
             "Clear gain"
@@ -340,7 +357,7 @@ def publish(read, stage, manifest):
         sensitivity[label] += 1
     report = {
         "version": "index-validation-v1",
-        "case_catalog": artifact_record(CATALOG),
+        "case_catalog": artifact_record(catalog_path),
         "score_sha256": root_sha,
         "threshold_points": SMALL,
         "annual_changes": sensitivity,

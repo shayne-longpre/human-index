@@ -3,6 +3,7 @@
 import argparse
 import gzip
 import json
+import math
 import os
 import shutil
 import tempfile
@@ -23,7 +24,9 @@ from . import (
     poverty,
     poverty_review,
     recipe,
+    reviewed_inputs,
     robustness,
+    site_review,
     taxonomy,
 )
 
@@ -56,6 +59,7 @@ EDITIONS = {
     "r27": CIVIC_RID,
     "r28": HOUSING_RID,
     "r29": LATEST_RID,
+    "r30": "atlas-mvp-2026-12-05-r30",
 }
 
 
@@ -75,6 +79,7 @@ def score_layers(
     base, _ = read("progress_pilot")
     if source["artifact"] != manifest["artifacts"][panel_file]:
         raise ValueError("Score panel identity mismatch")
+    revised = reviewed_inputs.OSP in panel.get("inputs", {})
     for key, node in plan.nodes(legacy):
         children = plan.branches.get(key, ("", []))[1]
         leaves = recipe.leaves(key, plan.branches)
@@ -105,8 +110,12 @@ def score_layers(
         )
         if modern and key in expanded.PAIRS:
             definition += (
-                " Both sex-specific codes are required and contribute equally."
+                " Both sex-specific estimates are required and contribute equally."
+                if revised
+                else " Both sex-specific codes are required and contribute equally."
             )
+        if revised and key in reviewed_inputs.FIELDS:
+            definition += " The scored input is V-Dem’s continuous original-scale posterior prediction. Ordinal categories and each field’s source bounds remain available."
         poverty_node = "poverty_policy" in panel and "poverty" in leaves
         if poverty_node:
             survey_cohort = {
@@ -190,6 +199,15 @@ def score_layers(
                     attributes["omission_levels"] = robustness.omission_levels(
                         plan, raw
                     )
+                    if reviewed_inputs.OSP in panel.get("inputs", {}):
+                        attributes["alternative_levels"] = {
+                            "ordinal": reviewed_inputs.ordinal_composite(raw, plan),
+                            "geometric": math.prod(
+                                recipe.summarize(c, raw, plan.branches)[0]
+                                for c in children
+                            )
+                            ** (1 / 3),
+                        }
                 if children:
                     attributes["child_levels"] = {
                         recipe.metric(c): recipe.summarize(c, raw, plan.branches)[0]
@@ -291,6 +309,7 @@ def score_layers(
             read,
             overview,
             civic,
+            site_review.DRILLDOWNS if revised else None,
         )
         ref = finish(data, out)
         ref["available_years"] = sorted(int(y) for y in panel["years"])
@@ -362,13 +381,14 @@ def group_hierarchy(tree, refs, legacy):
                 prod["metric_ids"].append(ref["metric_id"])
 
 
-def publish(target, edition="r29"):
+def publish(target, edition="r30"):
     legacy = edition == "r23"
-    extended = edition in ("r25", "r26", "r27", "r28", "r29")
-    survey_bridges = edition in ("r26", "r27", "r28", "r29")
-    civic = edition in ("r27", "r28", "r29")
-    with_housing = edition in ("r28", "r29")
-    validate_index = edition == "r29"
+    extended = edition in ("r25", "r26", "r27", "r28", "r29", "r30")
+    survey_bridges = edition in ("r26", "r27", "r28", "r29", "r30")
+    civic = edition in ("r27", "r28", "r29", "r30")
+    with_housing = edition in ("r28", "r29", "r30")
+    revised = edition == "r30"
+    validate_index = edition in ("r29", "r30")
     date = EDITIONS[edition][10:20]
 
     plan = expanded.V2 if extended else recipe.ORIGINAL
@@ -389,6 +409,20 @@ def publish(target, edition="r29"):
                 },
             },
         )
+    if revised:
+        plan = reviewed_inputs.revised_recipe(plan)
+        additions = {
+            "material": ["archaeological_water", "supe_settlement_roles"],
+            "quality": ["east_smithfield_sample"],
+        }
+        overview = {k: [*v, *additions.get(k, [])] for k, v in overview.items()}
+        history = {k: list(v) for k, v in plan.historical.items()}
+        for branch, slugs in additions.items():
+            history[branch].extend(slugs)
+            history["progress"].extend(slugs)
+        for key, slugs in site_review.DRILLDOWNS.items():
+            history[key].extend(slugs)
+        plan = replace(plan, historical=history)
     if target.exists():
         raise FileExistsError(target)
     manifest = json.loads((PARENT / "manifest.json").read_text())
@@ -508,9 +542,10 @@ def publish(target, edition="r29"):
                                 "atlas_three_pillars_v3",
                                 "atlas_three_pillars_v4",
                                 "atlas_three_pillars_r29",
+                                "atlas_three_pillars_r30",
                             )
                             else s.get("retrieved_at", "2026-11-29")
-                            if s["registry_id"] == housing.SOURCE
+                            if revised or s["registry_id"] == housing.SOURCE
                             else "2026-11-29",
                         }
                     )
@@ -567,6 +602,27 @@ def publish(target, edition="r29"):
         source = read("progress_pilot")[0]["sources"][0]
         second_inputs = {}
         counts = {}
+        if revised:
+            locks = site_review.load_locks()
+            for sid in ("hdro_2026", "faostat_fs", "iso_dictionary"):
+                src = locks[sid]
+                manifest["source_releases"].append(
+                    {
+                        "id": sid,
+                        "publisher": src["label"],
+                        "license": src["license"],
+                        "retrieved_on": src["retrieved_on"],
+                    }
+                )
+                manifest["citations"].append(
+                    {
+                        "label": src["label"],
+                        "url": src["download_url"],
+                        "license": src["license"],
+                    }
+                )
+            for ref in site_review.products(out, locks):
+                register(ref)
         if extended:
             manifest["taxonomies"][0]["families"].append(
                 {"id": "education_and_learning", "label": "Education & learning"}
@@ -628,6 +684,11 @@ def publish(target, edition="r29"):
                 manifest["artifacts"][coverage.FILE] = artifact_record(
                     stage / coverage.FILE
                 )
+            if revised:
+                reviewed_inputs.update_rights(panel, stage, plan)
+                reviewed_inputs.apply_geography(panel, read_file, stage)
+                for f in (reviewed_inputs.OSP, reviewed_inputs.CROSSWALK):
+                    manifest["artifacts"][f] = artifact_record(stage / f)
             panel["inputs"] = {
                 f: manifest["artifacts"][f]
                 for f in sorted(
@@ -635,6 +696,11 @@ def publish(target, edition="r29"):
                     | {p["file"] for p in second_inputs.values()}
                     | {"population.json", panel_file}
                     | ({coverage.FILE} if validate_index else set())
+                    | (
+                        {reviewed_inputs.OSP, reviewed_inputs.CROSSWALK}
+                        if revised
+                        else set()
+                    )
                 )
             }
             panel["recipe"] = plan.version
@@ -678,6 +744,15 @@ def publish(target, edition="r29"):
                 citation="Atlas r29. Score panel with dated survey and reference-year level inputs.",
                 url="?metric=condition:index_progress&year=2023&release=" + LATEST_RID,
             )
+            if revised:
+                source.update(
+                    id=plan.version,
+                    registry_id="atlas_three_pillars_r30",
+                    label="Atlas resident conditions · r30",
+                    citation="Atlas r30. V-Dem v16 original-scale estimates, paired original categories and reviewed UCDP support.",
+                    url="?metric=condition:index_progress&year=2023&release="
+                    + EDITIONS[edition],
+                )
             model_source = panel["coverage_inputs"]["source"]
             manifest["source_releases"].append(
                 {
@@ -776,7 +851,33 @@ def publish(target, edition="r29"):
         if validate_index:
             from . import case_studies
 
-            case_studies.publish(read, stage, manifest)
+            if revised:
+                site_review.attach_ledger(manifest["research_hierarchy"], refs)
+                manifest["research_hierarchy"]["index_design"]["requirements"][0] = (
+                    "Quality of life weights health and nutrition, physical safety, and schooling equally."
+                )
+                for node in index["nodes"]:
+                    key = node["metric_id"].removeprefix("condition:index_")
+                    if key in reviewed_inputs.FIELDS:
+                        node["taxonomy"].update(
+                            estimate_scale="original_scale_posterior"
+                        )
+                        node["taxonomy"]["inputs"].append(
+                            {
+                                "label": "V-Dem original-scale estimates, ordinal codes and source bounds",
+                                "file": reviewed_inputs.OSP,
+                            }
+                        )
+            case_studies.publish(
+                read,
+                stage,
+                manifest,
+                site_review.CATALOG if revised else case_studies.CATALOG,
+            )
+            if revised:
+                from . import proxy_review
+
+                proxy_review.augment(read, read_file, stage, manifest, locks, panel)
             coverage.update_ledger(index, manifest["research_hierarchy"], model_source)
         write_json(
             new / "hierarchy.json",
@@ -803,6 +904,7 @@ def publish(target, edition="r29"):
                     if civic
                     else []
                 )
+                + (list(locks) if revised else [])
                 + ([housing.SOURCE] if with_housing else [])
                 + ([model_source["id"], "jme_2026_survey"] if validate_index else [])
                 + ([lock["id"]] if survey_bridges else [])
@@ -859,7 +961,7 @@ def publish(target, edition="r29"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--edition", choices=EDITIONS, default="r29")
+    parser.add_argument("--edition", choices=EDITIONS, default="r30")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     publish(args.output or PARENT.parent / EDITIONS[args.edition], args.edition)

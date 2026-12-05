@@ -14,6 +14,7 @@ export type PillarTaxonomy =
       inputs: { label: string; file: string }[];
       categories?: Record<string, string>;
       paired_mean?: boolean;
+      estimate_scale?: 'original_scale_posterior';
     };
 export interface ScoreBand {
   lower: number;
@@ -105,7 +106,7 @@ export function validatePillarIndex(manifest: AtlasReleaseManifest) {
             (t.transform !== 'linear' ||
               Object.entries(t.categories).length === 0 ||
               Object.entries(t.categories).some(([k, v]) => !Number.isFinite(Number(k)) || !v))) ||
-          (t.paired_mean && (!t.categories || t.inputs.length !== 2)) ||
+          (t.paired_mean && (!t.categories || t.inputs.length !== (t.estimate_scale ? 3 : 2))) ||
           !t.inputs.length ||
           t.inputs.some((input) => !input.label || !manifest.artifacts[input.file]))
       )
@@ -173,7 +174,9 @@ export function pairedChange(
   const sensitivity = comparePillarWeights(delta, contributions);
   const omitBefore = start?.attributes.omission_levels as Record<string, number> | undefined;
   const omitAfter = end.attributes.omission_levels as Record<string, number> | undefined;
-  const robustness = omissionTest(omitBefore, omitAfter, sensitivity);
+  const altBefore = start?.attributes.alternative_levels as Record<string, number> | undefined;
+  const altAfter = end.attributes.alternative_levels as Record<string, number> | undefined;
+  const robustness = omissionTest(omitBefore, omitAfter, sensitivity, altBefore && altAfter ? {before:altBefore, after:altAfter} : undefined);
   return {
     ...end,
     id: `change:${from}:${end.id}`,
@@ -200,7 +203,7 @@ export function pairedChange(
       baseline_residents: start?.attributes.residents ?? null,
       child_contributions: contributions,
       ...(sensitivity ? { weight_sensitivity: sensitivity } : {}),
-      ...(robustness ? { robustness, from_omission_levels: omitBefore } : {}),
+      ...(robustness ? { robustness, from_omission_levels: omitBefore, ...(altBefore ? {from_alternative_levels:altBefore} : {}) } : {}),
       unbounded_endpoint: b - a >= 100 - 1e-9 || d - c >= 100 - 1e-9,
       missing_weight_bounds: surveyBreak ? [-100, 100] : [c - b, d - a],
     },
@@ -271,11 +274,19 @@ export function validatePillarComparison(
       )
         throw new Error('Exported pillar sensitivity differs from its endpoint contributions');
     }
+    const altBefore = r.attributes.from_alternative_levels as Record<string,number> | undefined;
+    const altAfter = r.attributes.alternative_levels as Record<string,number> | undefined;
+    if (data.transform.parameters?.recipe_sensitivity === 'score-specifications-v2' &&
+        r.value !== null && (!altBefore || !altAfter))
+      throw new Error('Missing alternative score endpoints');
     const omission = omissionTest(r.attributes.from_omission_levels as Record<string, number> | undefined,
       r.attributes.omission_levels as Record<string, number> | undefined,
-      r.attributes.weight_sensitivity as ReturnType<typeof comparePillarWeights>);
+      r.attributes.weight_sensitivity as ReturnType<typeof comparePillarWeights>,
+      altBefore && altAfter ? {before:altBefore,after:altAfter} : undefined);
     const actual = r.attributes.robustness as typeof omission;
     if (omission ? !actual || actual.method !== omission.method || actual.label !== omission.label ||
+      Object.keys(actual.recipes ?? {}).length !== Object.keys(omission.recipes ?? {}).length ||
+      Object.entries(omission.recipes ?? {}).some(([k,v]) => actual.recipes?.[k] !== v) ||
       actual.threshold !== omission.threshold || actual.low !== omission.low || actual.high !== omission.high ||
       Object.keys(actual.omissions ?? {}).length !== Object.keys(omission.omissions).length ||
       Object.entries(omission.omissions).some(([k,v]) => actual.omissions?.[k] !== v) : actual !== undefined)
@@ -314,7 +325,7 @@ export function surveyOnlyLevel(row: ConditionObservation): ConditionObservation
     ...(row.attributes.change_cohort !== undefined ? {change_cohort: Boolean(row.attributes.change_cohort && row.attributes.survey_only_cohort)} : {}) };
   if (!usesInterpolatedPoverty(row)) return { ...row, attributes };
   const masked: Record<string, unknown> = { ...attributes };
-  for (const k of ['poverty_method', 'poverty_years', 'poverty_basis', 'source_measure', 'omission_levels', 'provider_method', 'nearby_surveys']) delete masked[k];
+  for (const k of ['poverty_method', 'poverty_years', 'poverty_basis', 'source_measure', 'omission_levels', 'alternative_levels', 'provider_method', 'nearby_surveys']) delete masked[k];
   if (typeof masked.poverty_child === 'string') {
     masked.child_levels = {
       ...(masked.child_levels as Record<string, number | null>),

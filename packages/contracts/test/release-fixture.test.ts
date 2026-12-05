@@ -629,6 +629,20 @@ describe('genuine-data MVP release', () => {
         if (registryIds.has(id)) referencedRegistryIds.add(id);
       }
     }
+    // External benchmarks are referenced by the validation report, outside the scoring hierarchy.
+    const validationFile = current.pillar_index?.validation_file;
+    if (validationFile) {
+      expect(current.artifacts[validationFile]).toBeDefined();
+      const validation = JSON.parse(readFileSync(resolve('apps/web/public/atlas/releases', currentId, validationFile), 'utf8'));
+      if (validation.proxy_review) {
+        for (const {source} of [validation.proxy_review.reference_hdi, validation.proxy_review.food_security]) {
+          const registered = sourceRegistry.sources.find((item) => item.id === source.id);
+          expect(registered?.urls).toContain(source.download_url);
+          expect(source.sha256).toMatch(/^[a-f0-9]{64}$/);
+          referencedRegistryIds.add(source.id);
+        }
+      }
+    }
     expect(referencedRegistryIds).toEqual(registryIds);
     expect(referencedReleaseIds).toEqual(releaseIds);
     expect(indicatorIds.size).toBeGreaterThanOrEqual(40);

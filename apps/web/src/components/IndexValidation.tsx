@@ -17,18 +17,54 @@ interface Case {
   metric: string;
   unit: string;
   code?: string;
+  period_witness?: boolean;
+  regional_context?: {
+    regional_label: string;
+    basis_url: string;
+    overlap: [number, number];
+    records: {metric: string; id: string; label: string; value: number; unit: string}[];
+  };
+  alternative_changes?: { ordinal: number; geometric: number };
+  endpoint_ranges?: [number, number][];
+  source_counts?: { artifact: string; unit: string; records: { value: number; year: number }[] };
+  supporting?: { metric: string; unit: string; records: { id: string; start: number; value: number }[] };
   composite_change?: number | null;
   source_values?: number[];
   source_unit?: string;
   pillar_contributions?: Record<string, number>;
   records: {
     id: string;
+    start: number;
+    end: number;
     value: number | null;
     category: string | null;
     bounds: [number | null, number | null];
   }[];
 }
+interface ProxyReview {
+  reference_hdi: {
+    pearson: number;
+    level_pairs: number;
+    change_directions: Record<string, Record<string, number>>;
+  };
+  food_security: {
+    pearson: number;
+    level_pairs: number;
+    latest_period: string;
+    change_directions: Record<string, number>;
+  };
+  poverty_span_check: { results: Record<string, { n: number; territories: number; qualifies: boolean }> };
+  remaining_2023: { signal: string; missing: number; only_gap: number; residents_if_resolved: number }[];
+  historical_overlap: {
+    first: number;
+    last: number;
+    supports: number;
+    maximum_simultaneous_pillars: Record<string, number>;
+    anchor_years: Record<string, Record<string, number>>;
+  };
+}
 interface Report {
+  proxy_review?: ProxyReview;
   cases: Case[];
   benchmarks: {
     case_comparisons: Record<string, { hdi_levels: [number, number]; status: string }>;
@@ -49,7 +85,11 @@ interface Report {
 
 function mapLink(c: Case, release: string, composite = false) {
   const metric = composite ? 'index_progress' : c.metric;
-  const query = new URLSearchParams({ release, metric: 'condition:' + metric, year: String(c.to) });
+  const query = new URLSearchParams({
+    release,
+    metric: 'condition:' + metric,
+    year: String(c.period_witness && c.records.length ? Math.min(c.to, c.records[0].end) : c.to),
+  });
   if (c.era === 'Modern') {
     query.set('mode', 'change');
     query.set('from', String(c.from));
@@ -63,7 +103,13 @@ function reading(r: Case['records'][number]) {
   if (r.value !== null) return fmt.format(r.value);
   if (r.category !== null) return r.category;
   const [a, b] = r.bounds;
-  return a !== null && b !== null ? fmt.format(a) + '–' + fmt.format(b) : 'Unknown';
+  return a !== null && b !== null
+    ? fmt.format(a) + '–' + fmt.format(b)
+    : a !== null
+      ? 'At least ' + fmt.format(a)
+      : b !== null
+        ? 'At most ' + fmt.format(b)
+        : 'Unknown';
 }
 
 export function IndexValidation({ release, file }: { release: string; file: string }) {
@@ -87,11 +133,10 @@ export function IndexValidation({ release, file }: { release: string; file: stri
     };
   }, [open, file, report]);
   useEffect(() => {
-    if (location.hash === '#index-validation')
-      document.getElementById('index-validation')?.scrollIntoView();
+    if (location.hash === '#index-validation') document.getElementById('index-validation')?.scrollIntoView();
   }, []);
   const cases = report?.cases.filter((c) => c.era === era) ?? [];
-  const caseCounts = ['Consistent', 'Opposite', 'Flat', 'Insufficient evidence']
+  const caseCounts = ['Consistent', 'Opposite', 'Flat', 'Period overlap only', 'Insufficient evidence']
     .map((status) => ({ status, n: cases.filter((c) => c.status === status).length }))
     .filter(({ n }) => n > 0);
   return (
@@ -152,6 +197,70 @@ export function IndexValidation({ release, file }: { release: string; file: stri
                     )}
                     {c.reason}
                   </p>
+                  {c.source_counts && (
+                    <p>
+                      {c.source_counts.unit} ·{' '}
+                      {c.source_counts.records
+                        .map((r) => r.year + ' (' + fmt.format(r.value) + ')')
+                        .join(' → ')}
+                      .{' '}
+                      <a href={artifactUrl(c.source_counts.artifact)} download>
+                        Source rows ↓
+                      </a>
+                    </p>
+                  )}
+                  {c.supporting && (
+                    <p>
+                      <a
+                        href={
+                          '?' +
+                          new URLSearchParams({
+                            release,
+                            metric: 'condition:' + c.supporting.metric,
+                            year: String(c.supporting.records[0].start),
+                            evidence: c.supporting.records[0].id,
+                          })
+                        }
+                      >
+                        Inspect the supporting study ↗
+                      </a>
+                    </p>
+                  )}
+                  {c.regional_context && (
+                    <div>
+                      <p>
+                        <strong>{c.regional_context.regional_label}.</strong> The site study and regional records
+                        overlap from {formatAstronomicalYear(c.regional_context.overlap[0])} to{' '}
+                        {formatAstronomicalYear(c.regional_context.overlap[1])}. Excavated adults supply the health
+                        evidence. The institutional and settlement codes describe the surrounding region.{' '}
+                        <a href={c.regional_context.basis_url}>Site and regional setting ↗</a>
+                      </p>
+                      <ul>
+                        {c.regional_context.records.map((r) => (
+                          <li key={r.id}>
+                            <a href={'?' + new URLSearchParams({
+                              release, metric: 'condition:' + r.metric, evidence: r.id,
+                              year: String(c.regional_context!.overlap[0]),
+                            })}>{r.label} · {r.value} ↗</a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {c.endpoint_ranges && (
+                    <p>
+                      Possible material score at each endpoint ·{' '}
+                      {c.endpoint_ranges.map((pair) => pair.map((v) => fmt.format(v)).join('–')).join(' → ')}{' '}
+                      points.
+                    </p>
+                  )}
+                  {c.alternative_changes && (
+                    <p>
+                      Same dates with ordinal rights categories · {fmt.format(c.alternative_changes.ordinal)}{' '}
+                      points. With a geometric mean of the three pillars ·{' '}
+                      {fmt.format(c.alternative_changes.geometric)} points.
+                    </p>
+                  )}
                   {c.source_values && (
                     <p>
                       Source measure ·{' '}
@@ -188,8 +297,8 @@ export function IndexValidation({ release, file }: { release: string; file: stri
                       {report.benchmarks.case_comparisons[c.id].hdi_levels
                         .map((v) => v.toFixed(3))
                         .join(' → ')}{' '}
-                      · {report.benchmarks.case_comparisons[c.id].status.toLowerCase()} direction relative
-                      to the full Index.
+                      · {report.benchmarks.case_comparisons[c.id].status.toLowerCase()} direction relative to
+                      the full Index.
                     </p>
                   )}
                   <p>
@@ -204,6 +313,7 @@ export function IndexValidation({ release, file }: { release: string; file: stri
           </ul>
           <details>
             <summary>Population coverage and benchmark results</summary>
+            {report.proxy_review && <ValidationBenchmarks review={report.proxy_review} />}
             <label>
               Coverage year{' '}
               <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
@@ -231,7 +341,9 @@ export function IndexValidation({ release, file }: { release: string; file: stri
               {Object.entries(report.annual_changes)
                 .map(([label, n]) => label.toLowerCase() + ' (' + n + ')')
                 .join(', ')}
-              . The display threshold is half an index point.
+              . The display threshold is half an index point.{' '}
+              {report.proxy_review &&
+                'The tests also include ordinal rights coding and a geometric pillar mean.'}
             </p>
             {Object.entries(report.benchmarks.levels).map(([name, b]) => {
               const s = report.benchmarks.annual_change_signs[name];
@@ -244,8 +356,8 @@ export function IndexValidation({ release, file }: { release: string; file: stri
               );
             })}
             <p>
-              HDI shares schooling and survival inputs with Atlas. Under-five mortality is outside the
-              recipe and shares demographic evidence with life expectancy. Lower child mortality counts as
+              HDI shares schooling and survival inputs with Atlas. Under-five mortality is outside the recipe
+              and shares demographic evidence with life expectancy. Lower child mortality counts as
               improvement.
             </p>
           </details>
@@ -255,5 +367,71 @@ export function IndexValidation({ release, file }: { release: string; file: stri
         </>
       )}
     </details>
+  );
+}
+
+function ValidationBenchmarks({ review }: { review: ProxyReview }) {
+  const hdi = review.reference_hdi;
+  const food = review.food_security;
+  const history = review.historical_overlap;
+  const signs = (c: Record<string, number>) =>
+    (c.same ?? 0) + ' agree, ' + (c.opposite ?? 0) + ' disagree and ' + (c.flat ?? 0) + ' are flat';
+  return (
+    <>
+      <p>
+        <strong>What HDI measures.</strong> UNDP combines life expectancy, adult and expected schooling, and
+        income per person using a geometric mean. Atlas also scores rights, material hardship, basic services
+        and safety. <a href="https://hdr.undp.org/data-center/human-development-index">UNDP methodology ↗</a>
+      </p>
+      <p>
+        <strong>New benchmark edition.</strong> The 2026 HDI release gives a 2023 level correlation of{' '}
+        {hdi.pearson.toFixed(3)} across {hdi.level_pairs} territories. Over five-year windows{' '}
+        {signs(hdi.change_directions['5'])}. Both HDI editions share health and schooling concepts with Atlas.{' '}
+        <a href="https://hdr.undp.org/data-center/documentation-and-downloads">UNDP time series ↗</a>
+      </p>
+      <p>
+        <strong>Household food hardship.</strong> The correlation with FAO moderate or severe food insecurity
+        in {food.latest_period} is {food.pearson.toFixed(3)} across {food.level_pairs} territories. Comparing
+        2016–2018 with 2021–2023, {signs(food.change_directions)}. Lower prevalence counts as improvement.
+        This survey outcome is outside the scoring recipe.{' '}
+        <a href="https://data.fao.org/catalog/dataset/955d6564-40a9-48b4-b51b-f19d65bb3539">FAO source ↗</a>
+      </p>
+      <details>
+        <summary>Can the three pillars be compared historically?</summary>
+        <p>
+          From {formatAstronomicalYear(history.first)} to {formatAstronomicalYear(history.last)}, the overview
+          has evidence for {history.supports} source-defined places or populations. At overlapping dates,{' '}
+          {history.maximum_simultaneous_pillars['2']} have evidence for two pillars and{' '}
+          {history.maximum_simultaneous_pillars['3']} for all three on the same source identifier. A site sample
+          and an empire require a documented population match before their records can be combined.
+        </p>
+        <ul>
+          {Object.entries(history.anchor_years).sort(([a], [b]) => Number(a) - Number(b)).map(([year, counts]) => (
+            <li key={year}>
+              {formatAstronomicalYear(Number(year))} · {counts['1']} with one pillar, {counts['2']} with two,{' '}
+              {counts['3']} with three
+            </li>
+          ))}
+        </ul>
+      </details>
+      <details>
+        <summary>Remaining gaps in 2023</summary>
+        <p>
+          Six-to-eight-year poverty interpolation was tested on withheld surveys.{' '}
+          {Object.entries(review.poverty_span_check.results)
+            .map(([k, v]) => k + ' surveys: ' + v.n + ' observations in ' + v.territories + ' territories')
+            .join(' · ')}
+          . Both groups fell below the minimum of 30 surveys across ten territories.
+        </p>
+        <ul>
+          {review.remaining_2023.map((r) => (
+            <li key={r.signal}>
+              {r.signal} · missing in {r.missing} territories · sole missing signal in {r.only_gap} (
+              {(r.residents_if_resolved / 1e6).toFixed(1)} million residents).
+            </li>
+          ))}
+        </ul>
+      </details>
+    </>
   );
 }

@@ -2,6 +2,10 @@
 
 Version: proposed 0.1. Scientific contracts are release requirements; implementation details may be simplified where they preserve meaning.
 
+## R30 score evidence and validation
+
+V-Dem-derived rights leaves use source field, numeric country ID and year to reference the versioned original-scale estimate extract. Each includes the ordinal value on the same support. Both sex-specific observations are required for paired measures. `alternative_levels` on a complete composite carries ordinal and geometric calculations. Change exports retain both endpoints and derived differences for each specification. Published source-field bounds are marginal and apply to the individual estimate. The R30 validation report binds FAO food-insecurity values to native three-year periods and local historical evidence to study intervals. A partial period overlap is a separate case outcome. [Methods and limits](THREE_PILLAR_INDEX.md)
+
 ## R29 score evidence and validation
 
 Each added poverty or stunting input references a row in `pillars/coverage-inputs.json`, which retains source fields, row number, pinned file identities and transformation parameters. The score panel separates survey, Atlas interpolated and World Bank modeled poverty bases. A provider estimate is eligible for a level only. The score series stores the 17 single-omission levels for each complete composite. Exact-view change exports contain both endpoint sets, the differences, scenario range and threshold label. `fixed_cohort` on a level requires complete data in every panel year. For a change mean the release also requires one consistent welfare type and comparability spell through the entire time series.

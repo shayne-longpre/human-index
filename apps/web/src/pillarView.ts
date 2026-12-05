@@ -45,6 +45,8 @@ export function pillarView(
       : rows.map((r) =>
           pairedChange(level(r), first.get(r.support_id), from, file, sha),
         );
+  const revisedComposite = from !== null && data.metric_id === 'condition:index_progress' &&
+    data.observations.some((r) => r.attributes.alternative_levels !== undefined);
   const transform = historical
     ? {
         id: 'released-context-categories',
@@ -67,6 +69,7 @@ export function pillarView(
             ...(data.metric_id === 'condition:index_progress' ? {
               weight_sensitivity: pillarWeightTest.method,
               weight_parameters: pillarWeightTest,
+              ...(revisedComposite ? { recipe_sensitivity: 'score-specifications-v2' } : {}),
             } : {}),
             region,
             artifact_file: file,
@@ -122,7 +125,7 @@ export function pillarView(
         : {
             kind: testedChange ? 'change robustness categories' : 'change',
             domain: [-100, 100],
-            transform: testedChange ? 'four weights and single-signal omissions' : 'signed log1p',
+            transform: testedChange ? (revisedComposite ? 'four weights, single-signal omissions, ordinal coding and geometric pillar mean' : 'four weights and single-signal omissions') : 'signed log1p',
             ...(testedChange ? { threshold_points: 0.5, categories: ['Clear gain', 'Clear loss', 'Small under all tests', 'Sensitive'] } : {}),
             unit: 'index points',
           },

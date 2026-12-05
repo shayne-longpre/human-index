@@ -303,7 +303,9 @@ OVERVIEW = {
 }
 
 
-def attach_context(data, key, read, overview=OVERVIEW, participation_context=False):
+def attach_context(
+    data, key, read, overview=OVERVIEW, participation_context=False, drilldowns=None
+):
     if key == "progress":
         groups = overview
     elif key in overview:
@@ -327,7 +329,7 @@ def attach_context(data, key, read, overview=OVERVIEW, participation_context=Fal
     supports = {s["id"]: s for s in data["supports"]}
     sources = {s["id"]: s for s in data["sources"]}
     for pillar, slugs in groups.items():
-        for slug in slugs:
+        for slug in [*slugs, *(drilldowns or {}).get(key, [])]:
             native, sha = read(slug)
             native_supports = {s["id"]: s for s in native["supports"]}
             native_sources = {s["id"]: s for s in native["sources"]}
@@ -350,6 +352,11 @@ def attach_context(data, key, read, overview=OVERVIEW, participation_context=Fal
                     and r.get("upper") is not None
                 ):
                     category = f"{r['lower']:g}–{r['upper']:g} {native['unit']}"
+                if drilldowns is not None and category is None:
+                    if r.get("lower") is not None:
+                        category = f"At least {r['lower']:g} {native['unit']}"
+                    elif r.get("upper") is not None:
+                        category = f"At most {r['upper']:g} {native['unit']}"
                 readable = f"{native['label']} · {category or r['status']}"
                 data["observations"].append(
                     {

@@ -1,0 +1,23 @@
+{
+  "method": "ucdp-modern-unified-territories-v1",
+  "reference": "https://treaties.un.org/pages/HistoricalInfo.aspx",
+  "universe": "UCDP territorial events and annual WDI resident populations, 2012\u20132023 only",
+  "decisions": [
+    {
+      "iso3": "VNM",
+      "gw": 816,
+      "native_label": "Vietnam (North Vietnam)",
+      "first": 2012,
+      "last": 2023,
+      "rationale": "The UCDP identifier continues into reunified Viet Nam. The UN records unification in 1976. No separate southern unit exists in the panel years."
+    },
+    {
+      "iso3": "YEM",
+      "gw": 678,
+      "native_label": "Yemen (North Yemen)",
+      "first": 2012,
+      "last": 2023,
+      "rationale": "The two UN member states unified in 1990. The UCDP identifier denotes the territory of contemporary Yemen across the selected years, including events involving different parties to the conflict."
+    }
+  ]
+}

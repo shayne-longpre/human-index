@@ -1011,6 +1011,126 @@
       "verification_level": "dataset_record_and_download_gate_verified",
       "downloaded": false,
       "release_ready": false
+    },
+    {
+      "id": "shady",
+      "label": "Ruth Shady and Proyecto Especial Arqueológico Caral-Supe, La civilización Caral (2008)",
+      "dossier": "Resident-conditions proxy review r30",
+      "role": "archaeological_settlement_evidence",
+      "candidate_release": "Pinned r30 input",
+      "coverage_start": "3000 BCE",
+      "coverage_end": "1800 BCE",
+      "license": "Publisher retains booklet rights. Atlas publishes a factual annotation.",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://www.zonacaral.gob.pe/downloads/publicaciones/libro-caral-supe-la-civilizacion-2008.pdf"
+      ],
+      "blockers": [],
+      "notes": "The release includes reviewed facts or benchmark extracts with source locators.",
+      "checked_at": "2026-12-05",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "jansen",
+      "label": "Michael Jansen, Water Supply and Water Use in One of the Largest Bronze Age Cities of the Third Millennium BC",
+      "dossier": "Resident-conditions proxy review r30",
+      "role": "archaeological_water_evidence",
+      "candidate_release": "Pinned r30 input",
+      "coverage_start": "Third millennium BCE",
+      "coverage_end": "Third millennium BCE",
+      "license": "Publisher retains chapter rights. Atlas publishes a factual annotation.",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://publ.icomos.org/publicomos/jlbSai?base=technica&file=1261.pdf&html=Bur&path=052-070_WaterUrban_Pt1_Ch02_Jansen.pdf"
+      ],
+      "blockers": [],
+      "notes": "The release includes reviewed facts or benchmark extracts with source locators.",
+      "checked_at": "2026-12-05",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "tankersley",
+      "label": "Tankersley et al. (2020), Zeolite water purification at Tikal",
+      "dossier": "Resident-conditions proxy review r30",
+      "role": "archaeological_water_evidence",
+      "candidate_release": "Pinned r30 input",
+      "coverage_start": "c. 236 BCE",
+      "coverage_end": "c. 985 CE",
+      "license": "CC BY 4.0",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7582844/fullTextXML"
+      ],
+      "blockers": [],
+      "notes": "The release includes reviewed facts or benchmark extracts with source locators.",
+      "checked_at": "2026-12-05",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "dewitte",
+      "label": "Sharon DeWitte (2010), Age patterns of mortality during the Black Death in London",
+      "dossier": "Resident-conditions proxy review r30",
+      "role": "dated_mortality_sample",
+      "candidate_release": "Pinned r30 input",
+      "coverage_start": "1349 CE",
+      "coverage_end": "1350 CE",
+      "license": "Publisher retains article rights. Atlas publishes a factual sample count.",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI%3A10.1016%2Fj.jas.2010.08.006&resultType=core&format=json"
+      ],
+      "blockers": [],
+      "notes": "The release includes reviewed facts or benchmark extracts with source locators.",
+      "checked_at": "2026-12-05",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "hdro_2026",
+      "label": "UNDP Human Development Report 2026, December 2026 edition",
+      "dossier": "Resident-conditions proxy review r30",
+      "role": "independent_edition_validation",
+      "candidate_release": "Pinned r30 input",
+      "coverage_start": "1990 CE",
+      "coverage_end": "2025 CE",
+      "license": "CC BY 3.0 IGO",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://hdr.undp.org/sites/default/files/2026_HDR/HDR26_Composite_indices_complete_time_series.csv"
+      ],
+      "blockers": [],
+      "notes": "The release includes reviewed facts or benchmark extracts with source locators.",
+      "checked_at": "2026-12-05",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
+    },
+    {
+      "id": "faostat_fs",
+      "label": "FAOSTAT Suite of Food Security Indicators, native three-year periods",
+      "dossier": "Resident-conditions proxy review r30",
+      "role": "external_food_insecurity_validation",
+      "candidate_release": "Pinned r30 input",
+      "coverage_start": "2016 CE",
+      "coverage_end": "2023 CE",
+      "license": "FAOSTAT CC BY 4.0",
+      "license_status": "source_specific_terms_recorded",
+      "urls": [
+        "https://bulks-faostat.fao.org/production/Food_Security_Data_E_All_Data_(Normalized).zip"
+      ],
+      "blockers": [],
+      "notes": "The release includes reviewed facts or benchmark extracts with source locators.",
+      "checked_at": "2026-12-05",
+      "verification_level": "acquired_hash_pinned_selected_variables_published",
+      "downloaded": true,
+      "release_ready": true
     }
   ],
   "verticals": [

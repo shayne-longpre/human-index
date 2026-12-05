@@ -34,8 +34,19 @@ function Scale({ entry, bands }: { entry: IndexEntry; bands: ScoreBand[] }) {
   if (t.kind === 'signal' && t.categories)
     return (
       <div className="score-scale">
-        <strong>Ordinal · {Object.keys(t.categories).length} source categories</strong>
-        {t.paired_mean && (
+        <strong>{t.estimate_scale
+          ? 'Continuous estimate on the source category scale'
+          : `Ordinal · ${Object.keys(t.categories).length} source categories`}</strong>
+        {t.estimate_scale && (
+          <small>
+            V-Dem estimates positions between these category anchors. The download includes the original
+            ordinal codes and each source field’s published uncertainty bounds.
+          </small>
+        )}
+        {t.paired_mean && t.estimate_scale && (
+          <small>Women’s and men’s estimates each receive half the weight. Both are required.</small>
+        )}
+        {t.paired_mean && !t.estimate_scale && (
           <small>
             Women’s and men’s codes each carry half the weight. Both are required. Their mean has{' '}
             {entry.levels?.length} possible levels.

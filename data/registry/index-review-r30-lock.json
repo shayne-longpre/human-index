@@ -1,0 +1,72 @@
+{
+  "jansen": {
+    "id": "jansen",
+    "label": "Michael Jansen, Water Supply and Water Use in One of the Largest Bronze Age Cities of the Third Millennium BC",
+    "path": "data/raw/index-review/r30/jansen-chapter.pdf",
+    "download_url": "https://publ.icomos.org/publicomos/jlbSai?base=technica&file=1261.pdf&html=Bur&path=052-070_WaterUrban_Pt1_Ch02_Jansen.pdf",
+    "license": "Publisher retains chapter rights. Atlas publishes a factual annotation.",
+    "retrieved_on": "2026-12-05",
+    "sha256": "13849ed4d6c2dac5ec12e5ff513a4feef5b2191a278e4ac324dd33c14dea2eed",
+    "bytes": 2066637
+  },
+  "tankersley": {
+    "id": "tankersley",
+    "label": "Tankersley et al. (2020), Zeolite water purification at Tikal",
+    "path": "data/raw/index-review/r30/tikal.xml",
+    "download_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7582844/fullTextXML",
+    "license": "CC BY 4.0",
+    "retrieved_on": "2026-12-05",
+    "sha256": "279d7c0b053c27249dd574cc4b37cffa2bf3f9d962b2cf5e179f168858fcdc92",
+    "bytes": 59807
+  },
+  "shady": {
+    "id": "shady",
+    "label": "Ruth Shady and Proyecto Especial Arqueológico Caral-Supe, La civilización Caral (2008)",
+    "path": "data/raw/index-review/r30/caral.pdf",
+    "download_url": "https://www.zonacaral.gob.pe/downloads/publicaciones/libro-caral-supe-la-civilizacion-2008.pdf",
+    "license": "Publisher retains booklet rights. Atlas publishes a factual annotation.",
+    "retrieved_on": "2026-12-05",
+    "sha256": "32d7bf81b9fa045c54399bd4675c0152c273bf23189cbbaee0919e834f391982",
+    "bytes": 8330662
+  },
+  "dewitte": {
+    "id": "dewitte",
+    "label": "Sharon DeWitte (2010), Age patterns of mortality during the Black Death in London",
+    "path": "data/raw/index-review/r30/london.json",
+    "download_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI%3A10.1016%2Fj.jas.2010.08.006&resultType=core&format=json",
+    "license": "Publisher retains article rights. Atlas publishes a factual sample count.",
+    "retrieved_on": "2026-12-05",
+    "sha256": "18422e0c2ca4eb3fc53498e0d519b125793a76142ff87803659e808b4aab410e",
+    "bytes": 4156
+  },
+  "hdro_2026": {
+    "id": "hdro_2026",
+    "label": "UNDP Human Development Report 2026, December 2026 edition",
+    "path": "data/raw/education/2026-12-05/hdr26.csv",
+    "download_url": "https://hdr.undp.org/sites/default/files/2026_HDR/HDR26_Composite_indices_complete_time_series.csv",
+    "license": "CC BY 3.0 IGO",
+    "retrieved_on": "2026-12-05",
+    "sha256": "87a62b603feb86467f393eacb87dbc3d5049d3ed676dd0786713a0d48c97ff67",
+    "bytes": 2170730
+  },
+  "faostat_fs": {
+    "id": "faostat_fs",
+    "label": "FAOSTAT Suite of Food Security Indicators, native three-year periods",
+    "path": "data/raw/index-review/r30/faostat-fs.zip",
+    "download_url": "https://bulks-faostat.fao.org/production/Food_Security_Data_E_All_Data_(Normalized).zip",
+    "license": "FAOSTAT CC BY 4.0",
+    "retrieved_on": "2026-12-05",
+    "sha256": "dc5b604debef710317979d563028b13daf2b8a0e1d5b6a9d2761c1001e114a9b",
+    "bytes": 2199068
+  },
+  "iso_dictionary": {
+    "id": "iso_dictionary",
+    "label": "countrycode ISO numeric-to-alpha-3 concordance",
+    "path": "data/raw/index-pilot/countrycode/dictionary/data_iso.csv",
+    "download_url": "https://raw.githubusercontent.com/vincentarelbundock/countrycode/9546912ab023a6445cbe7b5620f5103446d84e52/dictionary/data_iso.csv",
+    "license": "countrycode GPL-3; identifiers used for exact joins",
+    "retrieved_on": "2026-11-29",
+    "sha256": "98d878cdd61fd9ee9cbea4884cace79ab941fff7b4be19186130f4d3f55667e5",
+    "bytes": 13473
+  }
+}

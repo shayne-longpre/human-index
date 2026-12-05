@@ -1,0 +1,490 @@
+[
+  {
+    "id": "usa",
+    "era": "Modern",
+    "place": "United States",
+    "code": "USA",
+    "from": 2019,
+    "to": 2021,
+    "metric": "index_life",
+    "op": "down",
+    "title": "Pandemic mortality",
+    "claim": "CDC documented two consecutive declines in life expectancy.",
+    "basis": "Shared vital-registration evidence",
+    "url": "https://www.cdc.gov/nchs/pressroom/releases/20220831.html"
+  },
+  {
+    "id": "per",
+    "era": "Modern",
+    "place": "Peru",
+    "code": "PER",
+    "from": 2019,
+    "to": 2021,
+    "metric": "index_life",
+    "op": "down",
+    "title": "Pandemic mortality",
+    "claim": "WHO found substantial excess deaths. Test whether life expectancy fell.",
+    "basis": "Related mortality records",
+    "url": "https://cdn.who.int/media/docs/default-source/world-health-data-platform/covid-19-excessmortality/who_methods_for_estimating_the_excess_mortality_associated_with_the_covid-19_pandemic.pdf?download=true#page=13"
+  },
+  {
+    "id": "gmb",
+    "era": "Modern",
+    "place": "The Gambia",
+    "code": "GMB",
+    "from": 2015,
+    "to": 2019,
+    "metric": "index_press",
+    "op": "up",
+    "title": "Opening of independent media",
+    "claim": "After the 2017 transition, journalists returned from exile and independent broadcasters began operating. Expect less government censorship.",
+    "basis": "External press monitoring",
+    "url": "https://rsf.org/en/rsf-urges-gambian-government-press-ahead-media-reform"
+  },
+  {
+    "id": "lbn",
+    "era": "Modern",
+    "place": "Lebanon",
+    "code": "LBN",
+    "from": 2018,
+    "to": 2021,
+    "metric": "index_gdp",
+    "op": "down",
+    "title": "Financial collapse",
+    "claim": "The post-2019 collapse should appear in real output per resident.",
+    "basis": "Related national accounts",
+    "url": "https://www.worldbank.org/ext/en/country/lebanon"
+  },
+  {
+    "id": "guy",
+    "era": "Modern",
+    "place": "Guyana",
+    "code": "GUY",
+    "from": 2019,
+    "to": 2023,
+    "metric": "index_gdp",
+    "op": "up",
+    "title": "Offshore oil expansion",
+    "claim": "The oil boom should raise real output per resident. Household gains require separate evidence.",
+    "basis": "Related national accounts",
+    "url": "https://www.imf.org/en/news/articles/2025/05/07/pr-25132-guyana-imf-executive-board-concludes-2025-article-iv-consultation"
+  },
+  {
+    "id": "phl",
+    "era": "Modern",
+    "place": "Philippines",
+    "code": "PHL",
+    "from": 2019,
+    "to": 2020,
+    "metric": "index_gdp",
+    "op": "down",
+    "title": "Pandemic recession",
+    "claim": "The pandemic brought output losses, job losses and food shortages. Test the decline in output per person and examine how these pressures appear in the full Index.",
+    "basis": "Related national accounts and programme records",
+    "url": "https://www.worldbank.org/en/results/2023/12/08/putting-east-asia-and-the-pacific-on-a-path-to-recovery-from-the-covid-19-crisis"
+  },
+  {
+    "id": "ukr",
+    "era": "Modern",
+    "place": "Ukraine",
+    "code": "UKR",
+    "from": 2021,
+    "to": 2022,
+    "metric": "index_safety",
+    "op": "down",
+    "title": "Full-scale invasion",
+    "claim": "UN monitors documented civilian deaths after the invasion. The organized-violence safety measure should deteriorate.",
+    "basis": "External event documentation",
+    "url": "https://ukraine.ohchr.org/sites/default/files/2025-07/2025-06-30%20OHCHR%2042nd%20periodic%20report%20on%20Ukraine_1.pdf#page=8",
+    "gap_note": "Atlas withholds the Ukraine territorial crosswalk for this series. The independent conflict evidence is documented."
+  },
+  {
+    "id": "irq",
+    "era": "Modern",
+    "place": "Iraq",
+    "code": "IRQ",
+    "from": 2013,
+    "to": 2014,
+    "metric": "index_safety",
+    "op": "down",
+    "title": "Wartime escalation",
+    "claim": "UNAMI recorded a sharp rise in civilian casualties in 2014. Test for a fall in physical safety.",
+    "basis": "External event documentation",
+    "url": "https://www.un.org/sg/en/content/highlight/2015-01-02.html"
+  },
+  {
+    "id": "col",
+    "era": "Modern",
+    "place": "Colombia",
+    "code": "COL",
+    "from": 2012,
+    "to": 2017,
+    "metric": "index_safety",
+    "op": "up",
+    "title": "FARC ceasefire and peace accord",
+    "claim": "The ceasefire gives a directional expectation of improved safety. Other armed groups remain in the national measure.",
+    "basis": "External event documentation",
+    "url": "https://www.oas.org/en/iachr/docs/annual/2017/docs/IA2017cap.5CO-en.pdf#page=10"
+  },
+  {
+    "id": "yem",
+    "era": "Modern",
+    "place": "Yemen",
+    "code": "YEM",
+    "from": 2014,
+    "to": 2019,
+    "metric": "index_material",
+    "op": "down",
+    "title": "Wartime economic disruption",
+    "claim": "UNDP documented severe wartime losses in income and livelihoods. Test the material pillar.",
+    "basis": "Related economic inputs",
+    "url": "https://files.acquia.undp.org/public/migration/ye/472c1bd9a34e0d3d46d54320d5fbccd65f1a39fec2715b702f14c90d0de36718.pdf#page=4",
+    "gap_note": "The wartime material pillar lacks comparable poverty and output inputs."
+  },
+  {
+    "id": "ken",
+    "era": "Modern",
+    "place": "Kenya",
+    "code": "KEN",
+    "from": 2015,
+    "to": 2019,
+    "metric": "index_electricity",
+    "op": "up",
+    "title": "Last Mile electricity connections",
+    "claim": "The first Last Mile project connected rural and peri-urban households. Test for increased nationwide electricity access across the implementation period.",
+    "basis": "Related programme evaluation",
+    "url": "https://idev.afdb.org/sites/default/files/documents/files/LMCP%20Impact%20Evaluation%20Summary%20Report%20Final%20EN_1.pdf"
+  },
+  {
+    "id": "idn",
+    "era": "Modern",
+    "place": "Indonesia",
+    "code": "IDN",
+    "from": 2019,
+    "to": 2020,
+    "metric": "index_poverty",
+    "op": "down",
+    "title": "Pandemic poverty shock",
+    "claim": "National surveys counted more people below the national poverty line. Test whether the distinct $3 poverty gap also worsened, which would lower the Atlas score.",
+    "basis": "Related household survey, different poverty definition",
+    "url": "https://www.worldbank.org/en/country/indonesia/publication/indonesia-economic-prospects-iep-june-2021-boosting-the-recovery"
+  },
+  {
+    "id": "mmr",
+    "era": "Modern",
+    "place": "Myanmar",
+    "code": "MMR",
+    "from": 2020,
+    "to": 2022,
+    "metric": "index_press",
+    "op": "down",
+    "title": "Media closures after the coup",
+    "claim": "Revocation of broadcasters’ licences and restrictions on reporting should appear as less press freedom.",
+    "basis": "External event documentation",
+    "url": "https://www.bangkok.ohchr.org/sites/default/files/documents/2024-06/g2129053.pdf#page=5"
+  },
+  {
+    "id": "slv",
+    "era": "Modern",
+    "place": "El Salvador",
+    "code": "SLV",
+    "from": 2021,
+    "to": 2023,
+    "metric": "index_justice",
+    "op": "down",
+    "title": "Emergency restrictions on judicial protections",
+    "claim": "The Inter-American Commission documented suspended judicial guarantees under the state of emergency. Test whether access to justice declined.",
+    "basis": "External legal monitoring",
+    "url": "https://www.oas.org/en/iachr/media_center/PReleases/2023/058.asp"
+  },
+  {
+    "id": "npl",
+    "era": "Modern",
+    "place": "Nepal",
+    "code": "NPL",
+    "from": 2016,
+    "to": 2022,
+    "metric": "index_stunting",
+    "op": "up",
+    "title": "Decline in child stunting",
+    "claim": "National DHS surveys found lower stunting prevalence. This corresponds to a higher nutrition score.",
+    "basis": "Survey evidence shared with JME",
+    "url": "https://dhsprogram.com/pubs/pdf/FA150/FA150.pdf#page=41"
+  },
+  {
+    "id": "asikli",
+    "era": "Historical",
+    "place": "Aşıklı Höyük",
+    "from": -7999,
+    "to": -7499,
+    "metric": "housing_area_gini",
+    "ids": [
+      "housing:119102"
+    ],
+    "op": "above",
+    "target": 0,
+    "title": "Variation in dwelling size",
+    "claim": "The excavation documents one- and multi-room dwellings. Test for variation in measured floor area.",
+    "basis": "Related excavation evidence",
+    "url": "https://www.asiklihoyuk.org/reconstructive-preservation-board-16-17/"
+  },
+  {
+    "id": "catal",
+    "era": "Historical",
+    "place": "Çatalhöyük East",
+    "from": -6699,
+    "to": -6499,
+    "metric": "catal_health_context",
+    "ids": [
+      "catal:middle"
+    ],
+    "op": "statement",
+    "target": "caries",
+    "title": "Dental disease in a farming settlement",
+    "claim": "Adult remains document dental caries during the Middle phase.",
+    "basis": "Same excavation study",
+    "regional_context": {
+      "relation": "excavated site within the source region",
+      "basis_url": "https://doi.org/10.1073/pnas.1904345116",
+      "site_support": "catal-east",
+      "regional_support": "TrNeoCR",
+      "regional_label": "Konya Plain, Ceramic Neolithic",
+      "records": [
+        {"metric": "administrative_tiers", "id": "administrative_tiers:41813"},
+        {"metric": "settlement_tiers", "id": "settlement_tiers:41812"}
+      ]
+    },
+    "url": "https://www.pnas.org/content/pnas/116/26/12615.full.pdf#page=6"
+  },
+  {
+    "id": "uruk",
+    "era": "Historical",
+    "place": "Southern Mesopotamia",
+    "from": -3499,
+    "to": -3199,
+    "metric": "settlement_tiers",
+    "ids": [
+      "settlement_tiers:19346"
+    ],
+    "op": "above",
+    "target": 1,
+    "title": "Urban settlement hierarchy",
+    "claim": "A city and surrounding settlements should register multiple tiers.",
+    "basis": "External archaeological synthesis",
+    "url": "https://www.metmuseum.org/essays/uruk-the-first-city"
+  },
+  {
+    "id": "egypt",
+    "era": "Historical",
+    "place": "Old Kingdom Egypt",
+    "from": -2499,
+    "to": -2399,
+    "metric": "settlement_tiers",
+    "ids": [
+      "settlement_tiers:6886"
+    ],
+    "op": "above",
+    "target": 1,
+    "title": "Pyramid settlements",
+    "claim": "Excavation documents specialized settlements linked to a wider administrative network. Expect multiple settlement tiers.",
+    "basis": "External excavation evidence",
+    "url": "https://aeraweb.org/searching-for-a-city/"
+  },
+  {
+    "id": "caral",
+    "era": "Historical",
+    "place": "Supe Valley, Peru",
+    "from": -2999,
+    "to": -1999,
+    "metric": "supe_settlement_roles",
+    "op": "above",
+    "target": 1,
+    "title": "An early urban centre",
+    "claim": "Caral and neighbouring settlements suggest a differentiated settlement system.",
+    "basis": "Related site synthesis and excavators’ settlement interpretation",
+    "url": "https://whc.unesco.org/en/list/1269",
+    "ids": [
+      "supe:capital-zone"
+    ]
+  },
+  {
+    "id": "indus",
+    "era": "Historical",
+    "place": "Mohenjo-daro",
+    "from": -2499,
+    "to": -1999,
+    "metric": "archaeological_water",
+    "op": "category",
+    "target": "present",
+    "title": "Urban water infrastructure",
+    "claim": "Excavated wells and public baths document water infrastructure in the city.",
+    "basis": "UNESCO site synthesis and Jansen’s archaeological study",
+    "url": "https://whc.unesco.org/en/list/138",
+    "ids": [
+      "site-water:indus"
+    ],
+    "period_witness": true
+  },
+  {
+    "id": "babylon",
+    "era": "Historical",
+    "place": "Old Babylonian Mesopotamia",
+    "from": -1749,
+    "to": -1749,
+    "metric": "babylon_law",
+    "ids": [
+      "sb8:injury"
+    ],
+    "op": "category",
+    "target": "injury",
+    "title": "Injury and legal status",
+    "claim": "The stele documents differentiated remedies for bodily injury.",
+    "basis": "Same legal document",
+    "url": "https://www.louvre.fr/en/the-code-of-hammurabi"
+  },
+  {
+    "id": "athens",
+    "era": "Historical",
+    "place": "Athens",
+    "from": -408,
+    "to": -407,
+    "metric": "assembly_decree",
+    "ids": [
+      "decree:IG-I3-104"
+    ],
+    "op": "category",
+    "target": "documented",
+    "title": "An assembly issues a decree",
+    "claim": "The reinscription of Draco’s law records an act by the assembly.",
+    "basis": "Same inscription",
+    "url": "https://atticinscriptions.com/inscription/IGI3/104?text_type=greek"
+  },
+  {
+    "id": "maya",
+    "era": "Historical",
+    "place": "Tikal, Guatemala",
+    "from": 600,
+    "to": 800,
+    "metric": "archaeological_water",
+    "op": "category",
+    "target": "present",
+    "title": "Reservoirs and seasonal water",
+    "claim": "The excavated reservoir and dam system documents urban water management.",
+    "basis": "Related excavations by overlapping research teams",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/22802627/",
+    "ids": [
+      "site-water:maya"
+    ],
+    "period_witness": true
+  },
+  {
+    "id": "angkor",
+    "era": "Historical",
+    "place": "Angkor, Cambodia",
+    "from": 1080,
+    "to": 1218,
+    "metric": "equinox_water",
+    "ids": [
+      "equinox_water:28866"
+    ],
+    "op": "category",
+    "target": "present",
+    "title": "Public water supply",
+    "claim": "Angkor’s reservoirs and canals attest to a complex hydraulic system.",
+    "basis": "External archaeological synthesis",
+    "url": "https://whc.unesco.org/en/list/668/"
+  },
+  {
+    "id": "domesday",
+    "era": "Historical",
+    "place": "England",
+    "from": 1086,
+    "to": 1086,
+    "metric": "domesday_status",
+    "ids": [
+      "domesday:1086"
+    ],
+    "op": "above",
+    "target": 0,
+    "title": "Enslavement in the survey",
+    "claim": "The Domesday survey enumerates people recorded as slaves.",
+    "basis": "Same survey",
+    "url": "https://www.nationalarchives.gov.uk/help-with-your-research/research-guides/domesday-book/"
+  },
+  {
+    "id": "cahokia",
+    "era": "Historical",
+    "place": "Cahokia and its hinterland",
+    "from": 850,
+    "to": 1100,
+    "metric": "settlement_tiers",
+    "ids": [
+      "settlement_tiers:44732",
+      "settlement_tiers:43261"
+    ],
+    "op": "up",
+    "title": "Rise of the regional settlement centre",
+    "claim": "The growth of Cahokia into a regional centre predicts more settlement tiers at the peak than in the preceding Emergent Mississippian phase.",
+    "basis": "External archaeological synthesis",
+    "url": "https://whc.unesco.org/en/list/198"
+  },
+  {
+    "id": "london",
+    "era": "Historical",
+    "place": "London",
+    "from": 1347,
+    "to": 1349,
+    "metric": "historical_life",
+    "op": "down",
+    "title": "Black Death mortality shock",
+    "claim": "Epidemic burials imply a local survival shock. Testing its direction requires comparable London life tables at both ends.",
+    "basis": "External burial evidence",
+    "url": "https://www.londonmuseum.org.uk/collections/london-stories/great-pestilence-london/",
+    "scope": {
+      "bounds": [
+        -0.2,
+        51.45,
+        0.02,
+        51.55
+      ],
+      "kinds": [
+        "city",
+        "local_population"
+      ]
+    }
+  },
+  {
+    "id": "sweden",
+    "era": "Historical",
+    "place": "Sweden",
+    "from": 1771,
+    "to": 1773,
+    "metric": "registered_deaths_sweden",
+    "ids": [
+      "scb:1771",
+      "scb:1773"
+    ],
+    "op": "up",
+    "title": "Famine mortality",
+    "claim": "The subsistence crisis predicts an increase in registered deaths.",
+    "basis": "Related historical registers",
+    "url": "https://lucris.lub.lu.se/ws/portalfiles/portal/5987932/8032075.pdf#page=23"
+  },
+  {
+    "id": "slavery",
+    "era": "Historical",
+    "place": "Mississippi",
+    "from": 1850,
+    "to": 1860,
+    "metric": "enumerated_enslavement",
+    "ids": [
+      "us:1850:59",
+      "us:1860:62"
+    ],
+    "op": "up",
+    "title": "Expansion of enslavement",
+    "claim": "The expansion of plantation slavery predicts a larger enumerated enslaved population.",
+    "basis": "Same census series",
+    "url": "https://mshistorynow.mdah.ms.gov/issue/cotton-in-a-global-economy-mississippi-1800-1860"
+  }
+]

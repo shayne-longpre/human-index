@@ -39,7 +39,11 @@ export function sensitivityLabel(row: ConditionObservation) {
 
 export function robustnessLabel(row: ConditionObservation) {
   const result = row.attributes.robustness as ReturnType<typeof omissionTest>;
-  return result ? result.label + ' · tested changes ' + result.low.toFixed(2) + ' to ' + result.high.toFixed(2) + ' points' : '';
+  if (!result) return '';
+  const band = `${result.label} · tested changes ${result.low.toFixed(2)} to ${result.high.toFixed(2)} points`;
+  if (!result.recipes) return band;
+  const { ordinal, geometric } = result.recipes;
+  return `${band} · ordinal coding ${ordinal.toFixed(2)} · geometric mean ${geometric.toFixed(2)}`;
 }
 
 export const changeColors: Record<string, Rgba> = {

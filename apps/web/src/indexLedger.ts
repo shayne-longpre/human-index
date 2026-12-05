@@ -9,7 +9,9 @@ export function indexLedger(index: PillarIndex) {
     const labels = [...path, node.label];
     const children = node.children.map((id) => visit(nodes.get(id)!, labels, weight / node.children.length));
     const t = node.taxonomy;
-    const codes = t?.kind === 'signal' && t.categories ? Object.keys(t.categories).map(Number) : null;
+    const codes = t?.kind === 'signal' && t.categories && !t.estimate_scale
+      ? Object.keys(t.categories).map(Number)
+      : null;
     // A mean of discrete children can take only the attainable sums divided by the child count.
     let levels: number[] | null = null;
     if (codes && t?.kind === 'signal') {

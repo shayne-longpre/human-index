@@ -63,16 +63,50 @@ export function omissionTest(
   before: Record<string, number> | undefined,
   after: Record<string, number> | undefined,
   weights: WeightSensitivity | undefined,
+  alternatives?: { before: Record<string, number>; after: Record<string, number> },
 ) {
   if (!before || !after || !weights) return undefined;
   const keys = Object.keys(after);
-  if (!keys.length || Object.keys(before).length !== keys.length ||
-      keys.some(k => !Number.isFinite(after[k]) || !Number.isFinite(before[k]))) return undefined;
-  const omissions = Object.fromEntries(keys.map(k => [k, after[k] - before[k]]));
-  const changes = [...Object.values(weights.changes), ...Object.values(omissions)];
-  const low = Math.min(...changes), high = Math.max(...changes);
+  if (
+    !keys.length ||
+    Object.keys(before).length !== keys.length ||
+    keys.some((k) => !Number.isFinite(after[k]) || !Number.isFinite(before[k]))
+  )
+    return undefined;
+  const omissions = Object.fromEntries(keys.map((k) => [k, after[k] - before[k]]));
+  let recipes: Record<string, number> | undefined;
+  if (alternatives) {
+    recipes = {};
+    for (const key of ['ordinal', 'geometric']) {
+      const a = alternatives.before[key],
+        b = alternatives.after[key];
+      if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error('Incomplete alternate recipe');
+      recipes[key] = b - a;
+    }
+  }
+  const changes = [
+    ...Object.values(weights.changes),
+    ...Object.values(omissions),
+    ...Object.values(recipes ?? {}),
+  ];
+  const low = Math.min(...changes),
+    high = Math.max(...changes);
   const threshold = 0.5;
-  const label = low >= threshold ? 'Clear gain' : high <= -threshold ? 'Clear loss' :
-    Math.max(Math.abs(low), Math.abs(high)) < threshold ? 'Small under all tests' : 'Sensitive';
-  return { method: 'omit-one-signal-v1', threshold, low, high, label, omissions };
+  const label =
+    low >= threshold
+      ? 'Clear gain'
+      : high <= -threshold
+        ? 'Clear loss'
+        : Math.max(Math.abs(low), Math.abs(high)) < threshold
+          ? 'Small under all tests'
+          : 'Sensitive';
+  return {
+    method: recipes ? 'score-specifications-v2' : 'omit-one-signal-v1',
+    threshold,
+    low,
+    high,
+    label,
+    omissions,
+    ...(recipes ? { recipes } : {}),
+  };
 }

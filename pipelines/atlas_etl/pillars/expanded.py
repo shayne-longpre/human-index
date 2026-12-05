@@ -131,7 +131,14 @@ def extend_panel(
     second_inputs = add_rights(
         panel, refs, read, read_file, manifest, add, rights_fields
     )
-    add_poverty(panel, read_file, manifest, add, wdi)
+    add_poverty(
+        panel,
+        read_file,
+        manifest,
+        add,
+        wdi,
+        audit_long=plan.version == "resident-conditions-three-pillars-v5",
+    )
     files["schooling"] = refs["condition:schooling_years"]["data_file"]
     for r in read("schooling_years")[0]["observations"]:
         if r["status"] == "known":
@@ -198,7 +205,7 @@ def add_rights(panel, refs, read, read_file, manifest, add, fields=FIELDS):
     return second_inputs
 
 
-def add_poverty(panel, read_file, manifest, add, wdi=None):
+def add_poverty(panel, read_file, manifest, add, wdi=None, audit_long=False):
     files, years = panel["files"], panel["years"]
     files["poverty"] = next(
         d["data_file"]
@@ -213,7 +220,9 @@ def add_poverty(panel, read_file, manifest, add, wdi=None):
     with path.open(newline="") as stream:
         native = {i: r for i, r in enumerate(csv.DictReader(stream), 2)}
     if wdi is not None:
-        panel["poverty_validation"] = poverty.apply(panel, add, native, product, wdi)
+        panel["poverty_validation"] = poverty.apply(
+            panel, add, native, product, wdi, audit_long=audit_long
+        )
         return
     surveys = defaultdict(list)
     for s in product["source_supports"]:

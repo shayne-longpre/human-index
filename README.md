@@ -11,7 +11,7 @@ summary. Sources, uncertainty, and missing evidence remain visible.
 
 ## Current release
 
-R29 maps 17 signals across **Human rights & governance**, **Economics & Material Resources** and **Quality of life**. In 2023, 89 of 217 territories have complete levels, covering 64.4% of reference residents. Change maps distinguish robust gains and losses, small changes and changes sensitive to the chosen signals or weights. Sources includes 30 cited case studies, regional population coverage and comparisons with HDI and child mortality. Historical layers expose dated evidence on its original support. [Methods, coverage and case results](docs/THREE_PILLAR_INDEX.md)
+R30 maps 17 signals across **Human rights & governance**, **Economics & Material Resources** and **Quality of life**. In 2023, 90 of 217 territories have complete levels, covering 65.7% of reference residents. Change maps distinguish robust gains and losses, small changes and changes sensitive to the chosen signals or weights. Sources includes 30 cited case studies, regional population coverage and comparisons with HDI, child mortality and independently measured household food hardship. Historical layers expose dated evidence on its original support. [Methods, coverage and case results](docs/THREE_PILLAR_INDEX.md)
 
 The earlier four-domain pilot and its 6,658 historical population records remain available under **Historical case studies**. [Population coverage](docs/HISTORICAL_POPULATION_COVERAGE.md) · [Four-domain pilot](docs/HUMAN_PROGRESS_PILOT.md)
 

@@ -49,6 +49,7 @@ export function PillarExplorer({
   const raw = row?.attributes.source_measure as
     | {
         value: number;
+        ordinal_value?: number;
         parts?: Record<string, { group?: string; value: number }>;
         survey?: string;
         survey_year?: string;
@@ -169,10 +170,11 @@ export function PillarExplorer({
               {node.indicator_id === 'poverty_depth'
                 ? (100 * raw.value).toLocaleString(undefined, { maximumFractionDigits: 3 }) +
                   '% average shortfall from the poverty line'
-                : raw.value + ' ' + String(row.attributes.raw_unit)}{' '}
+                : raw.value.toLocaleString(undefined, { maximumFractionDigits: 4 }) + ' ' + String(row.attributes.raw_unit)}{' '}
               in {year}
             </span>
           )}
+          {raw?.ordinal_value !== undefined && <small>Original ordinal coding · {raw.ordinal_value}</small>}
           {sensitivityLabel(row) && <small>{sensitivityLabel(row)}</small>}
           {povertyLabel(row) && <small>{povertyLabel(row)}</small>}
           {raw?.parts && (
