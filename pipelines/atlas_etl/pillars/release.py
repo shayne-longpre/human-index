@@ -17,6 +17,8 @@ from ..core import artifact_record, write_json
 from ..progress.historical import ethnography
 from . import (
     coverage,
+    development_index,
+    development_sources,
     education,
     expanded,
     historical,
@@ -60,6 +62,7 @@ EDITIONS = {
     "r28": HOUSING_RID,
     "r29": LATEST_RID,
     "r30": "atlas-mvp-2026-12-05-r30",
+    "r31": "atlas-mvp-2026-12-06-r31",
 }
 
 
@@ -381,14 +384,16 @@ def group_hierarchy(tree, refs, legacy):
                 prod["metric_ids"].append(ref["metric_id"])
 
 
-def publish(target, edition="r30"):
-    legacy = edition == "r23"
-    extended = edition in ("r25", "r26", "r27", "r28", "r29", "r30")
-    survey_bridges = edition in ("r26", "r27", "r28", "r29", "r30")
-    civic = edition in ("r27", "r28", "r29", "r30")
-    with_housing = edition in ("r28", "r29", "r30")
-    revised = edition == "r30"
-    validate_index = edition in ("r29", "r30")
+def publish(target, edition="r31"):
+    revision = int(edition.removeprefix("r"))
+    legacy = revision == 23
+    extended = revision >= 25
+    survey_bridges = revision >= 26
+    civic = revision >= 27
+    with_housing = revision >= 28
+    validate_index = revision >= 29
+    revised = revision >= 30
+    development = revision >= 31
     date = EDITIONS[edition][10:20]
 
     plan = expanded.V2 if extended else recipe.ORIGINAL
@@ -423,6 +428,9 @@ def publish(target, edition="r30"):
         for key, slugs in site_review.DRILLDOWNS.items():
             history[key].extend(slugs)
         plan = replace(plan, historical=history)
+    if development:
+        plan = development_index.plan(plan)
+        overview = {**overview, "progress_bounds": [development_index.BOUNDS]}
     if target.exists():
         raise FileExistsError(target)
     manifest = json.loads((PARENT / "manifest.json").read_text())
@@ -628,6 +636,33 @@ def publish(target, edition="r30"):
                 {"id": "education_and_learning", "label": "Education & learning"}
             )
             supports = {s["id"]: s for s in read("basic_water")[0]["supports"]}
+            if development:
+                development_locks = json.loads(development_sources.LOCK.read_bytes())
+                crosswalk = json.loads(development_sources.CROSSWALK.read_bytes())
+                for ref in development_sources.undp_products(
+                    out, locks["hdro_2026"], supports
+                ):
+                    register(ref)
+                for ref in development_sources.ahdi_products(
+                    out, development_locks, supports, crosswalk
+                ):
+                    register(ref)
+                register(development_index.bounds(out, refs, read, plan))
+                write_json(new / development_sources.CROSSWALK.name, crosswalk)
+                for ref in refs.values():
+                    if (
+                        ref["metric_id"].removeprefix("condition:")
+                        in development_index.SOURCE_INDICATORS
+                    ):
+                        metric = next(
+                            m
+                            for m in manifest["metrics"]
+                            if m["id"] == ref["metric_id"]
+                        )
+                        metric.update(
+                            temporal_policy="exact_only",
+                            support_type="Publisher's statistical series and native geography",
+                        )
             for ref in education.publish(out, supports):
                 register(ref)
             panel = {k: panel[k] for k in ("years", "entities", "files")}
@@ -689,6 +724,8 @@ def publish(target, edition="r30"):
                 reviewed_inputs.apply_geography(panel, read_file, stage)
                 for f in (reviewed_inputs.OSP, reviewed_inputs.CROSSWALK):
                     manifest["artifacts"][f] = artifact_record(stage / f)
+            if development:
+                development_index.apply(panel, refs, read, plan)
             panel["inputs"] = {
                 f: manifest["artifacts"][f]
                 for f in sorted(
@@ -752,6 +789,12 @@ def publish(target, edition="r30"):
                     citation="Atlas r30. V-Dem v16 original-scale estimates, paired original categories and reviewed UCDP support.",
                     url="?metric=condition:index_progress&year=2023&release="
                     + EDITIONS[edition],
+                )
+            if development:
+                source.update(
+                    registry_id="atlas_three_pillars_r31",
+                    label="Atlas resident conditions · r31",
+                    citation="Atlas r31. Four native UNDP components within fixed concept weights. Historical inputs and logical bounds are published separately.",
                 )
             model_source = panel["coverage_inputs"]["source"]
             manifest["source_releases"].append(
@@ -830,12 +873,16 @@ def publish(target, edition="r30"):
                 plan,
                 second_inputs,
                 counts,
-                participation.CONCEPTS
+                development_index.CONCEPTS
+                if development
+                else participation.CONCEPTS
                 if civic
                 else expanded.CONCEPTS
                 if extended
                 else taxonomy.CONCEPTS,
-                participation.PROVIDERS
+                development_index.PROVIDERS
+                if development
+                else participation.PROVIDERS
                 if civic
                 else expanded.PROVIDERS
                 if extended
@@ -868,6 +915,8 @@ def publish(target, edition="r30"):
                                 "file": reviewed_inputs.OSP,
                             }
                         )
+            if development:
+                development_index.ledger(manifest["research_hierarchy"], refs)
             case_studies.publish(
                 read,
                 stage,
@@ -878,6 +927,8 @@ def publish(target, edition="r30"):
                 from . import proxy_review
 
                 proxy_review.augment(read, read_file, stage, manifest, locks, panel)
+            if development:
+                development_index.audit(stage, read, crosswalk, refs, plan)
             coverage.update_ledger(index, manifest["research_hierarchy"], model_source)
         write_json(
             new / "hierarchy.json",
@@ -905,6 +956,7 @@ def publish(target, edition="r30"):
                     else []
                 )
                 + (list(locks) if revised else [])
+                + ([v["id"] for v in development_locks.values()] if development else [])
                 + ([housing.SOURCE] if with_housing else [])
                 + ([model_source["id"], "jme_2026_survey"] if validate_index else [])
                 + ([lock["id"]] if survey_bridges else [])
@@ -915,6 +967,17 @@ def publish(target, edition="r30"):
                 ),
                 "parameters": {
                     "parent_manifest": artifact_record(PARENT / "manifest.json"),
+                    **(
+                        {
+                            "development_locks": development_locks,
+                            "hdro_source": locks["hdro_2026"],
+                            "ahdi_territories": artifact_record(
+                                development_sources.CROSSWALK
+                            ),
+                        }
+                        if development
+                        else {}
+                    ),
                     **(
                         {"housing_source_lock": json.loads(housing.LOCK.read_text())}
                         if with_housing
@@ -961,7 +1024,7 @@ def publish(target, edition="r30"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--edition", choices=EDITIONS, default="r30")
+    parser.add_argument("--edition", choices=EDITIONS, default="r31")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     publish(args.output or PARENT.parent / EDITIONS[args.edition], args.edition)

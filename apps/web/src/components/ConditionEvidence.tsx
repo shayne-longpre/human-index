@@ -102,7 +102,7 @@ function EvidenceDetail({ data, row, year, support, onClose }: { data: Condition
     {typeof row.attributes.method === 'string' && <p>{row.attributes.method}</p>}
     {isHousingSample(row) && <HousingEvidence row={row} />}
     {typeof row.attributes.alternative === 'string' && <p>{row.attributes.alternative}</p>}
-    {row.lower != null || row.upper != null ? <p>{data.metric_id==='condition:excavated_caries_people'?'Possible cases across the excavated sample ·':'Source/reporting bounds:'} {row.lower ?? 'not supplied'} to {row.upper ?? 'not supplied'}. See the interval meaning below.</p> : null}
+    {row.lower != null || row.upper != null ? <p>{data.metric_id==='condition:excavated_caries_people'?'Possible cases across the excavated sample ·':data.metric_id==='condition:development_bounds'?'Possible Atlas index range ·':'Source/reporting bounds:'} {row.lower ?? 'not supplied'} to {row.upper ?? 'not supplied'}. See the interval meaning below.</p> : null}
     {typeof row.attributes.atlas_category === 'string' && <p>Atlas category · <strong>{row.attributes.atlas_category}</strong></p>}
     {native && <p><a href={'?'+native.toString()+'#condition-title'}>Inspect the original evidence record ↗</a></p>}
     <p>{support.placement_note}</p>

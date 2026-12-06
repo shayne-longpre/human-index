@@ -891,3 +891,5 @@ footer { min-height: 90px; display: flex; align-items: center; justify-content: 
 .case-list summary small { display: block; color: var(--muted); }
 .case-status { font-size: .8rem; color: #e6c88a; }
 .case-status.supported { color: #acd3ac; }
+
+.pillar-key span:nth-child(4)::before { color: #7aaad7; }

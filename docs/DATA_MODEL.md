@@ -2,6 +2,12 @@
 
 Version: proposed 0.1. Scientific contracts are release requirements; implementation details may be simplified where they preserve meaning.
 
+## R31 development components and comparisons
+
+Recipe `resident-conditions-three-pillars-v6` assigns GDP/GNI and completed/expected schooling to two equal-child branches. The UNDP 2026 life, schooling and income rows replace their respective scored input vectors for the entire modern panel. Each input carries a native value, artifact and record ID. The published HDI, AHDI and normalized AHDI components are reference series. AHDI units use stable workbook row or column identifiers. Source aggregates retain their own identifiers and never join a country-level score. Only reviewed country pairs participate in the two overlap-year comparisons.
+
+The historical bounds transformation references each contributing record, native artifact digest and recipe version. Missing signals retain their fixed weight. AHDI bounds occur only at a published benchmark year on the publisher's own country series. UNDP bounds refer to a UNDP country-year. The score panel starts in 2012. To acquire the historical workbooks run `python -m pipelines.atlas_etl.pillars.development_sources` in the project environment. The HDRO CSV is pinned in the r30 review lock. The release builder verifies both source locks. [R31 methods and results](THREE_PILLAR_INDEX.md#r31--building-on-the-development-indices)
+
 ## R30 score evidence and validation
 
 V-Dem-derived rights leaves use source field, numeric country ID and year to reference the versioned original-scale estimate extract. Each includes the ordinal value on the same support. Both sex-specific observations are required for paired measures. `alternative_levels` on a complete composite carries ordinal and geometric calculations. Change exports retain both endpoints and derived differences for each specification. Published source-field bounds are marginal and apply to the individual estimate. The R30 validation report binds FAO food-insecurity values to native three-year periods and local historical evidence to study intervals. A partial period overlap is a separate case outcome. [Methods and limits](THREE_PILLAR_INDEX.md)

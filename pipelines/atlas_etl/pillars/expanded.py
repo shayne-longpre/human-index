@@ -137,7 +137,11 @@ def extend_panel(
         manifest,
         add,
         wdi,
-        audit_long=plan.version == "resident-conditions-three-pillars-v5",
+        audit_long=plan.version
+        in (
+            "resident-conditions-three-pillars-v5",
+            "resident-conditions-three-pillars-v6",
+        ),
     )
     files["schooling"] = refs["condition:schooling_years"]["data_file"]
     for r in read("schooling_years")[0]["observations"]:

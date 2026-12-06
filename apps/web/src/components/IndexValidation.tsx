@@ -65,6 +65,14 @@ interface ProxyReview {
 }
 interface Report {
   proxy_review?: ProxyReview;
+  development_indices?: {
+    signal_count: number;
+    hdi_replayed: number;
+    ahdi_checked: number;
+    ahdi_exceptions: { support: string; label: string; locator: string; year: number; published: number; recomputed: number }[];
+    overlap: Record<string, { pairs: number; atlas_ahdi_r: number; mean_abs_life_difference: number }>;
+    r30_comparison: { territories: number; mean_absolute_change: number };
+  };
   cases: Case[];
   benchmarks: {
     case_comparisons: Record<string, { hdi_levels: [number, number]; status: string }>;
@@ -313,6 +321,7 @@ export function IndexValidation({ release, file }: { release: string; file: stri
           </ul>
           <details>
             <summary>Population coverage and benchmark results</summary>
+            {report.development_indices && <DevelopmentComparison review={report.development_indices} release={release} />}
             {report.proxy_review && <ValidationBenchmarks review={report.proxy_review} />}
             <label>
               Coverage year{' '}
@@ -336,7 +345,7 @@ export function IndexValidation({ release, file }: { release: string; file: stri
                 ))}
             </ul>
             <p>
-              Across comparable annual changes, four choices of pillar weights and 17 individual signal
+              Across comparable annual changes, four choices of pillar weights and {report.development_indices?.signal_count ?? 17} individual signal
               omissions give{' '}
               {Object.entries(report.annual_changes)
                 .map(([label, n]) => label.toLowerCase() + ' (' + n + ')')
@@ -433,5 +442,64 @@ function ValidationBenchmarks({ review }: { review: ProxyReview }) {
         </ul>
       </details>
     </>
+  );
+}
+
+function DevelopmentComparison({
+  review,
+  release,
+}: {
+  review: NonNullable<Report['development_indices']>;
+  release: string;
+}) {
+  const sourceView = (slug: string, year: number, evidence?: string) =>
+    '?' + new URLSearchParams({
+      release, metric: 'condition:' + slug, year: String(year), ...(evidence ? { evidence } : {}),
+    });
+  return (
+    <section aria-label="Development index inputs">
+      <h3>How Atlas uses HDI and AHDI</h3>
+      <p>
+        UNDP supplies life expectancy, adult schooling, expected schooling and national income. The two
+        schooling measures share the education weight. GDP and GNI share the economic resources weight.
+        The published HDI and AHDI each have zero weight in the Atlas total.
+      </p>
+      <p>
+        Atlas reproduces {review.hdi_replayed.toLocaleString()} published UNDP country-year scores to three
+        decimals. Across {review.r30_comparison.territories} complete 2023 territories, the average absolute
+        revision to Atlas is {review.r30_comparison.mean_absolute_change.toFixed(2)} points.
+      </p>
+      <p>
+        The historical workbook provides benchmark dates from 1870 to 2020. Its schooling series starts at
+        age 15 and its GDP uses 1990 Geary–Khamis dollars. Both retain their own definitions. The historical
+        bounds show how much of the Atlas score the comparable components constrain.
+      </p>
+      <p>All three indices share concepts and some inputs. Their correlations describe how closely their levels agree.</p>
+      <ul>
+        {Object.entries(review.overlap).map(([year, r]) => (
+          <li key={year}>
+            {year} · {r.pairs} matched territories · Atlas–AHDI correlation {r.atlas_ahdi_r.toFixed(3)} ·
+            average absolute life-expectancy difference between the providers {r.mean_abs_life_difference.toFixed(2)} years.
+          </li>
+        ))}
+      </ul>
+      <p>
+        Atlas checked {review.ahdi_checked.toLocaleString()} published AHDI values against their four
+        component cells. {review.ahdi_exceptions.length} differed by more than 0.00000001.
+      </p>
+      {review.ahdi_exceptions.map((r) => (
+        <p key={r.support + r.year}>
+          <a href={sourceView('ahdi', r.year, 'ahdi:' + r.support + ':' + r.year)}>
+            {r.label}, {r.year} · {r.locator} ↗
+          </a>
+          {' · '}published {r.published.toFixed(4)}, recalculated {r.recomputed.toFixed(4)}.
+        </p>
+      ))}
+      <p>
+        <a href={sourceView('hdr_hdi', 2025)}>Official HDI ↗</a> ·{' '}
+        <a href={sourceView('ahdi', 1870)}>Historical AHDI ↗</a> ·{' '}
+        <a href={sourceView('development_bounds', 1870)}>1870 Atlas score bounds ↗</a>
+      </p>
+    </section>
   );
 }

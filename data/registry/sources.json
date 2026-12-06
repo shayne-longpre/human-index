@@ -1096,7 +1096,7 @@
       "id": "hdro_2026",
       "label": "UNDP Human Development Report 2026, December 2026 edition",
       "dossier": "Resident-conditions proxy review r30",
-      "role": "independent_edition_validation",
+      "role": "modern_life_schooling_income_inputs_and_official_benchmark",
       "candidate_release": "Pinned r30 input",
       "coverage_start": "1990 CE",
       "coverage_end": "2025 CE",
@@ -1131,6 +1131,46 @@
       "verification_level": "acquired_hash_pinned_selected_variables_published",
       "downloaded": true,
       "release_ready": true
+    },
+    {
+      "id": "prados_ahdi_countries",
+      "label": "Prados de la Escosura · AHDI countries",
+      "role": "development_index_component_series",
+      "candidate_release": "1870–2020 revised workbook",
+      "coverage_start": "1870 CE",
+      "coverage_end": "2020 CE",
+      "license": "CC BY 4.0",
+      "license_status": "publisher_records_CC_BY_4_0_for_AHDI_dataset",
+      "urls": [
+        "https://frdelpino.es/investigacion/economia-mundial/desarrollo-humano-economia-mundial/",
+        "https://frdelpino.es/investigacion/wp-content/uploads/2025/11/AHDI_countries_1870-2020_dataset.xlsx"
+      ],
+      "blockers": [],
+      "notes": "All ten source tables at their native benchmark dates. Country rows and regional aggregates retain separate support identifiers.",
+      "checked_at": "2026-12-06",
+      "downloaded": true,
+      "release_ready": true,
+      "artifact_sha256": "5bfcc650d05f990914921df2149b80f867cb1e7b28e7b01463a2aacddab09a15"
+    },
+    {
+      "id": "prados_ahdi_regions",
+      "label": "Prados de la Escosura · AHDI regions",
+      "role": "development_index_component_series",
+      "candidate_release": "1870–2020 revised workbook",
+      "coverage_start": "1870 CE",
+      "coverage_end": "2020 CE",
+      "license": "CC BY 4.0",
+      "license_status": "publisher_records_CC_BY_4_0_for_AHDI_dataset",
+      "urls": [
+        "https://frdelpino.es/investigacion/economia-mundial/desarrollo-humano-economia-mundial/",
+        "https://frdelpino.es/investigacion/wp-content/uploads/2025/11/AHDI_regions_1870-2020_dataset.xlsx"
+      ],
+      "blockers": [],
+      "notes": "All ten source tables at their native benchmark dates. Country rows and regional aggregates retain separate support identifiers.",
+      "checked_at": "2026-12-06",
+      "downloaded": true,
+      "release_ready": true,
+      "artifact_sha256": "7192a86aa6b1fddd8a12a50e055aaa88fe477bd1b6b094e024a38aa8ba7465c6"
     }
   ],
   "verticals": [

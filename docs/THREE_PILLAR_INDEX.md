@@ -1,6 +1,27 @@
-# Human Progress in Atlas, release r30
+# Human Progress in Atlas, release r31
 
 Select **Three-pillar Human Progress Index** in Atlas. Choose a pillar or component to color the map at that level. A territory selection carries through the drilldown. **Change** compares the requested year with an earlier year on the same support. **Download this exact view** includes the values behind that map. The series download contains published levels and contextual evidence across dates.
+
+## R31 · Building on the development indices
+
+Atlas describes three aspects of residents’ lives. UNDP’s Human Development Index (HDI) supplies four measured inputs. Prados de la Escosura’s Augmented Human Development Index (AHDI) supplies historical evidence on longevity, schooling, economic resources and political liberty. Both published indices are available for comparison. The Atlas formula uses underlying measures once per concept. [UNDP data and methods](https://hdr.undp.org/data-center/documentation-and-downloads) · [AHDI country and regional workbooks](https://frdelpino.es/investigacion/economia-mundial/desarrollo-humano-economia-mundial/)
+
+| Atlas concept | What enters the modern score | Why these measurements belong together |
+| --- | --- | --- |
+| Economic resources per person | World Bank GDP and UNDP GNI per person, in 2021 PPP international dollars. Each has half the resources weight. | GDP measures production within a territory. GNI also accounts for net primary income received from abroad. Poverty depth and basic services retain their own weights. |
+| Education | UNDP mean years of schooling among adults aged 25+ and expected years for a child entering school. Each has half the education weight. | An expansion of schooling can reach children years before it changes average adult attainment. |
+| Health and nutrition | UNDP life expectancy at birth and the existing child-stunting measure each have half this branch. | A longer expected life and adequate nutrition capture different resident outcomes. |
+| Rights and governance | Existing rights, justice and participation measures maintain their own pillar. | The AHDI liberal-democracy input is available for historical context. Adding its overall rating would give some underlying institutional evidence weight twice. |
+
+Each pillar has one third of the total. Each of UNDP’s four inputs has 1/18 of the default total. Income uses logarithmic anchors of 100 and 75,000, life expectancy uses 20 and 85 years, and schooling uses 0–15 completed or 0–18 expected years. The score clips at the anchors and preserves the native source value. No weights were fitted to reproduce either publisher's scores.
+
+**What changed in practice.** In 2023, the same 90 of 217 territories have a complete score (65.7% of reference residents). Across these 90, the mean absolute revision is 0.99 points on a 100-point scale. All 19 inputs are present in 1,272 territory-years in 2012–2023. Among 645 comparable adjacent-year pairs, 50 gains and 22 losses survive all 25 specifications at the half-point threshold. Another 204 are small throughout and 369 are sensitive. These tests assess the consequences of modeling choices.
+
+**What reaches back to 1870.** Each of the ten AHDI sheets contains 3,397 country estimates and 360 overlapping regional estimates at 24 benchmark dates. Atlas preserves blank cells, native workbook row and column, and original units. A reviewed country-row crosswalk permits reference markers and comparisons for 2015 and 2020. Historical borders and places of residence cannot be reconstructed from that crosswalk. Regional totals stay in the table. AHDI schooling covers ages 15+, its GDP uses 1990 Geary–Khamis dollars, and its liberty measure is a source-authored index. They can be explored and compared on their native scales.
+
+The historical layer contains 6,553 exact-date ranges calculated from these development sources. At pre-1990 AHDI benchmark dates, life expectancy constrains 1/18 of the Atlas score. The remaining signals can span 94.44 points. All four comparable UNDP components together constrain 2/9 of the score from 1990, leaving 77.78 points of possible variation in a pre-panel year. These limits describe what the component evidence alone establishes. They give no best estimate or probability within the interval. Other archaeological and historical evidence remains available on its source geography.
+
+**Validation.** The geometric-mean calculation reproduces all 6,365 published national UNDP HDI values to reporting precision. The AHDI geometric mean reproduces 3,756 of 3,757 published country and regional values within 0.00000001. Argentina in 1965 is the exception. The workbook publishes 0.338071 in Table 8, cell N4, while the four component cells imply 0.358026. Atlas retains the publisher's value and records the difference in Sources. In both 2015 and 2020, 99 territorial series match all three indices. Atlas–AHDI level correlations are 0.949 and 0.927 respectively. Shared concepts and inputs contribute to that agreement. The independent food-hardship check and dated cases remain available alongside it.
 
 ## R30 · What the Index is defensible for
 

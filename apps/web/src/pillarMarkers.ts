@@ -6,6 +6,7 @@ const pillarColors: Record<string, Rgba> = {
   rights: [191, 155, 231, 255],
   material: [225, 185, 96, 255],
   quality: [108, 203, 193, 255],
+  progress_bounds: [122, 170, 215, 255],
 };
 // One ring per pillar at each exact coordinate. Co-located records keep their individual table entries.
 export function historicalPillarMarkers(
@@ -40,7 +41,7 @@ export function historicalPillarMarkers(
           value: null,
           color: known.length ? pillarColors[pillar] : unknownColor,
           radius: 5 + 3 * (at.size - i - 1),
-          text: `${support.label}\n${known.length} known of ${group.length} ${pillar} records at this reference point\n${record.category}\nSelect to inspect the source and date.`,
+          text: pillar === 'progress_bounds' ? `${support.label}\n${record.category}` : `${support.label}\n${known.length} known of ${group.length} ${pillar} records at this reference point\n${record.category}\nSelect to inspect the source and date.`,
         };
       }),
   );
